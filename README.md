@@ -1,15 +1,15 @@
 # Tarkas: estande ao anoitecer
 
-Treino de mira e movimentação em primeira pessoa que roda no navegador. É um galpão estreito e comprido, com pouca luz e grade no chão e nas paredes (no estilo Aim Lab), e alvos de 10 a 110 metros. Você usa um fuzil estilo M4 com silenciador, e mãos e braços aparecem segurando a arma. Nas configurações você escolhe:
+Treino de mira e movimentação em primeira pessoa que roda no navegador. É um galpão estreito e comprido, com pouca luz e grade no chão e nas paredes (no estilo Aim Lab), e alvos de 10 a 110 metros. Você usa um fuzil estilo M4 com quebra-chamas e lanterna, e mãos e braços aparecem segurando a arma. Nas configurações você escolhe:
 
 - a mira: holográfica ou luneta 1-4x, as duas com retículo só de linhas;
 - a empunhadura frontal: curva num suporte angulado, ou angulada simples;
 - a cor: preta, areia ou verde oliva;
 - a munição: normal, infinita ou sem recarga;
 - o rastro das balas;
-- a qualidade: **leve**, feita para rodar rápido, ou **bonita**, com texturas, sombras e reflexos.
+- a qualidade: **leve**, feita para rodar rápido até em PC fraco, ou **bonita**, com texturas, sombras e reflexos. No modo leve, se o FPS cair, a resolução baixa sozinha; e, se o navegador estiver sem aceleração de vídeo, o menu avisa como ligar.
 
-Três carregadores de 30 balas aparecem como ícones no canto da tela: cheio, metade ou vazio. O som é gerado na hora, com eco do galpão, e o barulho do acerto no aço muda com a distância.
+Três carregadores de 30 balas aparecem como ícones no canto da tela: cheio, metade ou vazio. O som é gerado na hora, com eco do galpão, e o barulho do acerto no aço muda com a distância. Cada tiro tem clarão no cano, um fiapo de fumaça e efeito de impacto (fagulhas e poeira) onde a bala acerta; a arma treme para os lados e vai e volta a cada disparo.
 
 Feito com [Three.js](https://threejs.org/) num único arquivo, `index.html`. Para jogar, basta abrir esse arquivo no navegador.
 
@@ -31,7 +31,7 @@ Estas são as teclas padrão. Na pausa (Esc), no quadro **Controles**, você tro
 | R | trocar carregador (pega o mais cheio; o que sai volta para o colete) |
 | V | checar carregadores |
 | H | reabastecer munição |
-| Esc | abre e fecha a pausa (para voltar ao jogo, clique na tela, por regra do navegador) |
+| Esc | abre e fecha a pausa (se o navegador recusar prender o mouse, qualquer tecla ou clique volta ao jogo) |
 
 ## Etapas
 
