@@ -811,7 +811,7 @@ function init(data) {
     switch (a) {
       case 'fire': G.trigger = true; G.check = null; P.sprintOn = false; break;
       case 'ads': if (hold) P.ads = canAds(); else if (canAds() || P.ads) P.ads = !P.ads; if (P.ads) { P.sprintOn = false; P.sprint = false; } break;
-      case 'sprint': if (!hold) P.sprintOn = !P.sprintOn; break;
+      case 'sprint': P.ads = false; if (!hold) P.sprintOn = !P.sprintOn; break;   /* o último apertado vale: correr cancela a mira */
       case 'crouch': P.stance = hold ? 1 : P.stance === 1 ? 0 : 1; SND.cloth(); break;
       case 'prone': if (P.ground) { P.stance = hold ? 2 : P.stance === 2 ? 0 : 2; SND.cloth(); } break;
       case 'leanL': P.lean = hold ? -1 : P.lean === -1 ? 0 : -1; break;
