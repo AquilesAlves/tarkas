@@ -381,9 +381,15 @@ function init(data) {
   const dMat = new THREE.MeshBasicMaterial({ color: 0x141414, polygonOffset: true, polygonOffsetFactor: -2 });
   for (let i = 0; i < 80; i++) { const m = new THREE.Mesh(dGeo, dMat); m.visible = false; scene.add(m); decals.push(m); }
   let dIdx = 0;
-  const trc = [], trGeo = new THREE.BoxGeometry(0.014, 0.014, 1);
-  const trMat = new THREE.MeshBasicMaterial({ color: 0xffc56b, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
-  for (let i = 0; i < 28; i++) { const m = new THREE.Mesh(trGeo, trMat); m.visible = false; m.frustumCulled = false; scene.add(m); trc.push({ m, a: new THREE.Vector3(), d: new THREE.Vector3(), len: 0, t: 0, on: false }); }
+  /* rastro: linha fina do cano até o impacto, que aparece inteira e some em ~0,25 s */
+  const trc = [], TR_LIFE = 0.24;
+  for (let i = 0; i < 28; i++) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array([0.75, 0.45, 0.16, 1, 0.85, 0.55]), 3));
+    const m = new THREE.Line(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    m.visible = false; m.frustumCulled = false; scene.add(m); trc.push({ m, a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0, on: false });
+  }
   let tIdx = 0;
   const brass = [], bGeo = new THREE.CylinderGeometry(0.0045, 0.0045, 0.045, 8), bPair = [LAM(0xb8893a), STD(0xc8963e, 0.35, 0.9)];
   for (let i = 0; i < 24; i++) { const m = mk(bGeo, bPair, scene); m.visible = false; brass.push({ m, v: new THREE.Vector3(), w: new THREE.Vector3(), t: 0, on: false, b: 0 }); }
@@ -399,7 +405,7 @@ function init(data) {
   const GM = {
     body: [PH(0x202124, 26, 0x2e2e2e), STD(0x1c1d20, 0.5, 0.45)], dark: [PH(0x151618, 10, 0x1a1a1a), STD(0x141517, 0.7, 0.25)],
     metal: [PH(0x2b2d31, 55, 0x555555), STD(0x2a2c30, 0.32, 0.85)], rubber: [PH(0x121212, 4, 0x0e0e0e), STD(0x131313, 0.92, 0)],
-    glove: [PH(0x3d3832, 6, 0x111111), STD(0x3a352f, 0.95, 0)], sleeve: [PH(0x4a5036, 4, 0x0c0c0c), STD(0x474d33, 1, 0)],
+    glove: [PH(0x6a5a47, 8, 0x161410), STD(0x665643, 0.9, 0)], sleeve: [PH(0x4a5036, 4, 0x0c0c0c), STD(0x474d33, 1, 0)],
     lens: [PH(0x0b1626, 90, 0x6688aa), STD(0x0a1424, 0.08, 0.6)], optic: [PH(0x1e1f22, 30, 0x333333), STD(0x1a1b1e, 0.45, 0.5)]
   };
   const COLORS = { preta: 0x202124, areia: 0x9a8461, oliva: 0x50553f };
@@ -452,15 +458,11 @@ function init(data) {
   /* empunhadura frontal com sulcos para os dedos, inclinada para a frente num suporte angulado */
   const gripCurve = new THREE.Group(), gripAngle = new THREE.Group(); gun.add(gripCurve, gripAngle);
   prof([[0.25, -0.0335], [0.33, -0.0335], [0.326, -0.04], [0.31, -0.046], [0.268, -0.05], [0.254, -0.042]], 0.024, GM.optic, gripCurve, 0.0012);
-  const fg = new THREE.Group(); fg.position.set(0, -0.046, -0.29); fg.rotation.x = -0.42; gripCurve.add(fg);
+  const fg = new THREE.Group(); fg.position.set(0, -0.046, -0.29); fg.rotation.x = -0.42; gripCurve.add(fg); gripCurve.position.z = 0.04;
   prof([[-0.02, 0], [0.02, 0], [0.024, -0.012, 0.019, -0.02], [0.027, -0.03, 0.021, -0.038], [0.029, -0.048, 0.023, -0.056], [0.03, -0.066, 0.026, -0.072], [0.032, -0.08], [0.03, -0.086], [-0.016, -0.086], [-0.022, -0.08], [-0.024, -0.04, -0.02, 0]], 0.03, GM.rubber, fg, 0.003);
   /* angulada simples: rampa lisa para apoiar a palma da mão */
   prof([[0.222, -0.0335], [0.338, -0.0335], [0.343, -0.046, 0.33, -0.056], [0.3, -0.07, 0.262, -0.072], [0.236, -0.073, 0.226, -0.056], [0.222, -0.045]], 0.03, GM.rubber, gripAngle, 0.004);
   for (let i = 0; i < 3; i++) bx(0.031, 0.002, 0.006, GM.dark, 0, -0.05 - i * 0.006, -(0.25 + i * 0.012), gripAngle);
-  const L_GRIPS = { curva: { p: new THREE.Vector3(0, -0.06, -0.3), r: -0.42 }, angulada: { p: new THREE.Vector3(0, -0.028, -0.272), r: -0.95 } };
-  function applyGrip() { gripCurve.visible = S.grip !== 'angulada'; gripAngle.visible = S.grip === 'angulada'; }
-  applyGrip();
-
   /* holográfica: capota de bordas finas */
   const holo = new THREE.Group(); gun.add(holo);
   along(rr(0.044, 0.02, 0.004, 0.003, 0, 0.051), 0.1, GM.optic, -0.005, holo);
@@ -489,30 +491,96 @@ function init(data) {
   { const fl = mk(new THREE.CircleGeometry(0.0195, 24), GM.lens, scope); fl.position.set(0, SCY, -0.157); fl.rotation.y = Math.PI;
     const bl = mk(new THREE.CircleGeometry(0.0195, 24), GM.lens, scope); bl.position.set(0, SCY, 0.0705); }
 
-  /* ---------- braços: mão esquerda na empunhadura frontal, direita no punho ---------- */
-  function forearm(parent) { const g = new THREE.CylinderGeometry(0.031, 0.045, 1, 10); return mk(g, GM.sleeve, parent); }
-  const Y = new THREE.Vector3(0, 1, 0);
-  function placeArm(m, wrist, elbow) { const d = tmpA.subVectors(wrist, elbow), L = d.length(); m.position.copy(elbow).addScaledVector(d, 0.5); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(Y, d.normalize()); }
-  const tmpA = new THREE.Vector3();
+  /* ---------- mãos e braços ----------
+     cada mão é montada em volta de uma "haste" elíptica (a empunhadura, o guarda-mão ou o carregador):
+     a palma fica de um lado e os dedos, em três falanges, dão a volta pela frente; o polegar fecha por trás */
+  const tmpA = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), mB = new THREE.Matrix4();
+  const SEG = new THREE.CylinderGeometry(1, 1, 1, 10), JNT = new THREE.SphereGeometry(1, 10, 8);
+  function seg(a, b, r, mat, parent, m) {
+    m = m || mk(SEG, mat, parent); const d = tmpA.subVectors(b, a), L = d.length();
+    m.position.copy(a).addScaledVector(d, 0.5); m.scale.set(r, L, r); m.quaternion.setFromUnitVectors(Y, d.normalize()); return m;
+  }
+  function ball(p, r, mat, parent) { const m = mk(JNT, mat, parent); m.position.copy(p); m.scale.setScalar(r); return m; }
+  function rbox(w, h, d, b) {
+    const g = new THREE.ExtrudeGeometry(rr(w - 2 * b, h - 2 * b, b, b), { depth: Math.max(0.001, d - 2 * b), bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 4 });
+    g.translate(0, 0, -(d - 2 * b) / 2); return g;
+  }
+  function buildHand(e) {
+    const H = new THREE.Group();
+    const pt = (ph, y, off, o = new THREE.Vector3()) => { const c = Math.cos(ph), sn = Math.sin(ph); return o.set((e.ax + off) * c, y, e.cz - ((sn > 0 ? e.azf : e.azr) + off) * sn); };
+    function wrap(ph0, dirS, y0, dy, off, lens) {
+      const tot = lens.reduce((x, v) => x + v, 0), out = [pt(ph0, y0, off)], p0 = pt(ph0, y0, off), q0 = new THREE.Vector3();
+      let ph = ph0, cum = 0, next = lens[0], i = 0;
+      while (i < lens.length && Math.abs(ph - ph0) < 6) {
+        ph += dirS * 0.01; pt(ph, y0, off, q0); cum += Math.hypot(q0.x - p0.x, q0.z - p0.z); p0.copy(q0);
+        if (cum >= next) { out.push(pt(ph, y0 + dy * cum / tot, off)); i++; next += lens[i] || 0; }
+      }
+      return out;
+    }
+    const chain = (pts, r0, taper) => {
+      for (let j = 0; j < pts.length - 1; j++) { const r = r0 * (1 - j * taper); seg(pts[j], pts[j + 1], r, GM.glove, H); ball(pts[j], r * 1.06, GM.glove, H); }
+      ball(pts[pts.length - 1], r0 * (1 - (pts.length - 2) * taper) * 0.98, GM.glove, H);
+    };
+    /* dedos: indicador em cima, mínimo embaixo (k aumenta a mão inteira) */
+    const k = e.k || 1, FL = [[0.036, 0.024, 0.019], [0.04, 0.026, 0.02], [0.038, 0.025, 0.019], [0.03, 0.02, 0.016]], FR = [0.0086, 0.0091, 0.0086, 0.0076];
+    for (let f = 0; f < 4; f++) {
+      const r = FR[f] * k, y = e.y0 - f * 0.0185 * k, ph0 = e.f0 + f * 0.05, L = FL[f].map(v => v * k);
+      if (f === 0 && e.trigger) {   /* dedo fora do gatilho, esticado ao lado do guarda-mato */
+        const b0 = pt(ph0, y, r + 0.004), d1 = new THREE.Vector3(-0.16, 0.36, -1).normalize(), d2 = new THREE.Vector3(-0.1, 0.2, -1).normalize();
+        const p1 = b0.clone().addScaledVector(d1, L[0]), p2 = p1.clone().addScaledVector(d2, L[1]), p3 = p2.clone().addScaledVector(d2, L[2]);
+        chain([b0, p1, p2, p3], r, 0.07);
+      } else chain(wrap(ph0, -1, y, -0.005 * k, r + 0.0015, L), r, 0.07);
+    }
+    /* palma: placa arredondada tangente à haste, indo dos nós dos dedos até o pulso */
+    const phm = e.f0 + 0.1, ym = e.y0 - 0.028 * k, Ms = pt(phm, ym, 0);
+    const t = new THREE.Vector3(-e.ax * Math.sin(phm), 0, -(Math.sin(phm) > 0 ? e.azf : e.azr) * Math.cos(phm)).normalize();
+    const n = new THREE.Vector3(-t.z, 0, t.x), q = new THREE.Quaternion().setFromRotationMatrix(mB.makeBasis(t, Y, n));
+    const pc = Ms.clone().addScaledVector(t, 0.03 * k).addScaledVector(n, 0.0145 * k);
+    const palm = mk(rbox(0.08 * k, 0.074 * k, 0.018 * k, 0.008 * k), GM.glove, H); palm.position.copy(pc).addScaledVector(n, -0.004 * k); palm.quaternion.copy(q);
+    const back = ball(pc.clone().addScaledVector(n, 0.002 * k), 1, GM.glove, H); back.quaternion.copy(q); back.scale.set(0.046 * k, 0.042 * k, 0.015 * k);   /* dorso arredondado */
+    const pad = ball(pc.clone().addScaledVector(t, -0.026 * k).addScaledVector(n, 0.011 * k), 1, GM.rubber, H); pad.quaternion.copy(q); pad.scale.set(0.008 * k, 0.03 * k, 0.004 * k);   /* protetor dos nós */
+    const heel = ball(pc.clone().addScaledVector(t, 0.03 * k).addScaledVector(Y, -0.02 * k).addScaledVector(n, -0.004 * k), 1, GM.glove, H); heel.scale.set(0.02 * k, 0.024 * k, 0.016 * k);
+    /* polegar: base carnuda junto da palma, depois duas falanges */
+    const tr = 0.0102 * k, tb = pc.clone().addScaledVector(t, 0.024 * k).addScaledVector(Y, 0.026 * k).addScaledVector(n, -0.006 * k);
+    const tp = e.along ? [pt(e.t0, e.yT, tr)] : wrap(e.t0, 1, e.yT, 0, tr, [0.03 * k, 0.025 * k]);
+    if (e.along) { tp.push(tp[0].clone().add(new THREE.Vector3(0.004, 0.03 * k, 0)), tp[0].clone().add(new THREE.Vector3(0.007, 0.054 * k, 0))); }
+    seg(tb, tp[0], tr * 1.16, GM.glove, H); ball(tb, tr * 1.4, GM.glove, H);
+    ball(tb.clone().lerp(tp[0], 0.45), tr * 1.5, GM.glove, H);
+    chain(tp, tr, 0.08);
+    return { H, W: pc.clone().addScaledVector(t, (e.wt ?? 0.048) * k).addScaledVector(Y, (e.wy ?? 0) * k).addScaledVector(n, -0.001) };
+  }
+  const frame = (x, y, z, rx, basis) => { const o = { p: new THREE.Vector3(x, y, z), q: new THREE.Quaternion() };
+    if (basis) o.q.setFromRotationMatrix(mB.makeBasis(...basis)); else o.q.setFromEuler(new THREE.Euler(rx, 0, 0)); return o; };
+  const POLE_V = { ax: 0.015, azf: 0.026, azr: 0.021, cz: -0.003, y0: -0.019, f0: 2.8, t0: 4.35, yT: -0.009, k: 1.18, wt: 0.034, wy: -0.03 };
+  const HANDS = {
+    curva: buildHand(POLE_V),
+    angulada: buildHand({ ...POLE_V, azf: 0.022, azr: 0.02, y0: -0.012 })
+  };
+  const L_POSE = {
+    curva: frame(0, -0.046, -0.25, -0.42),
+    angulada: frame(0, -0.044, -0.262, -0.85),
+    mag: frame(0, -0.084, -0.074, 0.2)
+  };
   const lHand = new THREE.Group(); gun.add(lHand);
-  { const H = lHand;
-    bx(0.024, 0.07, 0.05, GM.glove, -0.022, -0.028, 0.006, H, 0);                /* palma no lado esquerdo da empunhadura */
-    for (let i = 0; i < 4; i++) bx(0.044, 0.015, 0.02, GM.glove, 0.002, -0.006 - i * 0.019, -0.022, H);   /* dedos dando a volta na frente */
-    bx(0.016, 0.016, 0.056, GM.glove, -0.026, 0.035, -0.012, H);                  /* polegar sobre o guarda-mão */
-    mk(new THREE.CylinderGeometry(0.033, 0.033, 0.03, 10), GM.sleeve, H).position.set(-0.02, -0.045, 0.04); }
-  const L_MAG = { p: new THREE.Vector3(0.0, -0.25, -0.115), r: 0.15 };
-  const lArm = forearm(gun), lElbow = new THREE.Vector3(-0.17, -0.27, 0.06);
-  const rHand = new THREE.Group(); rHand.position.set(0, -0.098, 0.072); rHand.rotation.x = 0.36; gun.add(rHand);
-  { const H = rHand;
-    bx(0.046, 0.074, 0.044, GM.glove, 0, -0.002, 0.004, H);                       /* mão fechada no punho */
-    bx(0.012, 0.012, 0.05, GM.glove, 0.02, 0.036, -0.03, H, -0.36);               /* indicador ao lado do guarda-mato */
-    bx(0.013, 0.013, 0.04, GM.glove, -0.022, 0.03, -0.012, H, -0.2); }            /* polegar */
-  const rArm = forearm(gun), rWrist = new THREE.Vector3(0.008, -0.14, 0.1), rElbow = new THREE.Vector3(0.11, -0.31, 0.3);
-  placeArm(rArm, rWrist, rElbow);
-  const lWristOff = new THREE.Vector3(-0.02, -0.06, 0.05), lWrist = new THREE.Vector3();
+  for (const k in HANDS) lHand.add(HANDS[k].H);
+  const rHandB = buildHand({ ax: 0.016, azf: 0.02, azr: 0.02, cz: 0, y0: -0.004, f0: 2.72, t0: 4.25, yT: 0.003, trigger: true });
+  const rHand = rHandB.H; rHand.scale.x = -1; rHand.position.set(0, -0.06, 0.0555); rHand.rotation.x = -0.36; gun.add(rHand);
+  function forearm(parent) { return mk(new THREE.CylinderGeometry(0.032, 0.046, 1, 14), GM.sleeve, parent); }
+  function placeArm(m, wrist, elbow) { seg(elbow, wrist, 1, null, null, m); }
+  const cuffG = new THREE.CylinderGeometry(0.031, 0.034, 1, 14);
+  const lArm = forearm(gun), lCuff = mk(cuffG, GM.glove, gun), lElbow = new THREE.Vector3(), L_ELB = new THREE.Vector3(-0.07, -0.28, 0.05);
+  const rArm = forearm(gun), rCuff = mk(cuffG, GM.glove, gun), rElbow = new THREE.Vector3(0.12, -0.32, 0.3);
+  const lWrist = new THREE.Vector3(), rWrist = new THREE.Vector3(), cuffEnd = new THREE.Vector3();
+  function placeLimb(arm, cuff, wrist, elbow) {
+    placeArm(arm, wrist, elbow);
+    cuffEnd.subVectors(elbow, wrist).normalize().multiplyScalar(0.05).add(wrist); seg(cuffEnd, wrist, 1, null, null, cuff);
+  }
+  rHand.updateMatrix(); rWrist.copy(rHandB.W).applyMatrix4(rHand.matrix); placeLimb(rArm, rCuff, rWrist, rElbow);
+  function applyGrip() { gripCurve.visible = S.grip !== 'angulada'; gripAngle.visible = S.grip === 'angulada'; }
+  applyGrip();
 
-  const SIGHT = { holo: { h: 0.0815, ads: [0, -0.0815, -0.115] }, scope: { h: SCY, ads: [0, -SCY, -0.15] } };
-  const HIP = [0.155, -0.17, -0.32];
+  const SIGHT = { holo: { h: 0.0815, ads: [0, -0.0815, -0.074] }, scope: { h: SCY, ads: [0, -SCY, -0.15] } };
+  const HIP = [0.13, -0.078, -0.17];
   const applySight = () => { holo.visible = S.sight === 'holo'; scope.visible = S.sight === 'scope'; };
   applySight();
 
@@ -600,9 +668,15 @@ function init(data) {
   function refill() { G.mag = 30; G.inv = [30, 30]; G.reload = null; G.check = null; SND.magIn(); msg('Carregadores cheios'); }
   function tracer(from, to) {
     if (!S.tracers) return;
-    const o = trc[tIdx++ % trc.length]; o.a.copy(from); o.d.subVectors(to, from); o.len = o.d.length(); o.d.normalize(); o.t = 0; o.on = true;
+    const o = trc[tIdx++ % trc.length], L = from.distanceTo(to); if (L < 2) return;
+    o.a.copy(from).lerp(to, 0.25 / L); o.b.copy(to); o.t = 0; o.on = true; setTracer(o, 0);   /* começa um pouco à frente do cano, para não cruzar a arma na tela */
   }
 
+  function setTracer(o, k) {
+    const pa = o.m.geometry.attributes.position;
+    tmp2.lerpVectors(o.a, o.b, k * 0.12); pa.setXYZ(0, tmp2.x, tmp2.y, tmp2.z); pa.setXYZ(1, o.b.x, o.b.y, o.b.z); pa.needsUpdate = true;
+    o.m.material.opacity = Math.pow(1 - k, 1.3); o.m.visible = true;
+  }
   function shoot() {
     if (S.ammo !== 'semrecarga') G.mag--;
     stats.shots++; G.lastShot = T; G.burst++;
@@ -807,11 +881,8 @@ function init(data) {
     /* rastros */
     for (const o of trc) {
       if (!o.on) continue;
-      o.t += dt; const hd = Math.min(o.len, o.t * 420), tl2 = Math.max(0, hd - 3.5);
-      if (tl2 >= o.len - 0.01 || o.t > 1) { o.on = false; o.m.visible = false; continue; }
-      const L = Math.max(0.05, hd - tl2);
-      o.m.position.copy(o.a).addScaledVector(o.d, (hd + tl2) / 2); o.m.scale.set(1, 1, L);
-      o.m.lookAt(tmp2.copy(o.a).addScaledVector(o.d, hd + 1)); o.m.visible = true;
+      o.t += dt; if (o.t >= TR_LIFE) { o.on = false; o.m.visible = false; continue; }
+      setTracer(o, o.t / TR_LIFE);
     }
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) msgEl.style.opacity = 0; }
 
@@ -841,14 +912,18 @@ function init(data) {
       if (rl.t > 1.85 && rl.t < 2.15) gz += 0.015;
     }
     if (ck) { const e = ease(clamp(Math.min(ck.t / 0.3, (ck.dur - ck.t) / 0.3), 0, 1)); grz += 0.7 * e; gy += 0.02 * e; my = 0.04 * e; toMag = e; }
+    /* pose do quadril: a arma vira um pouco para dentro, como em primeira pessoa no Tarkov (só visual; a mira continua no wpn) */
+    { const h = 1 - a; gry += 0.34 * h; grz -= 0.12 * h; grx -= 0.02 * h; }
     gun.position.set(gx, gy, gz); gun.rotation.set(grx, gry, grz);
     magP.position.y = -my; magP.visible = my < 0.2;
     /* mão esquerda vai da empunhadura até o carregador na troca */
-    const LG = L_GRIPS[S.grip] || L_GRIPS.curva;
-    lHand.position.lerpVectors(LG.p, L_MAG.p, toMag); lHand.position.y -= my * toMag * 0.9;
-    lHand.rotation.x = lerp(LG.r, L_MAG.r, toMag);
-    lWrist.copy(lWristOff).applyEuler(lHand.rotation).add(lHand.position);
-    placeArm(lArm, lWrist, lElbow);
+    /* mão esquerda vai da empunhadura até o carregador na troca */
+    const gk = S.grip === 'angulada' ? 'angulada' : 'curva', hk = toMag > 0.5 ? 'curva' : gk;
+    HANDS.curva.H.visible = hk === 'curva'; HANDS.angulada.H.visible = hk === 'angulada';
+    lHand.position.lerpVectors(L_POSE[gk].p, L_POSE.mag.p, toMag); lHand.position.y -= my * toMag * 0.9;
+    lHand.quaternion.copy(L_POSE[gk].q).slerp(L_POSE.mag.q, toMag);
+    lHand.updateMatrix(); lWrist.copy(HANDS[hk].W).applyMatrix4(lHand.matrix);
+    lElbow.copy(lWrist).add(L_ELB); placeLimb(lArm, lCuff, lWrist, lElbow);
     wpn.visible = !scoped;
 
     /* campo de visão */
