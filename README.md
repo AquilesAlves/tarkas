@@ -1,4 +1,4 @@
-# Tarkas: estande ao anoitecer
+# Tarkas Gunfight
 
 Treino de mira e movimentação em primeira pessoa que roda no navegador. É um galpão estreito e comprido, com pouca luz e grade no chão e nas paredes (no estilo Aim Lab), e alvos de 10 a 110 metros. Você usa um fuzil estilo M4 com lanterna e silenciador removível, e mãos e braços aparecem segurando a arma. Nas configurações você escolhe:
 
