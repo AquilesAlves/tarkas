@@ -589,7 +589,7 @@ function init(data) {
   function forearm(parent) { return mk(new THREE.CylinderGeometry(0.032, 0.046, 1, 14), GM.sleeve, parent); }
   function placeArm(m, wrist, elbow) { seg(elbow, wrist, 1, null, null, m); }
   const cuffG = new THREE.CylinderGeometry(0.031, 0.034, 1, 14);
-  const lArm = forearm(gun), lCuff = mk(cuffG, GM.glove, gun), lElbow = new THREE.Vector3(), L_ELB = new THREE.Vector3(-0.16, -0.22, 0.08);
+  const lArm = forearm(gun), lCuff = mk(cuffG, GM.glove, gun), lElbow = new THREE.Vector3(), L_ELB = new THREE.Vector3(-0.15, -0.1, 0.24);
   const rArm = forearm(gun), rCuff = mk(cuffG, GM.glove, gun), rElbow = new THREE.Vector3(0.12, -0.32, 0.3);
   const lWrist = new THREE.Vector3(), rWrist = new THREE.Vector3(), cuffEnd = new THREE.Vector3();
   function placeLimb(arm, cuff, wrist, elbow) {
