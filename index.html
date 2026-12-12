@@ -754,16 +754,13 @@ function init(data) {
   const holo = new THREE.Group(); gun.add(holo);
   const HY = 0.0725;   /* altura do centro da janela */
   const WW = 0.0385, WH = 0.033;   /* janela */
-  { const hood = rr(0.044, 0.0375, 0.013, 0.004, 0, HY + 0.00025); hood.holes.push(rr(WW, WH, 0.011, 0.003, 0, HY, new THREE.Path()));
-    along(hood, 0.05, GM.optic, 0.03, holo); }
-  { const TOP = HY + 0.019, BY = 0.04725, BZ = -0.0265, o = [], h = [], r = [], m = [];
-    /* bordas: aro dianteiro chanfrado e um aro traseiro fino, dão volume à capota */
-    const lipF = rr(0.0468, 0.0399, 0.014, 0.004, 0, HY + 0.00025); lipF.holes.push(rr(WW + 0.001, WH + 0.001, 0.0112, 0.0031, 0, HY, new THREE.Path()));
-    along(lipF, 0.004, GM.optic, 0.078, holo);
-    const lipR = rr(0.0454, 0.0388, 0.0135, 0.004, 0, HY + 0.00025); lipR.holes.push(rr(WW, WH, 0.011, 0.003, 0, HY, new THREE.Path()));
-    along(lipR, 0.0025, GM.optic, 0.028, holo);
-    /* corpo de baixo: sai um pouco para trás da capota; na face de trás, dois botões redondos e a gravação no meio */
-    along(rr(0.044, 0.0165, 0.0015, 0.003, 0, BY), 0.054, GM.optic, -BZ, holo);
+  { /* capota inteira numa peça só, com as quinas da frente e de trás arredondadas (sem degrau nas pontas) */
+    const hood = rr(0.0436, 0.0375, 0.013, 0.004, 0, HY + 0.00025); hood.holes.push(rr(WW + 0.0012, WH + 0.0012, 0.0112, 0.0065, 0, HY, new THREE.Path()));
+    const g = new THREE.ExtrudeGeometry(hood, { depth: 0.0476, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0006, bevelSegments: 3, curveSegments: 8 });
+    g.translate(0, 0, -0.0792); mk(g, GM.optic, holo); }
+  { const TOP = HY + 0.0195, BY = 0.04725, BZ = -0.0304, o = [], h = [], r = [], m = [];
+    /* corpo de baixo, rente à capota; na face de trás, dois botões redondos e a gravação no meio */
+    { const g = new THREE.ExtrudeGeometry(rr(0.0436, 0.0155, 0.0015, 0.003, 0, BY - 0.0005), { depth: 0.0476, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0006, bevelSegments: 3, curveSegments: 5 }); g.translate(0, 0, -0.0792); mk(g, GM.optic, holo); }
     h.push(boxG(0.041, 0.0007, 0.0006, 0, 0.0548, BZ));                                         /* friso de cima da face */
     for (const sx of [-1, 1]) {
       h.push(cylZG(0.0039, 0.0004, sx * 0.0137, 0.0472, BZ + 0.0001, 20));                       /* rebaixo em volta do botão */
