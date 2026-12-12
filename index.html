@@ -749,38 +749,51 @@ function init(data) {
   /* angulada simples: rampa lisa para apoiar a palma da mão */
   prof([[0.222, -0.0335], [0.338, -0.0335], [0.343, -0.046, 0.33, -0.056], [0.3, -0.07, 0.262, -0.072], [0.236, -0.073, 0.226, -0.056], [0.222, -0.045]], 0.03, GM.rubber, gripAngle, 0.004);
   for (let i = 0; i < 3; i++) bx(0.031, 0.002, 0.006, GM.dark, 0, -0.05 - i * 0.006, -(0.25 + i * 0.012), gripAngle);
-  /* holográfica: capota de bordas finas, presa direto no trilho, sem base */
+  /* holográfica: capota de bordas finas e janela mais larga que alta, em cima de um corpo baixo
+     (a parte de baixo, com dois botões redondos e a gravação no meio) */
   const holo = new THREE.Group(); gun.add(holo);
-  const HY = 0.0665;   /* altura do centro da janela */
-  { const hood = rr(0.044, 0.046, 0.013, 0.004, 0, HY - 0.0015); hood.holes.push(rr(0.0385, 0.0385, 0.011, 0.003, 0, HY, new THREE.Path()));
+  const HY = 0.0725;   /* altura do centro da janela */
+  const WW = 0.0385, WH = 0.033;   /* janela */
+  { const hood = rr(0.044, 0.0375, 0.013, 0.004, 0, HY + 0.00025); hood.holes.push(rr(WW, WH, 0.011, 0.003, 0, HY, new THREE.Path()));
     along(hood, 0.05, GM.optic, 0.03, holo); }
-  { const TOP = HY - 0.0015 + 0.023, o = [], h = [], r = [], m = [];
+  { const TOP = HY + 0.019, BY = 0.04725, BZ = -0.0265, o = [], h = [], r = [], m = [];
     /* bordas: aro dianteiro chanfrado e um aro traseiro fino, dão volume à capota */
-    const lipF = rr(0.0468, 0.0484, 0.014, 0.005, 0, HY - 0.0015); lipF.holes.push(rr(0.0395, 0.0395, 0.0112, 0.0031, 0, HY, new THREE.Path()));
+    const lipF = rr(0.0468, 0.0399, 0.014, 0.004, 0, HY + 0.00025); lipF.holes.push(rr(WW + 0.001, WH + 0.001, 0.0112, 0.0031, 0, HY, new THREE.Path()));
     along(lipF, 0.004, GM.optic, 0.078, holo);
-    const lipR = rr(0.0454, 0.047, 0.0135, 0.0045, 0, HY - 0.0015); lipR.holes.push(rr(0.0385, 0.0385, 0.011, 0.003, 0, HY, new THREE.Path()));
+    const lipR = rr(0.0454, 0.0388, 0.0135, 0.004, 0, HY + 0.00025); lipR.holes.push(rr(WW, WH, 0.011, 0.003, 0, HY, new THREE.Path()));
     along(lipR, 0.0025, GM.optic, 0.028, holo);
-    /* painel traseiro com três botões, placa de base e trava no trilho */
-    o.push(boxG(0.03, 0.0062, 0.006, 0, 0.0447, -0.0285));                                     /* painel traseiro */
-    for (const x of [-0.0085, 0.0085]) r.push(boxG(0.0062, 0.0034, 0.0018, x, 0.0447, -0.0253));   /* botões ▲ ▼ */
-    r.push(boxG(0.0042, 0.0034, 0.0018, 0, 0.0447, -0.0253));                                  /* botão do modo noturno */
-    h.push(boxG(0.0022, 0.0009, 0.0005, -0.0085, 0.0449, -0.0242), boxG(0.0022, 0.0009, 0.0005, 0.0085, 0.0445, -0.0242));
+    /* corpo de baixo: sai um pouco para trás da capota; na face de trás, dois botões redondos e a gravação no meio */
+    along(rr(0.044, 0.0165, 0.0015, 0.003, 0, BY), 0.054, GM.optic, -BZ, holo);
+    h.push(boxG(0.041, 0.0007, 0.0006, 0, 0.0548, BZ));                                         /* friso de cima da face */
+    for (const sx of [-1, 1]) {
+      h.push(cylZG(0.0039, 0.0004, sx * 0.0137, 0.0472, BZ + 0.0001, 20));                       /* rebaixo em volta do botão */
+      r.push(cylZG(0.0029, 0.0014, sx * 0.0137, 0.0472, BZ + 0.0006, 20));                       /* botão */
+      h.push(cylZG(0.0008, 0.0004, sx * 0.019, 0.0418, BZ + 0.0001, 8));                         /* parafusinhos dos cantos */
+      h.push(boxG(0.0008, 0.0012, 0.046, sx * 0.0221, 0.0445, -0.054));                           /* friso na lateral do corpo */
+    }
+    o.push(boxG(0.017, 0.0058, 0.0006, 0, 0.0472, BZ + 0.0002));                                 /* plaquinha da gravação */
     /* nervuras no teto e frisos nas laterais da capota */
     for (const z of [-0.042, -0.05, -0.058, -0.066]) h.push(boxG(0.026, 0.0008, 0.0022, 0, TOP + 0.0002, z));
-    for (const sx of [-1, 1]) for (const y of [HY + 0.009, HY - 0.003]) h.push(boxG(0.0008, 0.0016, 0.034, sx * 0.0221, y, -0.055));
+    for (const sx of [-1, 1]) for (const y of [HY + 0.008, HY - 0.004]) h.push(boxG(0.0008, 0.0016, 0.034, sx * 0.0221, y, -0.055));
     /* parafusos de regulagem (altura e deriva) no lado direito, perto da frente */
     for (const y of [HY + 0.004, HY - 0.008]) { m.push(cylXG(0.0026, 0.0012, 0.0226, y, -0.071, 14)); h.push(boxG(0.0007, 0.0034, 0.0007, 0.0233, y, -0.071)); }
-    /* tampa da bateria, serrilhada, no lado direito */
-    o.push(cylXG(0.0085, 0.008, 0.0245, 0.054, -0.052, 20)); o.push(cylXG(0.0068, 0.0016, 0.0293, 0.054, -0.052, 18));
-    for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; r.push(boxG(0.007, 0.0016, 0.0016, 0.0247, 0.054 + Math.cos(a) * 0.0086, -0.052 + Math.sin(a) * 0.0086, a, 0, 0)); }
-    h.push(boxG(0.0006, 0.0009, 0.009, 0.0302, 0.054, -0.052));
+    /* tampa da bateria, serrilhada, na lateral direita do corpo */
+    o.push(cylXG(0.0068, 0.0064, 0.0245, BY, -0.05, 20)); o.push(cylXG(0.0054, 0.0014, 0.0284, BY, -0.05, 18));
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; r.push(boxG(0.0056, 0.0014, 0.0014, 0.0246, BY + Math.cos(a) * 0.0069, -0.05 + Math.sin(a) * 0.0069, a, 0, 0)); }
+    h.push(boxG(0.0006, 0.0008, 0.007, 0.0292, BY, -0.05));
     /* trava rápida no trilho: alavanca à esquerda, dois parafusos transversais */
     m.push(boxG(0.036, 0.0035, 0.052, 0, 0.0405, -0.056));
-    for (const z of [-0.042, -0.07]) { m.push(cylXG(0.0019, 0.044, 0, 0.0405, z, 10)); m.push(cylXG(0.0034, 0.0026, 0.0228, 0.0405, z, 6)); }
-    m.push(boxG(0.0034, 0.0042, 0.034, -0.0218, 0.042, -0.058, 0, 0.05, 0), cylXG(0.0034, 0.0045, -0.0232, 0.042, -0.04, 14));
-    mk(merged(o), GM.optic, holo); mk(merged(r), GM.rubber, holo); mk(merged(m), GM.metal, holo); mk(merged(h), GM.hole, holo); }
+    for (const z of [-0.042, -0.07]) { m.push(cylXG(0.0019, 0.0475, 0, 0.0418, z, 10)); m.push(cylXG(0.0032, 0.0024, 0.0234, 0.0418, z, 6)); }
+    m.push(boxG(0.0034, 0.0042, 0.034, -0.0232, 0.0418, -0.058, 0, 0.05, 0), cylXG(0.0034, 0.0045, -0.0246, 0.0418, -0.04, 14));
+    mk(merged(o), GM.optic, holo); mk(merged(r), GM.rubber, holo); mk(merged(m), GM.metal, holo); mk(merged(h), GM.hole, holo);
+    /* gravação genérica, pequena, em cinza apagado */
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 80; const g = cv.getContext('2d');
+    g.fillStyle = 'rgba(178,182,188,0.9)'; g.font = 'bold 50px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('HWS  1X', 128, 42);
+    const tx = new THREE.CanvasTexture(cv); tx.anisotropy = 4;
+    const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.0155, 0.0048), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0.42, depthWrite: false }));
+    lbl.position.set(0, 0.0472, BZ + 0.0007); holo.add(lbl); }
   { const gm = new THREE.MeshBasicMaterial({ color: 0x8fb4ff, transparent: true, opacity: 0.07, depthWrite: false });
-    for (const z of [-0.031, -0.079]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.038, 0.038), gm); p.position.set(0, HY, z); holo.add(p); } }
+    for (const z of [-0.031, -0.079]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), gm); p.position.set(0, HY, z); holo.add(p); } }
 
   /* red dot pequena: base baixa e estreita, janela retangular de cantos arredondados e moldura fina */
   const rdot = new THREE.Group(); gun.add(rdot);
@@ -1118,7 +1131,7 @@ function init(data) {
     /* cada tiro também sacode a arma: tremida para os lados (desvia a mira um pouco) e vai e volta para trás */
     const sk = S.sight === 'scope' ? 1 - 0.8 * a : 1;   /* com a luneta a arma fica bem mais firme */
     sw.vy += (Math.random() - 0.5) * 0.34 * m * sk; sw.vx += (Math.random() - 0.3) * 0.06 * m * sk;
-    kick.vz += 0.78 * (1 - 0.35 * a) * (S.sight === 'scope' ? 1 - 0.92 * a : 1);
+    kick.vz += 0.78 * (1 - 0.35 * a) * (S.sight === 'scope' ? 1 - 0.6 * a : 1);
     /* clarão, luz rápida e um fiapo de fumaça */
     flashT = 0.05; flashNew = true; mf.visible = true; mf.rotation.z = Math.random() * 6.28;
     const sup = S.muzzle === 'sup', fs = (0.75 + Math.random() * 0.5) * (1 - 0.35 * a) * (sup ? 0.32 : 1); mf.scale.set(0.085 * fs, 0.085 * fs, 0.1 * fs); flashK = sup ? 0.3 : 1;   /* silenciador: só um brilhinho */
