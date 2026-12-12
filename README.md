@@ -18,6 +18,17 @@ No chão há linha de tiro, divisórias das raias, marcas de distância e sombra
 
 Movimentação estilo Tarkov: arranque rápido e parada na hora. A arma faz um "8" a cada passo, a câmera inclina de leve andando de lado, o pulo sobe uns 80 cm, e a aterrissagem dá um tranco. O recuo diminui agachado e mais ainda deitado; o lean funciona em pé, agachado e deitado. Deitar correndo faz o personagem se jogar no chão. Há também uma faca karambit: corta com o botão esquerdo (alternando o lado), dá estocada com o direito e gira na argola ao inspecionar. Com ela na mão a velocidade é a mesma. Em tela cheia (Chrome e Edge) o Esc abre e fecha a pausa direto.
 
+## Online: X1 contra um amigo
+
+Abra o jogo em **https://aquilesalves.github.io/tarkas/** (dentro do Claude a página bloqueia conexões). No quadro **Online**, um jogador clica em **Criar sala** e recebe um código de 5 letras; o outro digita o código e clica em **Entrar na sala**. Os dois jogos se ligam direto um no outro (WebRTC, pela biblioteca [PeerJS](https://peerjs.com/)); o servidor público e gratuito do PeerJS só apresenta um navegador ao outro.
+
+- O mapa é o X1: quem cria nasce no lado A, quem entra no B.
+- O rival aparece como um boneco que anda, corre, agacha, deita, faz lean e mira para onde está olhando, com arma ou faca na mão. Dá para ouvir os passos e os tiros dele, mais baixos de longe.
+- Vida 100: tiro na cabeça mata, no corpo tira 34, na perna 22. Faca: corte 55, estocada ou cabeça 100.
+- Quem morre fica 3 segundos no chão e volta no seu lado. O placar e o ping aparecem no alto da tela, a vida no canto de baixo.
+- Quem atira confere o acerto no próprio jogo e avisa o outro (como no CS: vale o que o atirador viu).
+- Em redes muito fechadas (algumas de empresa ou 4G) a ligação direta pode não abrir; o PeerJS tenta passar pelos servidores de repasse dele, mas pode falhar.
+
 Feito com [Three.js](https://threejs.org/) num único arquivo, `index.html`. Para jogar, basta abrir esse arquivo no navegador.
 
 ## Controles
@@ -47,4 +58,4 @@ Estas são as teclas padrão. Na pausa (Esc), no quadro **Controles**, você tro
 1. **Base** (feita): movimentação estilo Tarkov, lean, fuzil, miras, carregadores, recuo, sons e galpão com alvos.
 2. **Mapa X1** (feito): galpão com caixas de 1 m e 2 m, lados A e B.
 3. **Bots:** inimigos que se movem e atiram, com sistema de vida.
-4. **Multiplayer 1v1:** conexão direta entre os dois navegadores (WebRTC) com código de sala; um servidorzinho só para apresentar um ao outro.
+4. **Multiplayer 1v1** (feito): conexão direta entre os dois navegadores (WebRTC/PeerJS) com código de sala.

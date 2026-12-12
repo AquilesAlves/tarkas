@@ -63,6 +63,21 @@ output{font-variant-numeric:tabular-nums;color:#f6f2e4;font-weight:600}
 .ghost{background:transparent;border:1px solid rgba(255,255,255,.22);color:var(--ink);border-radius:6px;min-height:44px;padding:0 16px;justify-self:start}
 .hint{font-size:14px;color:var(--mute);margin:0}
 .binds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px 24px}
+#score{position:absolute;top:12px;left:50%;transform:translateX(-50%);font:600 20px/1 'Barlow Condensed',Barlow,sans-serif;color:#f3efe2;background:rgba(10,11,12,.5);padding:7px 14px;border-radius:6px;display:none;white-space:nowrap}
+#score b{font-weight:700}
+#hp{position:absolute;left:max(20px,2.5vw);bottom:max(20px,3vh);display:none;align-items:center;gap:10px;font:700 24px/1 'Barlow Condensed',Barlow,sans-serif;color:#f3efe2;text-shadow:0 1px 2px #000}
+#hp .bar{width:180px;height:9px;border-radius:2px;background:rgba(0,0,0,.5);box-shadow:0 0 0 1px rgba(255,255,255,.2);overflow:hidden}
+#hp i{display:block;height:100%;width:100%;background:#e8e4d4}
+#hp.low i{background:#ff4636}
+#hitm{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0}
+#dmg{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,rgba(150,0,0,0) 40%,rgba(170,12,0,.8) 100%)}
+.netrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#netCode{min-height:44px;width:9em;border-radius:6px;background:#26282a;color:#f6f2e4;border:1px solid rgba(255,255,255,.22);font:700 20px/1 'Barlow Condensed',Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:0 12px}
+#netCode:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#netStatus{margin:0;font-size:15px;min-height:1.5em}
+#netStatus a{color:var(--acc)}
+.code{display:block;font:700 34px/1.1 'Barlow Condensed',Barlow,sans-serif;letter-spacing:.1em;color:var(--acc);margin:2px 0 4px}
+button:disabled{opacity:.5;cursor:default}
 .bind{display:grid;grid-template-columns:minmax(0,1fr) 128px 104px;gap:8px;align-items:center;min-height:44px;border-bottom:1px solid rgba(255,255,255,.06);padding-bottom:6px}
 .bind>span{font-size:15px}
 .kb{min-height:40px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-bottom-width:3px;color:#f6f2e4;font:600 15px/1.1 'Barlow Condensed',Barlow,sans-serif;padding:2px 6px}
@@ -79,6 +94,10 @@ output{font-variant-numeric:tabular-nums;color:#f6f2e4;font-weight:600}
     <svg id="ret" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M-50 0H50M0-50V50" stroke="#ff4636" stroke-width="1.5" opacity=".92"/></svg>
     <div id="rdret"></div>
 
+    <div id="dmg"></div>
+    <svg id="hitm" viewBox="-13 -13 26 26" aria-hidden="true"><path d="M-11-11L-5-5M11-11L5-5M-11 11L-5 5M11 11L5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <div id="score" role="status"></div>
+    <div id="hp" aria-label="Vida"><div class="bar"><i></i></div><span>100</span></div>
     <div id="ammo" aria-label="Carregadores"></div>
     <div id="msg" role="status"></div>
   </div>
@@ -92,6 +111,14 @@ output{font-variant-numeric:tabular-nums;color:#f6f2e4;font-weight:600}
         <p class="hint" id="hint">Precisa de teclado e mouse. Ao começar, o mouse fica preso no jogo; Esc pausa e abre esta tela.</p>
         <label class="rng top" for="vol">Volume <output id="o_vol"></output><input type="range" id="vol" min="0" max="1" step="0.05"></label>
       </header>
+      <section class="card" aria-labelledby="hNet">
+        <h2 id="hNet">Online: X1 contra um amigo</h2>
+        <p class="hint">Um cria a sala e passa o código; o outro digita o código e entra. Os dois jogos se ligam direto, sem servidor. O mapa é o X1: quem cria nasce no lado A, quem entra no B, e quem morre volta em 3 segundos. Funciona em <a href="https://aquilesalves.github.io/tarkas/" target="_blank" rel="noopener" style="color:var(--acc)">aquilesalves.github.io/tarkas</a> (dentro do Claude a página bloqueia conexões).</p>
+        <div class="netrow"><button id="netHost" class="ghost" type="button">Criar sala</button></div>
+        <div class="netrow"><input id="netCode" maxlength="6" placeholder="CÓDIGO" autocomplete="off" spellcheck="false" aria-label="Código da sala"><button id="netJoin" class="ghost" type="button">Entrar na sala</button></div>
+        <p id="netStatus" role="status"></p>
+        <button id="netLeave" class="ghost" type="button" hidden>Sair da sala</button>
+      </section>
       <section class="card" aria-labelledby="hStats">
         <h2 id="hStats">Sessão</h2>
         <div class="nums">
@@ -314,6 +341,9 @@ const SND = {
   stab() { noise(0.07, 'lowpass', 520, 0.8, 0.5, 0, 0.002, B.dry); noise(0.05, 'bandpass', 1900, 1, 0.22, 0, 0.001, B.dry); tone(140, 0.08, 'sine', 0.12, 0, 80, B.dry); },
   scrape() { noise(0.03, 'highpass', 3200, 1, 0.35, 0, 0.0005, B.dry); tone(3300 + Math.random() * 400, 0.16, 'sine', 0.05, 0, 0, B.dry); tone(5100, 0.1, 'sine', 0.025, 0.005, 0, B.dry); },
   draw() { noise(0.28, 'bandpass', 3800, 3, 0.07, 0, 0.1, B.dry); tone(5600, 0.18, 'sine', 0.018, 0.12, 0, B.dry); },
+  /* do rival: passos e tiros que chegam pelo galpão, mais baixos e abafados com a distância */
+  stepFar(v, dist) { if (!AC || dist > 45) return; const n = far(dist), r = Math.random(); noise(0.08, 'lowpass', 200 + r * 60, 0.9, 0.9 * v, 0, 0.0015, n); noise(0.07, 'bandpass', 950 + r * 450, 0.7, 0.14 * v, 0.018, 0.006, n); },
+  rshot(dist, sup) { if (!AC) return; const n = far(dist), d = dist / 343, k = sup ? 0.55 : 1.2; noise(0.045, 'highpass', 2200, 0.6, 0.8 * k, d, 0.0003, n); noise(0.16, 'bandpass', 520, 0.8, 0.8 * k, d, 0.001, n); noise(0.35, 'lowpass', 260, 0.7, 0.9 * k, d, 0.002, n); tone(110, 0.2, 'sine', 0.7 * k, d, 36, n); },
   brass() { tone(4300 + Math.random() * 1500, 0.08, 'sine', 0.05, 0, 0, B.dry); tone(6900 + Math.random() * 900, 0.05, 'sine', 0.035, 0.03, 0, B.dry); }
 };
 
@@ -1324,6 +1354,7 @@ function init(data) {
       nW.copy(h.face.normal).transformDirection(h.object.matrixWorld);
       if (u.t) { if (u.t.down) continue; hitTarget(u.t, u.head, h.distance); holeAt(u.t, h.point); impact(h.point, nW, h.distance, true); }
       else if (u.plate) { hitPlate(u.plate, h.distance); impact(h.point, nW, h.distance, false); }
+      else if (u.pl) { if (NET.rdead) continue; netHit(u.part === 'head' ? 100 : u.part === 'legs' ? 22 : 34, u.part); impact(h.point, nW, h.distance, true); }
       else {
         const d = decals[dIdx++ % decals.length];
         d.position.copy(h.point).addScaledVector(nW, 0.004); d.lookAt(tmp.copy(h.point).add(nW)); d.visible = true;
@@ -1331,7 +1362,8 @@ function init(data) {
       }
       end = h.point; break;
     }
-    tracer(muz, end || tmp2.copy(sightW).addScaledVector(dir, 300));
+    const ep = end || tmp2.copy(sightW).addScaledVector(dir, 300); tracer(muz, ep);
+    if (NET.on) netSend(['f', r3(muz.x), r3(muz.y), r3(muz.z), r3(ep.x), r3(ep.y), r3(ep.z), S.muzzle === 'sup' ? 1 : 0, end ? 1 : 0]);
     /* recuo: quem sobe é a visão. Sobe forte nos primeiros tiros e depois para de subir:
        daí em diante cada tiro só dá um tranco que volta sozinho, então basta puxar uma vez e segurar */
     const m = [1, 0.75, 0.5][P.stance], b = G.burst, climb = b <= 4 ? 1 : Math.max(0, 1 - (b - 4) / 6);
@@ -1366,7 +1398,7 @@ function init(data) {
     if (G.atk || G.swap) return;
     G.kins = null; G.katk = -G.katk;
     G.atk = { t: 0, kind, dur: kind === 'stab' ? 0.75 : 0.42, side: kind === 'stab' ? 1 : G.katk, hit: false };
-    SND.swish(kind === 'stab' ? 0.8 : 1 + Math.random() * 0.2);
+    SND.swish(kind === 'stab' ? 0.8 : 1 + Math.random() * 0.2); netSend(['a', kind]);
   }
   const kp = new THREE.Vector3(), kd = new THREE.Vector3(), kd2 = new THREE.Vector3();
   function knifeStrike(kind) {
@@ -1383,7 +1415,8 @@ function init(data) {
     if (u.t) {
       const t = u.t; t.flash = 1; t.hp -= kind === 'stab' || u.head ? 100 : 55; slashAt(t, best.point, kind === 'stab'); SND.stab();
       if (t.hp <= 0) { stats.kills++; msg('Abatido · faca', 2); if (S.targets === 'tracking') t.hp = 100; else { t.down = true; t.timer = 3; SND.fall(1); } }
-    } else if (u.plate) { u.plate.w += 1.2; SND.steel(1050, 0.22, 1); }
+    } else if (u.pl) { netHit(kind === 'stab' || u.part === 'head' ? 100 : 55, u.part); SND.stab(); }
+    else if (u.plate) { u.plate.w += 1.2; SND.steel(1050, 0.22, 1); }
     else { SND.scrape(); impact(best.point, nW, best.distance, false); }
   }
   let lastCrouch = -1e9;
@@ -1395,6 +1428,7 @@ function init(data) {
     P.stance = 2; P.sprintOn = P.sprint = P.ads = false; P.lean = 0; G.inspect = null; SND.cloth(); return true;
   }
   function press(a) {
+    if (NET.dead) return;
     const hold = S.modes[a] === 'hold', settled = Math.abs(P.eye - [1.68, 1.1, 0.4][P.stance]) < 0.12;
     switch (a) {
       case 'fire': G.trigger = true; if (G.wpn === 'knife') { if (!G.swap) knifeAtk('slash'); break; } G.check = G.inspect = null; P.sprintOn = false; break;
@@ -1441,6 +1475,197 @@ function init(data) {
   /* poses da inspeção: [tempo 0-1, x, y, z, giro x, giro y, giro z] */
   const INSPECT = [[0, 0, 0, 0, 0, 0, 0], [0.16, -0.05, 0.04, -0.02, 0.06, 0.55, 0.2], [0.4, -0.09, 0.06, -0.04, 0.1, 1.05, 0.38], [0.5, -0.09, 0.065, -0.04, 0.14, 1.0, 0.45],
                    [0.66, 0.03, 0.04, -0.04, 0.1, 0.5, -0.7], [0.86, 0.03, 0.045, -0.045, 0.14, 0.45, -0.76], [1, 0, 0, 0, 0, 0, 0]];
+  /* ---------- online: X1 entre dois navegadores, ligados direto um no outro (PeerJS / WebRTC) ----------
+     Um cria a sala e recebe um código; o outro digita o código. O servidor público do PeerJS só apresenta
+     um navegador ao outro; depois os dois trocam posição, mira e tiros direto, umas 30 vezes por segundo.
+     Quem atira confere o acerto e avisa o outro, que desconta a própria vida */
+  const NET = { peer: null, conn: null, host: false, on: false, sendT: 0, pingT: 0, ping: 0, score: [0, 0], hp: 100, dead: null, rdead: false, rs: null, hitT: 0, hitHead: false, dmgT: 0, waitT: 0 };
+  const AVB = { x0: 0, x1: 0, z0: 0, z1: 0, y0: 0, y1: 0 };   /* o rival ocupa espaço: não dá para atravessar */
+  const AV = (() => {
+    const C = { uni: [LAM(0x4a5040), STD(0x4a5040, 0.92, 0)], vest: [LAM(0x2f3329), STD(0x2f3329, 0.9, 0)], dark: [LAM(0x1e2023), STD(0x1e2023, 0.75, 0.2)], face: [LAM(0x9a7a62), STD(0x9a7a62, 0.8, 0)], steel: [LAM(0x9a9ea4), STD(0x9a9ea4, 0.4, 0.8)] };
+    const root = new THREE.Group(); root.visible = false; scene.add(root);
+    const pv = new THREE.Group(); root.add(pv);
+    const hits = [], tag = (m, part) => { m.userData = { pl: 1, part }; hits.push(m); return m; };
+    const legs = [-0.1, 0.1].map(x => { const h = new THREE.Group(); h.position.x = x; pv.add(h);
+      tag(mk(merged([boxG(0.16, 1, 0.18, 0, -0.5, 0), boxG(0.17, 0.1, 0.28, 0, -0.95, -0.05)]), C.uni, h), 'legs'); return h; });
+    const torso = new THREE.Group(); pv.add(torso);
+    tag(mk(boxG(0.42, 0.62, 0.24, 0, 0.31, 0), C.uni, torso), 'body');
+    mk(merged([boxG(0.46, 0.4, 0.3, 0, 0.34, 0), boxG(0.3, 0.14, 0.06, 0, 0.24, -0.17)]), C.vest, torso);   /* colete e porta-carregadores */
+    const head = new THREE.Group(); head.position.y = 0.66; torso.add(head);
+    tag(mk(new THREE.SphereGeometry(0.11, 12, 9).translate(0, 0.1, 0), C.face, head), 'head');
+    mk(merged([new THREE.SphereGeometry(0.128, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.55).translate(0, 0.12, 0.005), boxG(0.2, 0.05, 0.05, 0, 0.11, -0.1)]), C.dark, head);   /* capacete e óculos */
+    const arms = new THREE.Group(); arms.position.set(0, 0.52, 0); torso.add(arms);
+    mk(merged([boxG(0.09, 0.09, 0.36, 0.19, -0.08, -0.12, 0.25, 0, 0), boxG(0.09, 0.09, 0.46, -0.07, -0.1, -0.26, 0.2, -0.5, 0)]), C.uni, arms);
+    const gunM = mk(merged([boxG(0.05, 0.08, 0.46, 0.1, -0.12, -0.34), boxG(0.03, 0.03, 0.34, 0.1, -0.1, -0.73), boxG(0.04, 0.15, 0.06, 0.1, -0.21, -0.36), boxG(0.05, 0.07, 0.2, 0.1, -0.13, -0.04), boxG(0.04, 0.05, 0.08, 0.1, -0.05, -0.3)]), C.dark, arms);
+    const knifeM = mk(merged([boxG(0.025, 0.1, 0.03, 0.19, -0.12, -0.3), boxG(0.006, 0.03, 0.12, 0.19, -0.18, -0.36)]), C.steel, arms); knifeM.visible = false;
+    const v = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, eye: 1.68, lean: 0, ph: 0, spd: 0, d: 0, dist: 0, atk: 0 };
+    function pose(s, dt, rdead) {
+      const k = 1 - Math.exp(-18 * dt), far = Math.hypot(s.x - v.x, s.z - v.z) > 3;
+      const ox = v.x, oz = v.z;
+      for (const n of ['x', 'y', 'z', 'pitch', 'eye', 'lean']) v[n] = far ? s[n] : v[n] + (s[n] - v[n]) * k;
+      let dy = s.yaw - v.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); v.yaw = far ? s.yaw : v.yaw + dy * k;
+      const moved = far ? 0 : Math.hypot(v.x - ox, v.z - oz); v.spd = damp(v.spd, moved / Math.max(dt, 1e-3), 8, dt);
+      v.d = damp(v.d, rdead ? 1 : 0, rdead ? 6 : 10, dt); v.atk = Math.max(0, v.atk - dt * 3);
+      root.position.set(v.x, v.y, v.z); root.rotation.y = v.yaw;
+      const p = clamp((1.0 - v.eye) / 0.6, 0, 1), hh = clamp(v.eye - 0.78, 0.4, 0.9);
+      pv.rotation.set(-p * Math.PI / 2, 0, v.d * Math.PI / 2); pv.position.set(0, 0.15 * Math.max(p, v.d), 1.08 * p);
+      for (const h of legs) { h.position.y = hh; h.scale.y = hh; }
+      v.ph += v.spd * dt / 1.15 * Math.PI; const sw = Math.sin(v.ph) * 0.45 * clamp(v.spd / 3, 0, 1.3) * (1 - p) * (1 - v.d);
+      legs[0].rotation.x = sw; legs[1].rotation.x = -sw;
+      torso.position.y = hh; torso.rotation.z = -v.lean * 0.42;
+      arms.rotation.x = v.pitch * (1 - p * 0.5) + (p ? p * 0.35 : 0) - v.atk * 0.8; arms.rotation.y = v.atk * 0.6; head.rotation.x = v.pitch * 0.6 * (1 - p) + p * 1.2;
+      gunM.visible = s.w !== 'k'; knifeM.visible = s.w === 'k';
+      /* caixa de colisão do rival */
+      const hb = rdead ? 0.01 : v.eye + 0.15;
+      Object.assign(AVB, { x0: v.x - 0.3, x1: v.x + 0.3, z0: v.z - 0.3, z1: v.z + 0.3, y0: v.y, y1: v.y + hb });
+      /* passos do rival, com o mesmo ritmo dos seus */
+      if (s.gr && !rdead) { v.dist += moved; const st = s.spr ? 1.75 : [1.15, 0.75, 0.55][s.st] || 1.15;
+        if (v.dist >= st) { v.dist -= st; const d = Math.hypot(v.x - P.x, v.z - P.z); SND.stepFar(s.spr ? 1 : s.st === 1 ? 0.35 : s.st === 2 ? 0.3 : 0.65, d); } }
+    }
+    return { root, hits, pose, v };
+  })();
+  const scoreEl = $('#score'), hpEl = $('#hp'), hitmEl = $('#hitm'), dmgEl = $('#dmg'), netStatus = $('#netStatus');
+  const r3 = n => Math.round(n * 1000) / 1000;
+  function netSend(m) { if (NET.on && NET.conn && NET.conn.open) try { NET.conn.send(m); } catch (e) {} }
+  function setStatus(html) { netStatus.innerHTML = html; }
+  const BLOCKED = 'Não deu para conectar daqui. A página do jogo dentro do Claude bloqueia conexões: para jogar online, abra <a href="https://aquilesalves.github.io/tarkas/" target="_blank" rel="noopener">aquilesalves.github.io/tarkas</a>.';
+  function loadPeer() {
+    if (window.Peer) return Promise.resolve();
+    return new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  }
+  function peerOpts() {   /* ?peer=maquina:porta usa outro servidor de apresentação (para testes ou um servidor próprio) */
+    let q = null; try { q = new URLSearchParams(location.search).get('peer'); } catch (e) {}
+    if (!q) return { debug: 0 };
+    const [host, port] = q.split(':'); return { host, port: +port || 9000, path: '/', secure: location.protocol === 'https:' && host !== 'localhost', debug: 0 };
+  }
+  const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', peerId = c => 'tarkasgf-' + c.toLowerCase();
+  function netClose() {
+    clearTimeout(NET.waitT);
+    try { NET.conn && NET.conn.close(); } catch (e) {} try { NET.peer && NET.peer.destroy(); } catch (e) {}
+    NET.conn = NET.peer = null;
+  }
+  async function netHost() {
+    netEnd(''); setStatus('Abrindo a sala…'); netButtons(true);
+    try { await loadPeer(); } catch (e) { setStatus(BLOCKED); netButtons(false); return; }
+    const code = Array.from({ length: 5 }, () => CODE_CH[Math.random() * CODE_CH.length | 0]).join('');
+    const peer = new Peer(peerId(code), peerOpts()); NET.peer = peer; NET.host = true; peerWait(peer);
+    peer.on('open', () => clearTimeout(NET.waitT) || setStatus(`Sala <b class="code">${code}</b> Passe este código para o seu amigo e espere ele entrar.`));
+    peer.on('connection', c => {
+      if (NET.conn) { c.on('open', () => { c.send(['full']); setTimeout(() => c.close(), 400); }); return; }
+      bindConn(c);
+    });
+    peer.on('error', e => { if (e.type === 'unavailable-id') { netHost(); return; } if (!NET.on) { setStatus(peerErr(e)); netButtons(false); } });
+  }
+  async function netJoin(code) {
+    code = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 5) { setStatus('O código tem 5 letras e números.'); return; }
+    netEnd(''); setStatus('Procurando a sala…'); netButtons(true);
+    try { await loadPeer(); } catch (e) { setStatus(BLOCKED); netButtons(false); return; }
+    const peer = new Peer(peerOpts()); NET.peer = peer; NET.host = false; peerWait(peer);
+    peer.on('open', () => { bindConn(peer.connect(peerId(code), { reliable: true, serialization: 'json' })); setStatus('Conectando…'); });
+    peer.on('error', e => { if (!NET.on) { setStatus(e.type === 'peer-unavailable' ? 'Sala não encontrada. Confira o código (ou a sala já fechou).' : peerErr(e)); netButtons(false); netClose(); } });
+  }
+  function peerWait(peer) { clearTimeout(NET.waitT); NET.waitT = setTimeout(() => { if (!peer.open && NET.peer === peer) { setStatus(BLOCKED); netButtons(false); netClose(); } }, 12000); }
+  function peerErr(e) { return e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error' ? BLOCKED : 'Erro na conexão (' + e.type + '). Tente de novo.'; }
+  function bindConn(c) {
+    clearTimeout(NET.waitT);
+    NET.waitT = setTimeout(() => { if (!NET.on) { setStatus('A conexão não abriu. A rede de um dos dois pode estar bloqueando (rede de empresa, alguns 4G). Tente de novo ou em outra rede.'); netButtons(false); netClose(); } }, 20000);
+    c.on('open', () => { if (NET.on) return; NET.conn = c; startOnline(); });
+    c.on('data', onNet);
+    c.on('close', () => { if (NET.conn === c) netEnd('O rival saiu da sala.'); });
+    c.on('error', () => {});
+  }
+  function netButtons(busy) { $('#netHost').disabled = $('#netJoin').disabled = busy; $('#netLeave').hidden = !busy; }
+  function startOnline() {
+    clearTimeout(NET.waitT);
+    Object.assign(NET, { on: true, score: [0, 0], hp: 100, dead: null, rdead: false, rs: null, ping: 0, sendT: 0, pingT: 0 });
+    setMap('x1');
+    const m = MAPS.x1;
+    for (const t of m.targets) t.g.visible = false;   /* no online os alvos saem */
+    hitList = m.hitList.filter(o => !o.userData.t).concat(AV.hits); targets = []; boxes = [...m.boxes, AVB];
+    spawnSide(); AV.root.visible = true; AV.v.x = 1e4;
+    for (const el of document.querySelectorAll('input[name=map]')) el.disabled = true;
+    netButtons(true); hud();
+    setStatus(`Conectado com o rival. Você começa no lado <b>${NET.host ? 'A' : 'B'}</b>. ${G.started ? 'Clique em Continuar.' : 'Clique em Começar.'}`);
+    msg('Rival conectado', 2.5);
+  }
+  function netEnd(text) {
+    const was = NET.on; NET.on = false; netClose();
+    if (was) {
+      AV.root.visible = false; for (const t of MAPS.x1.targets) t.g.visible = true;
+      NET.dead = null; wpn.visible = G.wpn === 'gun'; knf.visible = !wpn.visible;
+      for (const el of document.querySelectorAll('input[name=map]')) el.disabled = false;
+      setMap(S.map); if (text) msg(text, 3);
+    }
+    netButtons(false); hud(); if (text !== '') setStatus(text || '');
+  }
+  function spawnSide() {
+    const m = MAPS.x1, s = NET.host ? m.spawn : m.spawnB;
+    Object.assign(P, { x: s[0] + (Math.random() - 0.5) * 4, z: s[1], y: 0, vx: 0, vz: 0, vy: 0, yaw: s[2], pitch: 0, stance: 0, eye: 1.68, dive: null, lean: 0 });
+    G.mag = 30; G.inv = [30, 30]; G.reload = G.check = null; NET.hp = 100;
+  }
+  function onNet(m) {
+    if (!Array.isArray(m)) return;
+    switch (m[0]) {
+      case 's': NET.rs = { x: m[1], y: m[2], z: m[3], yaw: m[4], pitch: m[5], eye: m[6], lean: m[7], w: m[8], spr: m[9], gr: m[10], st: m[11] }; break;
+      case 'f': { tmp.set(m[1], m[2], m[3]); tmp2.set(m[4], m[5], m[6]); tracer(tmp, tmp2); const d = camera.getWorldPosition(kp).distanceTo(tmp); SND.rshot(d, m[7]); if (m[8]) SND.impact(kp.distanceTo(tmp2)); break; }
+      case 'a': AV.v.atk = 1; SND.swish(0.9); break;
+      case 'h': hurt(m[1], m[2]); break;
+      case 'k': NET.score[0]++; NET.rdead = true; stats.kills++; msg('Rival abatido · ' + NET.score[0] + ' × ' + NET.score[1], 2.5); hud(); break;
+      case 'r': NET.rdead = false; break;
+      case 'p': netSend(['q', m[1]]); break;
+      case 'q': NET.ping = Math.round(performance.now() - m[1]); hud(); break;
+      case 'full': setStatus('Essa sala já tem dois jogadores.'); netEnd(''); break;
+    }
+  }
+  /* você acertou o rival: avisa quanto tirou */
+  function netHit(dmg, part) {
+    if (NET.rdead) return;
+    stats.hits++; if (part === 'head') stats.heads++;
+    netSend(['h', dmg, part]); NET.hitT = 1; NET.hitHead = part === 'head';
+    tone(part === 'head' ? 2400 : 1600, 0.05, 'square', 0.05, 0, 0, B.dry);
+  }
+  /* o rival acertou você */
+  function hurt(dmg, part) {
+    if (NET.dead) return;
+    NET.hp = Math.max(0, NET.hp - dmg); NET.dmgT = Math.min(1, 0.45 + dmg / 120);
+    noise(0.09, 'lowpass', 420, 0.8, 0.6, 0, 0.002, B.dry); P.lndV -= 0.15; sw.vx += (Math.random() - 0.5) * 0.6;
+    if (NET.hp <= 0) {
+      NET.dead = { t: 0 }; NET.score[1]++; netSend(['k']);
+      G.trigger = false; P.ads = false; G.reload = G.check = G.inspect = G.kins = G.atk = null; wpn.visible = knf.visible = false;
+      msg((part === 'head' ? 'Abatido na cabeça · ' : 'Você foi abatido · ') + NET.score[0] + ' × ' + NET.score[1], 3);
+    }
+    hud();
+  }
+  function hud() {
+    scoreEl.style.display = NET.on ? 'block' : 'none'; hpEl.style.display = NET.on ? 'flex' : 'none';
+    if (!NET.on) return;
+    scoreEl.innerHTML = `<b>Você ${NET.score[0]}</b> × <b>${NET.score[1]} Rival</b>${NET.ping ? ` · ${NET.ping} ms` : ''}`;
+    hpEl.querySelector('i').style.width = NET.hp + '%'; hpEl.querySelector('span').textContent = NET.hp;
+    hpEl.classList.toggle('low', NET.hp <= 30);
+  }
+  function netFrame(dt) {
+    if (!NET.on) { AV.root.visible = false; return; }
+    if (NET.rs) AV.pose(NET.rs, dt, NET.rdead);
+    NET.sendT += dt; NET.pingT += dt;
+    if (NET.sendT >= 1 / 30) { NET.sendT = 0;
+      netSend(['s', r3(P.x), r3(P.y), r3(P.z), r3(P.yaw), r3(P.pitch), r3(P.eye), r3(P.leanT), G.wpn === 'knife' ? 'k' : 'g', P.sprint ? 1 : 0, P.ground ? 1 : 0, P.stance]); }
+    if (NET.pingT >= 1) { NET.pingT = 0; netSend(['p', performance.now()]); }
+    if (NET.dead) {   /* morto: 3 s caído, depois volta no seu lado */
+      NET.dead.t += dt;
+      if (NET.dead.t >= 3) { NET.dead = null; spawnSide(); netSend(['r']); wpn.visible = G.wpn === 'gun'; knf.visible = !wpn.visible; hud(); }
+    }
+    NET.hitT = Math.max(0, NET.hitT - dt * 5); NET.dmgT = Math.max(0, NET.dmgT - dt * 1.6);
+    hitmEl.style.opacity = NET.hitT; hitmEl.style.color = NET.hitHead ? '#ff4636' : '#fff';
+    dmgEl.style.opacity = NET.dead ? 0.55 : NET.dmgT;
+  }
+  $('#netHost').addEventListener('click', netHost);
+  $('#netJoin').addEventListener('click', () => netJoin($('#netCode').value));
+  $('#netCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); netJoin(e.target.value); } });
+  $('#netLeave').addEventListener('click', () => netEnd('Você saiu da sala.'));
+  addEventListener('beforeunload', () => { try { NET.conn && NET.conn.close(); } catch (e) {} });
+  hud();
+
   /* laço principal */
   let fpsN = 0, fpsT = 0;
   function update(dt) {
@@ -1458,12 +1683,12 @@ function init(data) {
     for (const ax of ['x', 'y']) { const v = 'v' + ax; sw[v] += -sw[ax] * 90 * dt; sw[v] *= Math.exp(-14 * dt); sw[ax] += sw[v] * dt; }
 
     /* postura */
-    const eyeT = [1.68, 1.1, 0.4][P.stance];
+    const eyeT = NET.dead ? 0.25 : [1.68, 1.1, 0.4][P.stance];
     P.eye = damp(P.eye, eyeT, P.dive ? 6.5 : P.stance === 2 || P.eye < 0.9 ? 3.2 : 10, dt);
     const settling = !P.dive && Math.abs(P.eye - eyeT) > 0.12 && (P.stance === 2 || P.eye < 0.9);
 
     /* movimento estilo Tarkov: arranque rápido, parada na hora, sem deslizar */
-    const f = (isHeld('forward') ? 1 : 0) - (isHeld('back') ? 1 : 0), r = (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0);
+    const f = NET.dead ? 0 : (isHeld('forward') ? 1 : 0) - (isHeld('back') ? 1 : 0), r = NET.dead ? 0 : (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0);
     if (f <= 0) P.sprintOn = false;
     const sprintIn = S.modes.sprint === 'hold' ? isHeld('sprint') : P.sprintOn;
     const wantSprint = sprintIn && f > 0 && P.ground && !(G.trigger && G.wpn === 'gun') && !P.ads && !P.dive;   /* mirar cancela a corrida */
@@ -1546,13 +1771,13 @@ function init(data) {
       if (swp.t >= 0.5) G.swap = null;
     }
     const swE = swp ? (swp.t < 0.22 ? ease(swp.t / 0.22) : 1 - ease(clamp((swp.t - 0.22) / 0.28, 0, 1))) : 0;
-    if (G.wpn === 'knife' && !G.swap) {
+    if (G.wpn === 'knife' && !G.swap && !NET.dead) {
       if (!G.atk && G.trigger) knifeAtk('slash');
       const at = G.atk;
       if (at) { at.t += dt; if (!at.hit && at.t >= at.dur * (at.kind === 'stab' ? 0.4 : 0.32)) { at.hit = true; knifeStrike(at.kind); } if (at.t >= at.dur) G.atk = null; }
       if (G.kins) { G.kins.t += dt; if (G.kins.t >= G.kins.dur || P.sprint) G.kins = null; else if (!G.kins.s && G.kins.t > 1.2) { G.kins.s = 1; SND.draw(); } }
     }
-    const canFire = G.wpn === 'gun' && !G.swap && !G.reload && !G.check && P.sprintT < 0.3 && !settling;
+    const canFire = !NET.dead && G.wpn === 'gun' && !G.swap && !G.reload && !G.check && P.sprintT < 0.3 && !settling;
     G.next -= dt;
     if (G.trigger && canFire) {
       if (G.mag <= 0) { if (!G.dry) { SND.dry(); G.dry = true; } }
@@ -1618,7 +1843,7 @@ function init(data) {
     const dv = P.dive ? Math.sin(Math.min(1, P.dive.t / 0.9) * Math.PI) : 0;
     body.position.set(P.x, P.y, P.z); body.rotation.y = P.yaw;
     head.position.set(P.leanT * 0.32 + bobX, P.eye + bobY + P.lnd - Math.abs(P.leanT) * (P.stance === 2 ? 0.08 : 0.02), 0);
-    head.rotation.set(P.pitch + P.lnd * 0.6 - dv * 0.06, 0, -P.leanT * rad(P.stance === 2 ? 13 : 9) + bobX * 0.3 + P.sroll + dv * 0.05);
+    head.rotation.set(P.pitch + P.lnd * 0.6 - dv * 0.06, 0, -P.leanT * rad(P.stance === 2 ? 13 : 9) + bobX * 0.3 + P.sroll + dv * 0.05 + (NET.dead ? -0.6 * Math.min(1, NET.dead.t * 2) : 0));
 
     P.roll = damp(P.roll, -vr * 0.02, 6, dt);
     const bA = lerp(0.007, 0.0022, a) * [1, 0.7, 0.4][P.stance] * (1 + speed * 0.25);
@@ -1738,6 +1963,7 @@ function init(data) {
       T += dt; update(dt);
       if (S.fps) { fpsN++; fpsT += dt; if (fpsT >= 0.5) { fpsEl.textContent = Math.round(fpsN / fpsT) + ' FPS' + (resScale() < 1 ? ` · resolução ${Math.round(resScale() * 100)}%` : ''); fpsN = 0; fpsT = 0; } }
     }
+    netFrame(dt);
     renderPip();
     R.render(scene, camera);
   }
@@ -1875,7 +2101,7 @@ function init(data) {
   /* Ctrl+W é atalho do navegador que fecha a aba e não dá para bloquear: com o jogo começado, pede confirmação antes de sair */
   addEventListener('beforeunload', e => { if (G.started) { e.preventDefault(); e.returnValue = ''; } });
 
-  window.__estande = { P, G, S, stats, wpn, gun, camera, codeDown, codeUp, info: () => { R.render(scene, camera); const gx = R.getContext(); gx.readPixels(0, 0, 1, 1, gx.RGBA, gx.UNSIGNED_BYTE, new Uint8Array(4)); return { calls: R.info.render.calls, tris: R.info.render.triangles, prog: R.info.programs.length }; }, step: dt => { T += dt; update(dt); }, look: (x, y) => { mdx += x; mdy += y; }, setQuality: q => { S.quality = q; makeRenderer(); }, setPR: r => { R.setPixelRatio(r); resize(); }, setSight: s => { S.sight = s; applySight(); }, get targets() { return targets; }, hitTarget, setMap, knf, kRoot, K_HIP, get boxes() { return boxes; } };
+  window.__estande = { P, G, S, stats, wpn, gun, camera, codeDown, codeUp, info: () => { R.render(scene, camera); const gx = R.getContext(); gx.readPixels(0, 0, 1, 1, gx.RGBA, gx.UNSIGNED_BYTE, new Uint8Array(4)); return { calls: R.info.render.calls, tris: R.info.render.triangles, prog: R.info.programs.length }; }, step: dt => { T += dt; update(dt); }, look: (x, y) => { mdx += x; mdy += y; }, setQuality: q => { S.quality = q; makeRenderer(); }, setPR: r => { R.setPixelRatio(r); resize(); }, setSight: s => { S.sight = s; applySight(); }, get targets() { return targets; }, hitTarget, setMap, knf, kRoot, K_HIP, NET, AV, netHost, netJoin, get boxes() { return boxes; } };
   update(0.001);
   showStats();
   go.disabled = false; go.textContent = 'Começar';
