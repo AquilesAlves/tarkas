@@ -544,16 +544,16 @@ function init(data) {
   /* angulada simples: rampa lisa para apoiar a palma da mão */
   prof([[0.222, -0.0335], [0.338, -0.0335], [0.343, -0.046, 0.33, -0.056], [0.3, -0.07, 0.262, -0.072], [0.236, -0.073, 0.226, -0.056], [0.222, -0.045]], 0.03, GM.rubber, gripAngle, 0.004);
   for (let i = 0; i < 3; i++) bx(0.031, 0.002, 0.006, GM.dark, 0, -0.05 - i * 0.006, -(0.25 + i * 0.012), gripAngle);
-  /* holográfica: capota de bordas finas */
+  /* holográfica: capota de bordas finas, presa direto no trilho, sem base */
   const holo = new THREE.Group(); gun.add(holo);
-  along(rr(0.044, 0.02, 0.004, 0.003, 0, 0.051), 0.1, GM.optic, -0.005, holo);
-  { const hood = rr(0.044, 0.046, 0.013, 0.004, 0, 0.08); hood.holes.push(rr(0.0385, 0.0385, 0.011, 0.003, 0, 0.0815, new THREE.Path()));
+  const HY = 0.0665;   /* altura do centro da janela */
+  { const hood = rr(0.044, 0.046, 0.013, 0.004, 0, HY - 0.0015); hood.holes.push(rr(0.0385, 0.0385, 0.011, 0.003, 0, HY, new THREE.Path()));
     along(hood, 0.05, GM.optic, 0.03, holo); }
-  { const bat = new THREE.CylinderGeometry(0.0085, 0.0085, 0.05, 16); bat.rotateZ(Math.PI / 2); const m = mk(bat, GM.optic, holo); m.position.set(0, 0.05, -0.1); }
-  bx(0.006, 0.004, 0.006, GM.rubber, -0.011, 0.0625, -0.012, holo); bx(0.006, 0.004, 0.006, GM.rubber, 0.011, 0.0625, -0.012, holo);
-  bx(0.008, 0.012, 0.02, GM.metal, 0.025, 0.046, -0.05, holo);
+  { const bat = new THREE.CylinderGeometry(0.008, 0.008, 0.008, 16); bat.rotateZ(Math.PI / 2); const m = mk(bat, GM.optic, holo); m.position.set(0.0255, 0.058, -0.055); }   /* tampa da bateria na lateral */
+  bx(0.006, 0.004, 0.005, GM.rubber, -0.01, 0.046, -0.026, holo); bx(0.006, 0.004, 0.005, GM.rubber, 0.01, 0.046, -0.026, holo);
+  bx(0.005, 0.009, 0.018, GM.metal, -0.0245, 0.0465, -0.055, holo);
   { const gm = new THREE.MeshBasicMaterial({ color: 0x8fb4ff, transparent: true, opacity: 0.07, depthWrite: false });
-    for (const z of [-0.031, -0.079]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.038, 0.038), gm); p.position.set(0, 0.0815, z); holo.add(p); } }
+    for (const z of [-0.031, -0.079]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.038, 0.038), gm); p.position.set(0, HY, z); holo.add(p); } }
 
   /* luneta 1-4x */
   const scope = new THREE.Group(); gun.add(scope);
@@ -660,7 +660,7 @@ function init(data) {
   function applyGrip() { gripCurve.visible = S.grip !== 'angulada'; gripAngle.visible = S.grip === 'angulada'; }
   applyGrip();
 
-  const SIGHT = { holo: { h: 0.0815, ads: [0, -0.0815, -0.074] }, scope: { h: SCY, ads: [0, -SCY, -0.15] } };
+  const SIGHT = { holo: { h: HY, ads: [0, -HY, -0.074] }, scope: { h: SCY, ads: [0, -SCY, -0.15] } };
   const HIP = [0.13, -0.13, -0.22];
   const applySight = () => { holo.visible = S.sight === 'holo'; scope.visible = S.sight === 'scope'; };
   applySight();
@@ -803,12 +803,12 @@ function init(data) {
   }
 
   /* entrada por ação, com modo segurar ou alternar */
-  function canAds() { return !G.reload && !G.check && !P.sprint; }
+  function canAds() { return !G.reload && !G.check; }
   function press(a) {
     const hold = S.modes[a] === 'hold', settled = Math.abs(P.eye - [1.62, 1.08, 0.4][P.stance]) < 0.12;
     switch (a) {
       case 'fire': G.trigger = true; G.check = null; P.sprintOn = false; break;
-      case 'ads': if (hold) P.ads = canAds(); else if (canAds() || P.ads) P.ads = !P.ads; if (P.ads) P.sprintOn = false; break;
+      case 'ads': if (hold) P.ads = canAds(); else if (canAds() || P.ads) P.ads = !P.ads; if (P.ads) { P.sprintOn = false; P.sprint = false; } break;
       case 'sprint': if (!hold) P.sprintOn = !P.sprintOn; break;
       case 'crouch': P.stance = hold ? 1 : P.stance === 1 ? 0 : 1; SND.cloth(); break;
       case 'prone': if (P.ground) { P.stance = hold ? 2 : P.stance === 2 ? 0 : 2; SND.cloth(); } break;
@@ -860,7 +860,7 @@ function init(data) {
     const f = (isHeld('forward') ? 1 : 0) - (isHeld('back') ? 1 : 0), r = (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0);
     if (f <= 0) P.sprintOn = false;
     const sprintIn = S.modes.sprint === 'hold' ? isHeld('sprint') : P.sprintOn;
-    const wantSprint = sprintIn && f > 0 && P.ground && !G.trigger;
+    const wantSprint = sprintIn && f > 0 && P.ground && !G.trigger && !P.ads;   /* mirar cancela a corrida */
     if (wantSprint && P.stance !== 0) { P.stance = 0; SND.cloth(); }
     P.sprint = wantSprint && !settling;
     if (P.sprint) { P.ads = false; P.lean = 0; G.check = null; }
