@@ -749,48 +749,53 @@ function init(data) {
   /* angulada simples: rampa lisa para apoiar a palma da mão */
   prof([[0.222, -0.0335], [0.338, -0.0335], [0.343, -0.046, 0.33, -0.056], [0.3, -0.07, 0.262, -0.072], [0.236, -0.073, 0.226, -0.056], [0.222, -0.045]], 0.03, GM.rubber, gripAngle, 0.004);
   for (let i = 0; i < 3; i++) bx(0.031, 0.002, 0.006, GM.dark, 0, -0.05 - i * 0.006, -(0.25 + i * 0.012), gripAngle);
-  /* holográfica: capota de bordas finas e janela mais larga que alta, em cima de um corpo baixo
-     (a parte de baixo, com dois botões redondos e a gravação no meio) */
+  /* holográfica: capota de bordas finas em cima de um corpo baixo (dois botões redondos e a gravação no meio) */
   const holo = new THREE.Group(); gun.add(holo);
   const HY = 0.0725;   /* altura do centro da janela */
   const WW = 0.0385, WH = 0.033;   /* janela */
-  { /* capota inteira numa peça só, com as quinas da frente e de trás arredondadas (sem degrau nas pontas) */
-    const hood = rr(0.0436, 0.0375, 0.013, 0.004, 0, HY + 0.00025); hood.holes.push(rr(WW + 0.0012, WH + 0.0012, 0.0112, 0.0065, 0, HY, new THREE.Path()));
-    const g = new THREE.ExtrudeGeometry(hood, { depth: 0.0476, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0006, bevelSegments: 3, curveSegments: 8 });
-    g.translate(0, 0, -0.0792); mk(g, GM.optic, holo); }
-  { const TOP = HY + 0.0195, BY = 0.04725, BZ = -0.0304, o = [], h = [], r = [], m = [];
+  /* perfil de lado: a capota não é um cano reto. As bordas da frente e de trás descem inclinadas e curvas,
+     então em cima ela é bem mais curta que embaixo (como as holográficas de verdade vistas de lado) */
+  const HZ = -0.0548, HYB = 0.054, HYT = HY + 0.0195;
+  const kz = y => 1 - 0.36 * Math.pow(Math.min(1, Math.max(0, (y - HYB) / (HYT - HYB))), 1.5);
+  const slant = g => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, HZ + (p.getZ(i) - HZ) * kz(p.getY(i))); g.computeVertexNormals(); return g; };
+  const ext = (sh, cs, st = 1) => { const g = new THREE.ExtrudeGeometry(sh, { steps: st, depth: 0.0476, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0006, bevelSegments: 3, curveSegments: cs }); g.translate(0, 0, -0.0792); return g; };
+  { const hood = rr(0.0436, 0.0375, 0.013, 0.004, 0, HY + 0.00025); hood.holes.push(rr(WW + 0.0012, WH + 0.0012, 0.0112, 0.0065, 0, HY, new THREE.Path()));
+    mk(slant(ext(hood, 8, 6)), GM.optic, holo); }   /* 6 fatias no comprimento para a inclinação sair curva */
+  { const TOP = HYT, BY = 0.04725, BZ = -0.0304, bw = 0.0436, hb = bw / 2, o = [], h = [], r = [], m = [];
     /* corpo de baixo, rente à capota; na face de trás, dois botões redondos e a gravação no meio */
-    { const g = new THREE.ExtrudeGeometry(rr(0.0436, 0.0155, 0.0015, 0.003, 0, BY - 0.0005), { depth: 0.0476, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0006, bevelSegments: 3, curveSegments: 5 }); g.translate(0, 0, -0.0792); mk(g, GM.optic, holo); }
-    h.push(boxG(0.041, 0.0007, 0.0006, 0, 0.0548, BZ));                                         /* friso de cima da face */
+    mk(ext(rr(bw, 0.0155, 0.0015, 0.0045, 0, BY - 0.0005), 6), GM.optic, holo);
+    h.push(boxG(bw - 0.004, 0.0007, 0.0006, 0, 0.0546, BZ));                                     /* friso de cima da face */
+    const bx0 = Math.min(0.0137, hb - 0.0062);
     for (const sx of [-1, 1]) {
-      h.push(cylZG(0.0039, 0.0004, sx * 0.0137, 0.0472, BZ + 0.0001, 20));                       /* rebaixo em volta do botão */
-      r.push(cylZG(0.0029, 0.0014, sx * 0.0137, 0.0472, BZ + 0.0006, 20));                       /* botão */
-      h.push(cylZG(0.0008, 0.0004, sx * 0.019, 0.0418, BZ + 0.0001, 8));                         /* parafusinhos dos cantos */
-      h.push(boxG(0.0008, 0.0012, 0.046, sx * 0.0221, 0.0445, -0.054));                           /* friso na lateral do corpo */
+      h.push(cylZG(0.0039, 0.0004, sx * bx0, 0.0472, BZ + 0.0001, 20));                          /* rebaixo em volta do botão */
+      r.push(cylZG(0.0029, 0.0014, sx * bx0, 0.0472, BZ + 0.0006, 20));                          /* botão */
+      h.push(cylZG(0.0008, 0.0004, sx * (hb - 0.0035), 0.0418, BZ + 0.0001, 8));                 /* parafusinhos dos cantos */
+      h.push(boxG(0.0008, 0.0012, 0.044, sx * (hb + 0.0002), 0.0445, -0.054));      /* friso na lateral do corpo */
     }
-    o.push(boxG(0.017, 0.0058, 0.0006, 0, 0.0472, BZ + 0.0002));                                 /* plaquinha da gravação */
-    /* nervuras no teto e frisos nas laterais da capota */
-    for (const z of [-0.042, -0.05, -0.058, -0.066]) h.push(boxG(0.026, 0.0008, 0.0022, 0, TOP + 0.0002, z));
-    for (const sx of [-1, 1]) for (const y of [HY + 0.008, HY - 0.004]) h.push(boxG(0.0008, 0.0016, 0.034, sx * 0.0221, y, -0.055));
+    o.push(boxG(0.0136, 0.0056, 0.0006, 0, 0.0472, BZ + 0.0002));                                /* plaquinha da gravação */
+    /* nervuras no teto (o teto é mais curto) e frisos nas laterais, do tamanho da capota em cada altura */
+    for (const z of [-0.047, -0.0525, -0.058, -0.0635]) h.push(boxG(0.022, 0.0008, 0.0022, 0, TOP + 0.0002, z));
+    for (const sx of [-1, 1]) for (const y of [HY + 0.008, HY - 0.004]) h.push(boxG(0.0008, 0.0016, 0.044 * kz(y) - 0.008, sx * 0.0221, y, HZ));
     /* parafusos de regulagem (altura e deriva) no lado direito, perto da frente */
-    for (const y of [HY + 0.004, HY - 0.008]) { m.push(cylXG(0.0026, 0.0012, 0.0226, y, -0.071, 14)); h.push(boxG(0.0007, 0.0034, 0.0007, 0.0233, y, -0.071)); }
+    for (const y of [HY + 0.002, HY - 0.008]) { const x = 0.0221; m.push(cylXG(0.0026, 0.0012, x, y, -0.071, 14)); h.push(boxG(0.0007, 0.0034, 0.0007, x + 0.0007, y, -0.071)); }
     /* tampa da bateria, serrilhada, na lateral direita do corpo */
-    o.push(cylXG(0.0068, 0.0064, 0.0245, BY, -0.05, 20)); o.push(cylXG(0.0054, 0.0014, 0.0284, BY, -0.05, 18));
-    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; r.push(boxG(0.0056, 0.0014, 0.0014, 0.0246, BY + Math.cos(a) * 0.0069, -0.05 + Math.sin(a) * 0.0069, a, 0, 0)); }
-    h.push(boxG(0.0006, 0.0008, 0.007, 0.0292, BY, -0.05));
+    const cx = hb;
+    o.push(cylXG(0.0068, 0.0064, cx + 0.0023, BY, -0.05, 20)); o.push(cylXG(0.0054, 0.0014, cx + 0.0062, BY, -0.05, 18));
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; r.push(boxG(0.0056, 0.0014, 0.0014, cx + 0.0024, BY + Math.cos(a) * 0.0069, -0.05 + Math.sin(a) * 0.0069, a, 0, 0)); }
+    h.push(boxG(0.0006, 0.0008, 0.007, cx + 0.007, BY, -0.05));
     /* trava rápida no trilho: alavanca à esquerda, dois parafusos transversais */
     m.push(boxG(0.036, 0.0035, 0.052, 0, 0.0405, -0.056));
-    for (const z of [-0.042, -0.07]) { m.push(cylXG(0.0019, 0.0475, 0, 0.0418, z, 10)); m.push(cylXG(0.0032, 0.0024, 0.0234, 0.0418, z, 6)); }
-    m.push(boxG(0.0034, 0.0042, 0.034, -0.0232, 0.0418, -0.058, 0, 0.05, 0), cylXG(0.0034, 0.0045, -0.0246, 0.0418, -0.04, 14));
+    for (const z of [-0.042, -0.07]) { const x = hb; m.push(cylXG(0.0019, 2 * x + 0.003, 0, 0.0418, z, 10)); m.push(cylXG(0.0032, 0.0024, x + 0.0006, 0.0418, z, 6)); }
+    m.push(boxG(0.0034, 0.0042, 0.034, -(hb + 0.0008), 0.0418, -0.058, 0, 0.05, 0), cylXG(0.0034, 0.0045, -(hb + 0.0022), 0.0418, -0.04, 14));
     mk(merged(o), GM.optic, holo); mk(merged(r), GM.rubber, holo); mk(merged(m), GM.metal, holo); mk(merged(h), GM.hole, holo);
     /* gravação genérica, pequena, em cinza apagado */
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 80; const g = cv.getContext('2d');
     g.fillStyle = 'rgba(178,182,188,0.9)'; g.font = 'bold 50px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('HWS  1X', 128, 42);
     const tx = new THREE.CanvasTexture(cv); tx.anisotropy = 4;
-    const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.0155, 0.0048), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0.42, depthWrite: false }));
+    const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.0128, 0.004), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0.42, depthWrite: false }));
     lbl.position.set(0, 0.0472, BZ + 0.0007); holo.add(lbl); }
   { const gm = new THREE.MeshBasicMaterial({ color: 0x8fb4ff, transparent: true, opacity: 0.07, depthWrite: false });
-    for (const z of [-0.031, -0.079]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), gm); p.position.set(0, HY, z); holo.add(p); } }
+    for (const z of [-0.039, -0.07]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), gm); p.position.set(0, HY, z); holo.add(p); } }
 
   /* red dot pequena: base baixa e estreita, janela retangular de cantos arredondados e moldura fina */
   const rdot = new THREE.Group(); gun.add(rdot);
