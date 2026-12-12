@@ -1111,10 +1111,11 @@ function init(data) {
     bindsEl.innerHTML = ACTS.map(([a, label, mode]) => `<div class="bind"><span>${label}</span><button type="button" class="kb${G.capture === a ? ' wait' : ''}" data-a="${a}">${G.capture === a ? 'Aperte…' : keyName(S.binds[a])}</button>` +
       (mode ? `<select data-m="${a}" aria-label="Modo de ${label}"><option value="hold"${S.modes[a] === 'hold' ? ' selected' : ''}>Segurar</option><option value="toggle"${S.modes[a] === 'toggle' ? ' selected' : ''}>Alternar</option></select>` : '<span></span>') + '</div>').join('');
   }
-  bindsEl.addEventListener('click', e => { const b = e.target.closest('.kb'); if (!b) return; G.capture = G.capture === b.dataset.a ? null : b.dataset.a; renderBinds(); });
+  let assignedAt = -1;
+  bindsEl.addEventListener('click', e => { const b = e.target.closest('.kb'); if (!b || performance.now() - assignedAt < 400) return; G.capture = G.capture === b.dataset.a ? null : b.dataset.a; renderBinds(); });
   bindsEl.addEventListener('change', e => { const s = e.target.closest('select'); if (!s) return; S.modes[s.dataset.m] = s.value; save(); });
   function assign(code) {
-    const a = G.capture; G.capture = null;
+    const a = G.capture; G.capture = null; assignedAt = performance.now();
     if (code) { for (const [o] of ACTS) if (o !== a && S.binds[o] === code) S.binds[o] = ''; S.binds[a] = code; save(); }
     renderBinds();
   }
@@ -1143,13 +1144,14 @@ function init(data) {
     mdx += e.movementX; mdy += e.movementY;
   });
   addEventListener('mousedown', e => {
-    if (G.capture) { if (!e.target.closest('.kb')) { e.preventDefault(); assign('Mouse' + e.button); } return; }
+    if (G.capture) { e.preventDefault(); assign('Mouse' + e.button); return; }   /* qualquer botão, inclusive os laterais, mesmo com o mouse em cima do botão */
     if (G.paused || !G.started || e.target.closest('#menu') || e.target.closest('#prompt')) return;
     initAudio();
     if (e.button > 2) e.preventDefault();
     codeDown('Mouse' + e.button);
   });
   addEventListener('mouseup', e => { if (e.button > 2) e.preventDefault(); codeUp('Mouse' + e.button); });
+  addEventListener('auxclick', e => { if (e.button > 2) e.preventDefault(); });   /* laterais não voltam/avançam a página */
   addEventListener('contextmenu', e => { if (!e.target.closest('#menu') || G.capture) e.preventDefault(); });
   addEventListener('wheel', e => {
     if (G.paused || e.target.closest('#menu')) return;
