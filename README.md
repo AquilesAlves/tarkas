@@ -1,6 +1,6 @@
 # Tarkas: estande ao anoitecer
 
-Treino de mira e movimentação em primeira pessoa que roda no navegador. É um estande de tiro ao anoitecer, com um fuzil estilo M4 (silenciador e empunhadura angulada), mira holográfica ou luneta 1-4x, três carregadores de 30 balas e nenhum contador de munição na tela.
+Treino de mira e movimentação em primeira pessoa que roda no navegador. É um galpão estreito e comprido, com pouca luz e grade no chão e nas paredes (no estilo Aim Lab), e alvos de 10 a 110 metros. Você usa um fuzil estilo M4 preto, com silenciador e empunhadura angulada, e escolhe entre mira holográfica ou luneta 1-4x, as duas com retículo limpo (ponto vermelho e cruz fina). Três carregadores de 30 balas aparecem como ícones no canto da tela: cheio, metade ou vazio.
 
 Feito com [Three.js](https://threejs.org/) num único arquivo, `index.html`. Para jogar, basta abrir esse arquivo no navegador.
 
@@ -24,7 +24,7 @@ Feito com [Three.js](https://threejs.org/) num único arquivo, `index.html`. Par
 
 ## Etapas
 
-1. **Base** (feita): movimentação pesada, lean, fuzil, miras, carregadores, recuo, sons e estande com alvos.
+1. **Base** (feita): movimentação estilo Tarkov, lean, fuzil, miras, carregadores, recuo, sons e galpão com alvos.
 2. **Mapa:** área pequena e escura com prédio ou bunker.
 3. **Bots:** inimigos que se movem e atiram, com sistema de vida.
 4. **Multiplayer 1v1:** hospedagem e servidor.
