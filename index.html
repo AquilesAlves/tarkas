@@ -1388,10 +1388,14 @@ function init(data) {
       if (!d.hit && d.t > 0.3) { d.hit = true; SND.land(); SND.crawl(1); P.lndV -= 0.55; }
       if (d.t > 0.95) P.dive = null;
     } else if (P.ground) {
-      /* com peso: leva ~0,3 s para pegar velocidade e ~0,25 s para parar; virar de direção perde embalo */
-      const tx = dx * tl, tz = dz * tl, ex = tx - P.vx, ez = tz - P.vz, e = Math.hypot(ex, ez);
-      const st = (!tl ? 13 : P.sprint ? 6.5 : 9.5) * dt;
-      if (e <= st) { P.vx = tx; P.vz = tz; } else { P.vx += ex / e * st; P.vz += ez / e * st; }
+      /* arranque rápido, parada na hora, sem deslizar */
+      if (!tl) { P.vx = 0; P.vz = 0; }
+      else {
+        const cur = Math.hypot(P.vx, P.vz);
+        let sp = P.sprint ? cur : Math.max(0, P.vx * dx + P.vz * dz);
+        sp = sp < tl ? Math.min(tl, sp + (P.sprint ? 12 : 32) * dt) : tl;
+        P.vx = dx * sp; P.vz = dz * sp;
+      }
     } else if (tl) {   /* no ar quase não dá para mudar a direção */
       P.vx += (dx * tl - P.vx) * Math.min(1, 0.5 * dt); P.vz += (dz * tl - P.vz) * Math.min(1, 0.5 * dt);
     }
