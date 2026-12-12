@@ -165,6 +165,7 @@ output{font-variant-numeric:tabular-nums;color:#f6f2e4;font-weight:600}
         <label class="rng" for="fov">Campo de visão <output id="o_fov"></output><input type="range" id="fov" min="55" max="90" step="1"></label>
 
         <label class="chk" for="fpsOn"><input type="checkbox" id="fpsOn"> Mostrar FPS</label>
+        <label class="chk" for="fsOn"><input type="checkbox" id="fsOn"> Tela cheia (assim o Esc abre e fecha a pausa direto; segure Esc para sair da tela cheia)</label>
       </section>
       <section class="card wide" aria-labelledby="hKeys">
         <h2 id="hKeys">Controles</h2>
@@ -195,7 +196,7 @@ const DMODE = { sprint: 'hold', crouch: 'toggle', prone: 'toggle', leanL: 'toggl
 const KN = { Space: 'Espaço', ShiftLeft: 'Shift esq.', ShiftRight: 'Shift dir.', ControlLeft: 'Ctrl esq.', ControlRight: 'Ctrl dir.', AltLeft: 'Alt esq.', AltRight: 'Alt dir.', Tab: 'Tab', CapsLock: 'Caps Lock', Enter: 'Enter', Backspace: 'Backspace', Backquote: "'", Mouse0: 'Botão esquerdo', Mouse1: 'Botão do meio', Mouse2: 'Botão direito', Mouse3: 'Lateral de trás', Mouse4: 'Lateral da frente', WheelUp: 'Rodinha p/ cima', WheelDown: 'Rodinha p/ baixo', ArrowUp: 'Seta cima', ArrowDown: 'Seta baixo', ArrowLeft: 'Seta esq.', ArrowRight: 'Seta dir.' };
 const keyName = c => !c ? '—' : KN[c] || (c.startsWith('Key') ? c.slice(3) : c.startsWith('Digit') ? c.slice(5) : c.startsWith('Numpad') ? 'Num ' + c.slice(6) : c);
 
-const DEF = { sight: 'holo', sensHip: 1, sensAds: 0.8, sensZoom: 0.3, fov: 70, vol: 0.7, quality: 'leve', dot: false, fps: false, ammo: 'infinita', grip: 'curva', color: 'preta', tracers: true, muzzle: 'sup', targets: 'caem', res: 'auto', aa: 'normal', binds: { ...DBIND }, modes: { ...DMODE } };
+const DEF = { sight: 'holo', sensHip: 1, sensAds: 0.8, sensZoom: 0.3, fov: 70, vol: 0.7, quality: 'leve', dot: false, fps: false, ammo: 'infinita', grip: 'curva', color: 'preta', tracers: true, muzzle: 'sup', targets: 'caem', res: 'auto', aa: 'normal', fs: true, binds: { ...DBIND }, modes: { ...DMODE } };
 const S = JSON.parse(JSON.stringify(DEF));
 const stats = { shots: 0, hits: 0, heads: 0, kills: 0 };
 function loadCfg(s) {
@@ -332,7 +333,7 @@ function init(data) {
   const scene = new THREE.Scene();
   const FOGC = 0x111317;
   scene.background = new THREE.Color(FOGC);
-  scene.fog = new THREE.Fog(0x17130f, 18, 165);   /* névoa um pouco quente: o fundo puxa para o anoitecer */
+  scene.fog = new THREE.Fog(FOGC, 18, 165);
   const camera = new THREE.PerspectiveCamera(S.fov, 1, 0.01, 400);
 
   /* materiais em par: [leve, bonita] — a qualidade troca o par inteiro */
@@ -397,10 +398,7 @@ function init(data) {
   surf('wall', LEN, HH, -HW, HH / 2, ZC, 0, Math.PI / 2);
   surf('wall', LEN, HH, HW, HH / 2, ZC, 0, -Math.PI / 2);
   surf('wall', HW * 2, HH, 0, HH / 2, Z0, 0, Math.PI);
-  /* parede do fundo com um portão grande aberto (o anoitecer aparece por ele) */
-  const GTW = 4.5, GTH = 4.4;
-  surf('wall', HW - GTW, HH, -(HW + GTW) / 2, HH / 2, Z1, 0, 0); surf('wall', HW - GTW, HH, (HW + GTW) / 2, HH / 2, Z1, 0, 0);
-  surf('wall', GTW * 2, HH - GTH, 0, (HH + GTH) / 2, Z1, 0, 0);
+  surf('wall', HW * 2, HH, 0, HH / 2, Z1, 0, 0);
   boxes.push({ x0: -HW - 1, x1: -HW, z0: Z1, z1: Z0, y0: 0, y1: HH }, { x0: HW, x1: HW + 1, z0: Z1, z1: Z0, y0: 0, y1: HH },
              { x0: -HW, x1: HW, z0: Z0, z1: Z0 + 1, y0: 0, y1: HH }, { x0: -HW, x1: HW, z0: Z1 - 1, z1: Z1, y0: 0, y1: HH });
   { const lm = new THREE.MeshBasicMaterial({ color: 0xdfe5f2 }), g = [];
@@ -439,47 +437,24 @@ function init(data) {
     const pm = c => LAM(c, { polygonOffset: true, polygonOffsetFactor: -1 });
     mk(merged(g), [pm(0x8c7a36), STD(0x9c8a3c, 0.75, 0, { polygonOffset: true, polygonOffsetFactor: -1 })], scene); }
 
-  /* placas de distância nas paredes, todas numa textura só */
-  { const D = [10, 25, 50, 75, 100], cv = paint(512, 512, (g, w) => {
-      g.fillStyle = '#1d1f22'; g.fillRect(0, 0, 512, 512);
-      D.forEach((d, i) => { const x = (i % 2) * 256, y = Math.floor(i / 2) * 128;
-        g.fillStyle = '#d8d2bd'; g.fillRect(x + 8, y + 8, 240, 112); g.fillStyle = '#c9542a'; g.fillRect(x + 8, y + 8, 240, 14);
-        g.fillStyle = '#1b1c1e'; g.font = 'bold 68px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(d + ' m', x + 128, y + 72); }); });
-    const gs = [];
-    D.forEach((d, i) => { const u0 = (i % 2) * 0.5, v1 = 1 - Math.floor(i / 2) * 0.25;
-      for (const sx of [-1, 1]) { const g = new THREE.PlaneGeometry(1.1, 0.55), uv = g.attributes.uv;
-        for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) * 0.5, v1 - 0.25 + uv.getY(k) * 0.25);
-        g.rotateY(-sx * Math.PI / 2); g.translate(sx * (HW - 0.03), 2.7, PZ - d); gs.push(g); } });
-    mk(merged(gs), [LMAP(cv), SMAP(cv, 0.8)], scene); }
-
-  /* sacos de areia: muretas baixas de três fileiras, cada saco uma esfera achatada */
-  const SAND = [[-3.4, -6, 2.6], [4.6, -27, 2.2], [-5.2, -47, 2.4], [2.2, -68, 2.6]];
-  const fabric = paint(128, 128, (g, n) => { g.fillStyle = '#7c6f55'; g.fillRect(0, 0, n, n);
-    for (let i = 0; i < n; i += 3) { g.fillStyle = `rgba(0,0,0,${0.05 + Math.random() * 0.06})`; g.fillRect(0, i, n, 1); g.fillStyle = `rgba(255,255,255,${0.03 + Math.random() * 0.04})`; g.fillRect(i, 0, 1, n); }
-    for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.12})`; g.fillRect(Math.random() * n, Math.random() * n, 2, 2); } });
-  { const bag = new THREE.SphereGeometry(1, 9, 6), gs = [];
-    for (const [x, z, len] of SAND) {
-      const n = Math.round(len / 0.5);
-      for (let row = 0; row < 3; row++) for (let i = 0; i < n - (row === 2 ? 1 : 0); i++) {
-        const g = bag.clone(); g.scale(0.29 + Math.random() * 0.03, 0.1, 0.17 + Math.random() * 0.02); g.rotateY((Math.random() - 0.5) * 0.18);
-        g.translate(x - len / 2 + 0.25 + i * 0.5 + (row % 2) * 0.25, 0.09 + row * 0.165, z + (Math.random() - 0.5) * 0.04); gs.push(g); }
-      boxes.push({ x0: x - len / 2, x1: x + len / 2, z0: z - 0.2, z1: z + 0.2, y0: 0, y1: 0.52 });
-    }
-    const m = mk(merged(gs), [LMAP(fabric), SMAP(fabric, 0.95)], scene); m.castShadow = m.receiveShadow = true; solid.push(m); }
-
-  /* barricadas de madeira: dois postes, tábuas com fresta e uma trava em diagonal */
-  const BARR = [[-1.8, -36, 2.2], [3.8, -57, 2]];
-  const wood = paint(256, 64, (g, w, h) => { g.fillStyle = '#6e5236'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(${Math.random() < 0.5 ? '40,26,14' : '150,115,80'},${0.12 + Math.random() * 0.15})`; g.lineWidth = 1; g.beginPath(); const y = Math.random() * h; g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + (Math.random() - 0.5) * 8, w * 0.7, y + (Math.random() - 0.5) * 8, w, y + (Math.random() - 0.5) * 4); g.stroke(); }
-    for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(30,20,10,.35)'; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 5, 2.5, 0, 0, 7); g.fill(); } });
+  /* caixas de madeira: [x, z, largura, altura, fundo, apoiada em]. As baixas (45 cm) dão para subir pulando;
+     as médias (70 cm) só com um pulo bem dado, de cima de uma baixa fica fácil */
+  const CRATES = [[-5.8, 1.4, 0.6, 0.45, 0.6], [-6.7, 0.8, 0.8, 0.7, 0.8], [-6.7, 0.8, 0.6, 0.6, 0.6, 0.7],
+                  [6.5, -4, 1.0, 0.7, 0.8], [6.6, -5.1, 0.6, 0.45, 0.6], [-1.2, -12, 0.6, 0.45, 0.6],
+                  [1.6, -20, 0.9, 0.7, 0.9], [2.55, -20.3, 0.6, 0.45, 0.6], [-6.7, -31, 1.0, 0.7, 1.0], [-6.7, -31, 0.75, 0.6, 0.75, 0.7],
+                  [6.7, -40, 0.7, 0.7, 0.7], [-3.5, -53, 0.9, 0.45, 0.7], [5.8, -61, 0.8, 0.7, 0.8]];
+  const crateC = paint(128, 128, (g, n) => {
+    g.fillStyle = '#7a5a3a'; g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(${i % 2 ? '255,230,200' : '40,25,10'},0.06)`; g.fillRect(0, i * 32, n, 32); g.fillStyle = 'rgba(30,18,8,.55)'; g.fillRect(0, i * 32, n, 1.5); }   /* tábuas */
+    for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(${Math.random() < 0.5 ? '45,28,12' : '160,125,90'},${0.1 + Math.random() * 0.15})`; g.beginPath(); const y = Math.random() * n; g.moveTo(0, y); g.bezierCurveTo(40, y + (Math.random() - 0.5) * 5, 90, y + (Math.random() - 0.5) * 5, n, y); g.stroke(); }
+    g.save(); g.translate(n / 2, n / 2); g.rotate(-Math.PI / 4); g.fillStyle = '#8a6844'; g.fillRect(-n * 0.72, -8, n * 1.44, 16); g.fillStyle = 'rgba(30,18,8,.5)'; g.fillRect(-n * 0.72, -8, n * 1.44, 1.5); g.fillRect(-n * 0.72, 7, n * 1.44, 1.5); g.restore();   /* travessa */
+    g.fillStyle = '#8f6c46'; g.fillRect(0, 0, n, 13); g.fillRect(0, n - 13, n, 13); g.fillRect(0, 0, 13, n); g.fillRect(n - 13, 0, 13, n);   /* moldura */
+    g.strokeStyle = 'rgba(30,18,8,.6)'; g.lineWidth = 1.5; g.strokeRect(13, 13, n - 26, n - 26); g.strokeRect(0.75, 0.75, n - 1.5, n - 1.5);
+    g.fillStyle = '#2a2622'; for (const [x, y] of [[6, 6], [n - 6, 6], [6, n - 6], [n - 6, n - 6], [n / 2, 6], [n / 2, n - 6], [6, n / 2], [n - 6, n / 2]]) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); }   /* pregos */
+  });
   { const gs = [];
-    for (const [x, z, w] of BARR) {
-      for (const sx of [-1, 1]) gs.push(boxG(0.1, 1.95, 0.1, x + sx * (w / 2 - 0.05), 0.975, z));
-      for (let i = 0; i < 7; i++) gs.push(boxG(w + 0.1, 0.17, 0.035, x, 0.2 + i * 0.235, z + 0.065));
-      const L = Math.hypot(w - 0.2, 1.4); gs.push(boxG(0.12, L, 0.03, x, 0.95, z - 0.065, 0, 0, Math.atan2(w - 0.2, 1.4)));
-      boxes.push({ x0: x - w / 2 - 0.05, x1: x + w / 2 + 0.05, z0: z - 0.1, z1: z + 0.1, y0: 0, y1: 1.95 });
-    }
-    const m = mk(merged(gs), [LMAP(wood), SMAP(wood, 0.85)], scene); m.castShadow = m.receiveShadow = true; solid.push(m); }
+    for (const [x, z, w, h, d, y0 = 0] of CRATES) { gs.push(boxG(w, h, d, x, y0 + h / 2, z)); boxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0, y1: y0 + h }); }
+    const m = mk(merged(gs), [LMAP(crateC), SMAP(crateC, 0.85)], scene); m.castShadow = m.receiveShadow = true; solid.push(m); }
 
   /* sombras falsas: manchas escuras e macias no chão embaixo das coisas e rente às paredes (uma malha só) */
   const blobTex = texOf(paint(64, 64, (g, n) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,.62)'); r.addColorStop(0.55, 'rgba(0,0,0,.3)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, n, n); }));
@@ -487,51 +462,13 @@ function init(data) {
   const shMat = t => new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   { const gs = [];
     for (const b of [[-4.6, -3, 3.2, 1.1], [2.6, -8, 3.8, 1], [5.6, -15, 2.8, 1.1]]) gs.push(flatG(b[2], b[3], b[0], 0.008, b[1]));
-    for (const [x, z, len] of SAND) gs.push(flatG(len + 0.8, 1.2, x, 0.008, z));
-    for (const [x, z, w] of BARR) gs.push(flatG(w + 0.8, 0.9, x, 0.008, z));
+    for (const c of CRATES) if (!c[5]) gs.push(flatG(c[2] + 0.55, c[4] + 0.55, c[0], 0.008, c[1]));
     scene.add(new THREE.Mesh(merged(gs), shMat(blobTex))); }
   { const gs = [], len = Z0 - Z1;   /* faixa escura no pé das paredes: o canto deixa de parecer "colado" */
     const strip = (w, d, x, z, ry) => { const g = new THREE.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2); g.rotateY(ry); g.translate(x, 0.007, z); return g; };
-    gs.push(strip(len, 0.9, -HW + 0.45, ZC, -Math.PI / 2), strip(len, 0.9, HW - 0.45, ZC, Math.PI / 2), strip(HW * 2, 0.9, 0, Z0 - 0.45, Math.PI));
+    gs.push(strip(len, 0.9, -HW + 0.45, ZC, -Math.PI / 2), strip(len, 0.9, HW - 0.45, ZC, Math.PI / 2), strip(HW * 2, 0.9, 0, Z0 - 0.45, Math.PI), strip(HW * 2, 0.9, 0, Z1 + 0.45, 0));
     scene.add(new THREE.Mesh(merged(gs), shMat(edgeTex))); }
 
-  /* anoitecer: janelas altas nas laterais e o portão do fundo mostram o céu alaranjado (sem luz extra, só cor) */
-  const skyDraw = (g, w, h, warm) => {
-    const r = g.createLinearGradient(0, 0, 0, h);
-    if (warm) { r.addColorStop(0, '#1b1a33'); r.addColorStop(0.35, '#4a2f4a'); r.addColorStop(0.62, '#a84a36'); r.addColorStop(0.8, '#e2833e'); r.addColorStop(1, '#f2ad5c'); }
-    else { r.addColorStop(0, '#131528'); r.addColorStop(0.5, '#2a2744'); r.addColorStop(1, '#5a3a4c'); }
-    g.fillStyle = r; g.fillRect(0, 0, w, h);
-  };
-  { const cv = paint(256, 128, (g, w, h) => {   /* metade esquerda: janelas do lado do sol; direita: lado de lá, mais roxo */
-      g.save(); g.beginPath(); g.rect(0, 0, 128, h); g.clip(); skyDraw(g, 128, h, true); g.restore();
-      g.save(); g.translate(128, 0); skyDraw(g, 128, h, false); g.restore();
-      g.fillStyle = '#121214'; for (const x0 of [0, 128]) { g.fillRect(x0, 0, 128, 6); g.fillRect(x0, h - 6, 128, 6); g.fillRect(x0, 0, 6, h); g.fillRect(x0 + 122, 0, 6, h); g.fillRect(x0 + 62, 0, 4, h); g.fillRect(x0, 60, 128, 4); } });
-    const gs = [];
-    for (let z = -4; z > Z1 + 6; z -= 13) for (const sx of [-1, 1]) { const g = new THREE.PlaneGeometry(2.6, 1.1), uv = g.attributes.uv;
-      for (let k = 0; k < uv.count; k++) uv.setX(k, (sx < 0 ? 0 : 0.5) + uv.getX(k) * 0.5);
-      g.rotateY(-sx * Math.PI / 2); g.translate(sx * (HW - 0.02), HH - 1.1, z); gs.push(g); }
-    scene.add(new THREE.Mesh(merged(gs), new THREE.MeshBasicMaterial({ map: texOf(cv), fog: false }))); }
-  /* portão: batentes e viga, chão de terra lá fora, barranco atrás dos alvos e o céu no horizonte */
-  { const cm = rep(TX.cWall, 3, 1.2), m = mk(merged([boxG(0.4, GTH, 0.7, -GTW - 0.2, GTH / 2, Z1), boxG(0.4, GTH, 0.7, GTW + 0.2, GTH / 2, Z1), boxG(GTW * 2 + 0.8, 0.45, 0.7, 0, GTH - 0.225, Z1)]),
-      [LAM(0x7a7d84), STD(0xffffff, 0.9, 0, { map: cm, bumpMap: cm, bumpScale: 0.012 })], scene); m.castShadow = m.receiveShadow = true; solid.push(m); }
-  { const out = mk(flatG(70, 60, 0, -0.002, Z1 - 30), [LAM(0x2b241c), STD(0x2b241c, 1, 0)], scene); solid.push(out);
-    const berm = new THREE.CylinderGeometry(1, 1, 1, 24); berm.rotateZ(Math.PI / 2);   /* metade enterrada */
-    const bm = mk(berm, [LAM(0x3a2f24), STD(0x3a2f24, 1, 0)], scene); bm.scale.set(40, 3.2, 6); bm.position.set(0, 0, Z1 - 18); solid.push(bm);
-    const sky = paint(256, 256, (g, w, h) => { skyDraw(g, w, h * 0.72, true);
-      const sun = g.createRadialGradient(w * 0.62, h * 0.7, 0, w * 0.62, h * 0.7, w * 0.35); sun.addColorStop(0, 'rgba(255,214,150,.9)'); sun.addColorStop(0.15, 'rgba(255,170,90,.45)'); sun.addColorStop(1, 'rgba(255,140,60,0)');
-      g.fillStyle = sun; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#0d0b0c'; g.fillRect(0, h * 0.72, w, h);
-      g.beginPath(); g.moveTo(0, h * 0.75); for (let x = 0; x <= w; x += 4) g.lineTo(x, h * 0.72 - 6 - Math.sin(x * 0.05) * 4 - (Math.random() < 0.25 ? 10 + Math.random() * 14 : Math.random() * 5)); g.lineTo(w, h); g.lineTo(0, h); g.fill(); });
-    const sk = new THREE.Mesh(new THREE.PlaneGeometry(90, 26), new THREE.MeshBasicMaterial({ map: texOf(sky), fog: false })); sk.position.set(0, 3.6, Z1 - 80); scene.add(sk);
-    /* claridade que entra pelo portão: brilho laranja somado no chão e no começo das paredes */
-    const glowTex = texOf(paint(64, 64, (g, n) => { const r = g.createLinearGradient(0, 0, 0, n); r.addColorStop(0, 'rgba(255,150,80,.55)'); r.addColorStop(1, 'rgba(255,150,80,0)'); g.fillStyle = r; g.fillRect(0, 0, n, n); }));
-    const gm = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.55 });
-    const g1 = new THREE.PlaneGeometry(GTW * 2.4, 16); g1.rotateX(-Math.PI / 2); g1.translate(0, 0.01, Z1 + 8);
-    const g2 = new THREE.PlaneGeometry(14, GTH); g2.rotateY(Math.PI / 2); g2.rotateZ(0); g2.translate(-HW + 0.03, GTH / 2, Z1 + 7);
-    const g3 = g2.clone(); g3.rotateY(Math.PI); g3.translate(0, 0, 2 * (Z1 + 7));
-    { const uv = g2.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getY(k), uv.getX(k)); }
-    { const uv = g3.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getY(k), 1 - uv.getX(k)); }
-    scene.add(new THREE.Mesh(merged([g1, g2, g3]), gm)); }
 
   /* alvos */
   const targets = [], hitList = [...solid], hitMat = new THREE.MeshBasicMaterial();
@@ -696,19 +633,46 @@ function init(data) {
 
   /* matcap: no modo leve a arma não calcula luz nenhuma, só lê uma esfera já pintada com brilhos.
      É bem mais barato que iluminar cada pixel e dá cara de metal e polímero */
+  /* matcap de "estúdio": fundo quase chapado (escurece só embaixo), faixa de reflexo de cima com borda definida,
+     contorno fino nas quinas e um brilho pequeno e duro. O degradê redondo e os brilhos grandes e macios do antigo
+     é que davam cara de massinha */
   function matcapDraw(hex, spec, rim) {
-    const c = new THREE.Color(hex), rgb = k => `rgb(${Math.min(255, c.r * 255 * k) | 0},${Math.min(255, c.g * 255 * k) | 0},${Math.min(255, c.b * 255 * k) | 0})`;
-    const blob = (g, x, y, rx, ry, col, a) => { g.save(); g.translate(x, y); g.scale(1, ry / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
-      gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.restore(); };
+    const c = new THREE.Color(hex), rgb = (k, a = 1) => `rgba(${Math.min(255, c.r * 255 * k) | 0},${Math.min(255, c.g * 255 * k) | 0},${Math.min(255, c.b * 255 * k) | 0},${a})`;
     return (g, n) => {
-      const h = n / 2, gr = g.createRadialGradient(h * 0.9, h * 0.8, 0, h, h, h);
-      gr.addColorStop(0, rgb(1.5)); gr.addColorStop(0.55, rgb(1.05)); gr.addColorStop(0.85, rgb(0.6)); gr.addColorStop(1, rgb(0.32));
-      g.fillStyle = gr; g.fillRect(0, 0, n, n);
-      blob(g, h, n * 0.13, n * 0.36, n * 0.09, '235,240,255', spec * 0.75);       /* faixa de luz de cima: as quinas pegam brilho */
-      blob(g, n * 0.34, n * 0.3, n * 0.16, n * 0.13, '255,255,255', spec);        /* brilho principal */
-      blob(g, n * 0.72, n * 0.86, n * 0.3, n * 0.1, '190,200,215', rim);          /* contraluz por baixo */
-      blob(g, n * 0.9, n * 0.5, n * 0.08, n * 0.3, '200,210,230', rim * 0.8);     /* contorno lateral */
+      const h = n / 2, lg = g.createRadialGradient(h * 0.95, h * 0.85, 0, h, h, h);
+      lg.addColorStop(0, rgb(1.02)); lg.addColorStop(0.6, rgb(0.8)); lg.addColorStop(0.86, rgb(0.56)); lg.addColorStop(1, rgb(0.38));
+      g.fillStyle = lg; g.fillRect(0, 0, n, n);
+      g.save(); g.beginPath(); g.ellipse(h, n * 0.2, n * 0.42, n * 0.1, 0, 0, 7); g.clip();   /* reflexo do teto, com borda */
+      const t = g.createLinearGradient(0, n * 0.1, 0, n * 0.3); t.addColorStop(0, `rgba(225,232,245,${spec * 0.55})`); t.addColorStop(1, `rgba(225,232,245,${spec * 0.12})`);
+      g.fillStyle = t; g.fillRect(0, 0, n, n); g.restore();
+      const hs = g.createRadialGradient(n * 0.35, n * 0.3, 0, n * 0.35, n * 0.3, n * 0.075); hs.addColorStop(0, `rgba(255,255,255,${spec})`); hs.addColorStop(0.5, `rgba(255,255,255,${spec * 0.6})`); hs.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = hs; g.fillRect(0, 0, n, n);
+      const rg = g.createRadialGradient(h, h, h * 0.9, h, h, h);   /* contorno: as quinas pegam um fio de luz */
+      rg.addColorStop(0, 'rgba(200,210,228,0)'); rg.addColorStop(0.6, `rgba(200,210,228,${rim * 0.9})`); rg.addColorStop(1, 'rgba(200,210,228,0)');
+      g.fillStyle = rg; g.fillRect(0, 0, n, n);
+      const bg = g.createLinearGradient(0, n * 0.8, 0, n); bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(1, rgb(0.25, 0.6));
+      g.fillStyle = bg; g.fillRect(0, 0, n, n);
     };
+  }
+  /* granulado fino da pintura/polímero, calculado na posição da peça (não escorrega com a câmera).
+     No modo bonito também varia a aspereza, o que quebra o brilho uniforme */
+  const GRAIN = `varying vec3 vGp;
+    float gh(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+    float gn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(gh(i), gh(i + vec3(1, 0, 0)), f.x), mix(gh(i + vec3(0, 1, 0)), gh(i + vec3(1, 1, 0)), f.x), f.y),
+                 mix(mix(gh(i + vec3(0, 0, 1)), gh(i + vec3(1, 0, 1)), f.x), mix(gh(i + vec3(0, 1, 1)), gh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+    float grain() { return gn(vGp * 240.0) * 0.55 + gh(floor(vGp * 1500.0)) * 0.45; }`;
+  function addGrain(m, amt) {
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = 'varying vec3 vGp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGp = position;');
+      sh.fragmentShader = GRAIN + '\n' + sh.fragmentShader;
+      if (m.isMeshStandardMaterial) sh.fragmentShader = sh.fragmentShader
+        .replace('#include <color_fragment>', `#include <color_fragment>\n  float gr = grain(); diffuseColor.rgb *= ${(1 - amt).toFixed(3)} + ${(2 * amt).toFixed(3)} * gr;`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor * (0.8 + 0.4 * gr), 0.05, 1.0);');
+      else sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `gl_FragColor.rgb *= ${(1 - amt).toFixed(3)} + ${(2 * amt).toFixed(3)} * grain();\n#include <fog_fragment>`);
+    };
+    m.customProgramCacheKey = () => 'grain' + amt;
+    return m;
   }
   function MC(hex, spec, rim = 0.12) { const t = canvasTex(matcapDraw(hex, spec, rim), 128); t.anisotropy = 1; const m = new THREE.MeshMatcapMaterial({ matcap: t }); m.userData.mc = [spec, rim]; return m; }
 
@@ -727,6 +691,7 @@ function init(data) {
     alu: [MC(0x3a3c40, 0.6, 0.18), STD(0x2e3034, 0.28, 0.9)], reflector: [MC(0xb4bcc6, 0.9, 0.3), STD(0xc0c8d2, 0.12, 1)], pad: [LAM(0x3b3e42), STD(0x36393d, 0.75, 0)],
     paint: (m => [m, m])(new THREE.MeshBasicMaterial({ color: 0xb9b6a8 }))
   };
+  for (const [k, amt] of [['body', 0.09], ['dark', 0.08], ['metal', 0.06], ['optic', 0.08], ['alu', 0.05], ['rubber', 0.1]]) for (const m of GM[k]) addGrain(m, amt);
   const COLORS = { preta: 0x202124, areia: 0x9a8461, oliva: 0x50553f }, MC_BODY = { preta: 0x2a2b2f, areia: 0x9a8461, oliva: 0x565b44 };
   function applyColor() {
     const c = COLORS[S.color] || COLORS.preta, m = GM.body[0];
@@ -1155,7 +1120,7 @@ function init(data) {
   let flashT = 0, flashNew = false, flashK = 1;
 
   /* estado */
-  const P = { x: 0, y: 0, z: PZ, vx: 0, vz: 0, vy: 0, ground: true, yaw: 0, pitch: 0, stance: 0, eye: 1.62, lean: 0, leanT: 0, sprint: false, sprintOn: false, sprintT: 0, ads: false, adsT: 0, zoom4: false, dist: 0, bob: 0, roll: 0 };
+  const P = { x: 0, y: 0, z: PZ, vx: 0, vz: 0, vy: 0, ground: true, yaw: 0, pitch: 0, stance: 0, eye: 1.62, lean: 0, leanT: 0, sprint: false, sprintOn: false, sprintT: 0, ads: false, adsT: 0, zoom4: false, dist: 0, bob: 0, roll: 0, bobA: 0, sroll: 0, lnd: 0, lndV: 0, dive: null };
   const G = { mag: 30, inv: [30, 30], reload: null, check: null, trigger: false, next: 0, dry: false, burst: 0, shooting: false, lastShot: -9, paused: true, started: false, locked: false, everLocked: false, noLock: false, prompt: false, capture: null };
   const rc = { p: 0, y: 0, acc: 0, ret: 0, cl: 0, pull: 0 }, sw = { x: 0, y: 0, vx: 0, vy: 0 }, kick = { z: 0, vz: 0 };
   const held = new Set();
@@ -1324,6 +1289,13 @@ function init(data) {
   /* entrada por ação, com modo segurar ou alternar */
   function canAds() { return !G.reload && !G.check; }
   let lastCrouch = -1e9;
+  /* correndo e mandou deitar: se joga no chão, escorrega com o embalo e bate no chão */
+  function tryDive() {
+    const v = Math.hypot(P.vx, P.vz);
+    if (!P.ground || P.sprintT < 0.5 || v < 3.5) return false;
+    P.dive = { t: 0, dx: P.vx / v, dz: P.vz / v, v: Math.max(v, 5.2), hit: false };
+    P.stance = 2; P.sprintOn = P.sprint = P.ads = false; P.lean = 0; G.inspect = null; SND.cloth(); return true;
+  }
   function press(a) {
     const hold = S.modes[a] === 'hold', settled = Math.abs(P.eye - [1.62, 1.08, 0.4][P.stance]) < 0.12;
     switch (a) {
@@ -1333,16 +1305,20 @@ function init(data) {
       case 'crouch': {   /* com "2 toques no agachar", dois toques rápidos deitam */
         const now = performance.now(), dbl = S.modes.prone === 'double' && now - lastCrouch < 330;
         lastCrouch = dbl ? -1e9 : now;
-        if (dbl) { if (P.ground) P.stance = 2; } else P.stance = hold ? 1 : P.stance === 1 ? 0 : 1;
+        if (dbl) { if (P.ground && !tryDive()) P.stance = 2; } else P.stance = hold ? 1 : P.stance === 1 ? 0 : 1;
         SND.cloth(); break;
       }
       case 'zoom': if (S.sight === 'scope') { P.zoom4 = !P.zoom4; SND.click(); } break;   /* cada toque alterna 1x e 4x */
-      case 'prone': if (P.ground) { P.stance = hold ? 2 : P.stance === 2 ? 0 : 2; SND.cloth(); } break;
+      case 'prone': if (P.ground && !(P.stance !== 2 && tryDive())) { P.stance = hold ? 2 : P.stance === 2 ? 0 : 2; SND.cloth(); } break;
       case 'leanL': P.lean = hold ? -1 : P.lean === -1 ? 0 : -1; break;
       case 'leanR': P.lean = hold ? 1 : P.lean === 1 ? 0 : 1; break;
       case 'jump':
+        if (P.dive) break;
         if (P.stance !== 0) { P.stance = P.stance === 2 ? 1 : 0; SND.cloth(); }
-        else if (P.ground && settled) { P.vy = 4.4; P.ground = false; SND.cloth(); }
+        else if (P.ground && settled) {   /* pulo baixo e comprido: sobe pouco (dá para caixas de 45 cm), mas leva o embalo para a frente */
+          P.vy = 3.9; P.ground = false; SND.cloth();
+          const v = Math.hypot(P.vx, P.vz), k = v > 0.5 ? Math.min(1.2, 6.3 / v) : 1; P.vx *= k; P.vz *= k;
+        }
         break;
       case 'reload': startReload(); break;
       case 'check': startCheck(); break;
@@ -1384,14 +1360,14 @@ function init(data) {
 
     /* postura */
     const eyeT = [1.62, 1.08, 0.4][P.stance];
-    P.eye = damp(P.eye, eyeT, P.stance === 2 || P.eye < 0.9 ? 3.2 : 10, dt);
-    const settling = Math.abs(P.eye - eyeT) > 0.12 && (P.stance === 2 || P.eye < 0.9);
+    P.eye = damp(P.eye, eyeT, P.dive ? 6.5 : P.stance === 2 || P.eye < 0.9 ? 3.2 : 10, dt);
+    const settling = !P.dive && Math.abs(P.eye - eyeT) > 0.12 && (P.stance === 2 || P.eye < 0.9);
 
     /* movimento estilo Tarkov: arranque rápido, parada na hora, sem deslizar */
     const f = (isHeld('forward') ? 1 : 0) - (isHeld('back') ? 1 : 0), r = (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0);
     if (f <= 0) P.sprintOn = false;
     const sprintIn = S.modes.sprint === 'hold' ? isHeld('sprint') : P.sprintOn;
-    const wantSprint = sprintIn && f > 0 && P.ground && !G.trigger && !P.ads;   /* mirar cancela a corrida */
+    const wantSprint = sprintIn && f > 0 && P.ground && !G.trigger && !P.ads && !P.dive;   /* mirar cancela a corrida */
     if (wantSprint && P.stance !== 0) { P.stance = 0; SND.cloth(); }
     P.sprint = wantSprint && !settling;
     if (P.sprint) { P.ads = false; P.lean = 0; G.check = null; }
@@ -1406,22 +1382,25 @@ function init(data) {
       tl = spd * (f < 0 ? 0.8 : 1) * (f === 0 ? 0.9 : 1);
       dx = -sy * fx + cy * rx; dz = -cy * fx - sy * rx;
     }
-    if (P.ground) {
-      if (!tl) { P.vx = 0; P.vz = 0; }
-      else {
-        const cur = Math.hypot(P.vx, P.vz);
-        let s = P.sprint ? cur : Math.max(0, P.vx * dx + P.vz * dz);
-        s = s < tl ? Math.min(tl, s + (P.sprint ? 12 : 32) * dt) : tl;
-        P.vx = dx * s; P.vz = dz * s;
-      }
-    } else if (tl) {
-      P.vx += (dx * tl - P.vx) * Math.min(1, 1.5 * dt); P.vz += (dz * tl - P.vz) * Math.min(1, 1.5 * dt);
+    if (P.dive) {   /* mergulho: o embalo vai sumindo; no meio o corpo bate no chão */
+      const d = P.dive; d.t += dt; const k = Math.max(0, 1 - d.t / 0.85);
+      P.vx = d.dx * d.v * k * k; P.vz = d.dz * d.v * k * k;
+      if (!d.hit && d.t > 0.3) { d.hit = true; SND.land(); SND.crawl(1); P.lndV -= 0.55; }
+      if (d.t > 0.95) P.dive = null;
+    } else if (P.ground) {
+      /* com peso: leva ~0,3 s para pegar velocidade e ~0,25 s para parar; virar de direção perde embalo */
+      const tx = dx * tl, tz = dz * tl, ex = tx - P.vx, ez = tz - P.vz, e = Math.hypot(ex, ez);
+      const st = (!tl ? 13 : P.sprint ? 6.5 : 9.5) * dt;
+      if (e <= st) { P.vx = tx; P.vz = tz; } else { P.vx += ex / e * st; P.vz += ez / e * st; }
+    } else if (tl) {   /* no ar quase não dá para mudar a direção */
+      P.vx += (dx * tl - P.vx) * Math.min(1, 0.5 * dt); P.vz += (dz * tl - P.vz) * Math.min(1, 0.5 * dt);
     }
     P.vy -= 15 * dt;
     P.x += P.vx * dt; P.z += P.vz * dt; P.y += P.vy * dt;
     const wasGround = P.ground, vyB = P.vy;
     collide();
-    if (!wasGround && P.ground && vyB < -2.5) SND.land();
+    if (!wasGround && P.ground) { if (vyB < -2.5) SND.land(); P.lndV -= clamp(-vyB * 0.08, 0, 0.6); }   /* tranco da aterrissagem */
+    P.lndV += (-P.lnd * 170 - P.lndV * 15) * dt; P.lnd += P.lndV * dt;
     const speed = Math.hypot(P.vx, P.vz);
     if (P.ground && speed > 0.3) {
       const stride = P.sprint ? 1.5 : [0.85, 0.65, 0.55][P.stance];
@@ -1514,22 +1493,28 @@ function init(data) {
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) msgEl.style.opacity = 0; }
 
     /* câmera e arma */
-    const bobA = Math.min(1.3, speed / 3.1) * (1 - a * 0.75) * (P.sprint ? 1.6 : 1);
-    const bobX = Math.sin(P.bob) * 0.018 * bobA, bobY = Math.sin(P.bob * 2) * 0.022 * bobA;
-    body.position.set(P.x, P.y, P.z); body.rotation.y = P.yaw;
-    head.position.set(P.leanT * 0.32 + bobX, P.eye + bobY, 0);
-    head.rotation.set(P.pitch, 0, -P.leanT * rad(9) + bobX * 0.4);
-
+    /* balanço: a amplitude acompanha a velocidade com atraso, então ao parar a arma ainda assenta por um instante */
+    P.bobA = damp(P.bobA, P.ground && !P.dive ? Math.min(1.3, speed / 3.1) * (P.sprint ? 1.6 : 1) : 0, 6, dt);
+    const bobA = P.bobA * (1 - a * 0.8);
+    const bobX = Math.sin(P.bob) * 0.014 * bobA, bobY = -Math.abs(Math.sin(P.bob)) * 0.02 * bobA + 0.01 * bobA;
     const vr = P.vx * cy - P.vz * sy;
+    P.sroll = damp(P.sroll, -clamp(vr / 3.1, -1.2, 1.2) * rad(1.1) * (1 - a * 0.6), 6, dt);   /* câmera inclina um pouco andando de lado */
+    const dv = P.dive ? Math.sin(Math.min(1, P.dive.t / 0.9) * Math.PI) : 0;
+    body.position.set(P.x, P.y, P.z); body.rotation.y = P.yaw;
+    head.position.set(P.leanT * 0.32 + bobX, P.eye + bobY + P.lnd, 0);
+    head.rotation.set(P.pitch + P.lnd * 0.6 - dv * 0.06, 0, -P.leanT * rad(9) + bobX * 0.3 + P.sroll + dv * 0.05);
+
     P.roll = damp(P.roll, -vr * 0.02, 6, dt);
     const bA = lerp(0.007, 0.0022, a) * [1, 0.7, 0.4][P.stance] * (1 + speed * 0.25);
     const bX = (Math.sin(T * 1.1) + Math.sin(T * 0.37) * 0.6) * bA, bY = Math.cos(T * 0.8) * bA * 0.8;
     const ads = sc.ads;
-    wpn.position.set(lerp(HIP[0], ads[0], a) + Math.sin(P.bob) * 0.012 * bobA * (1 - a),
-                     lerp(HIP[1], ads[1], a) - Math.abs(Math.sin(P.bob)) * 0.01 * bobA * (1 - a),
+    const wb = bobA * (1 - a);   /* arma faz um "8" a cada dois passos */
+    wpn.position.set(lerp(HIP[0], ads[0], a) + Math.sin(P.bob) * 0.013 * wb,
+                     lerp(HIP[1], ads[1], a) + Math.sin(P.bob * 2) * 0.006 * wb - 0.004 * wb + P.lnd * 0.5,
                      lerp(HIP[2], ads[2], a));
-    wpn.rotation.set(sw.x + bX, sw.y + bY, P.roll * (1 - 0.6 * a));
+    wpn.rotation.set(sw.x + bX + Math.sin(P.bob * 2) * 0.012 * wb, sw.y + bY + Math.sin(P.bob) * 0.02 * wb, P.roll * (1 - 0.6 * a) + Math.sin(P.bob) * 0.03 * wb);
     let gx = 0, gy = 0, gz = kick.z, grx = 0, gry = 0, grz = 0, my = 0, toMag = 0;
+    if (dv) { gy -= 0.05 * dv; grx -= 0.35 * dv; grz += 0.25 * dv; }   /* mergulho: arma baixa e tomba */
     const s = P.sprintT; gx -= 0.04 * s; gy -= 0.03 * s; gz += 0.03 * s; grx -= 0.5 * s; gry += 0.75 * s; grz += 0.2 * s;
     if (rl) {
       const e = ease(clamp(Math.min(rl.t / 0.3, (rl.dur - rl.t) / 0.3), 0, 1));
@@ -1635,6 +1620,20 @@ function init(data) {
     overlays(SIGHT[S.sight], false);
   }
   function useNoLock() { G.noLock = true; pause(false); msg('O navegador não liberou a captura do mouse. Esc pausa.', 4); }
+  /* Esc: fora da tela cheia, o navegador solta o mouse sozinho e só deixa prender de novo depois de um clique ou outra tecla.
+     Em tela cheia com o Esc "reservado" (Chrome e Edge), o Esc chega ao jogo: ele mesmo solta o mouse para a pausa,
+     e o navegador deixa prender de novo sem clique, porque quem soltou foi o jogo */
+  let kbLocked = false;
+  function enterFS() {
+    if (!S.fs || !document.documentElement.requestFullscreen) return;
+    const kl = () => { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).then(() => { kbLocked = true; }, () => { kbLocked = false; }); };
+    if (document.fullscreenElement) { kl(); return; }
+    document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(kl, () => {});
+  }
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) { kbLocked = false; return; }
+    if (G.started && !G.paused && !G.locked && !G.noLock) lock();
+  });
   function lock() {
     const el = R.domElement;
     if (!el.requestPointerLock) { useNoLock(); return; }
@@ -1643,7 +1642,7 @@ function init(data) {
   document.addEventListener('pointerlockchange', () => {
     G.locked = document.pointerLockElement === R.domElement;
     if (G.locked) { G.everLocked = true; clearTimeout(retryT); pause(false); }
-    else if (G.started && !G.noLock) { unlockAt = performance.now(); pause(true); }
+    else if (G.started && !G.noLock) { unlockAt = G.selfUnlock ? -9999 : performance.now(); G.selfUnlock = false; pause(true); }
   });
   document.addEventListener('pointerlockerror', () => {
     if (!G.everLocked) { useNoLock(); return; }
@@ -1656,7 +1655,7 @@ function init(data) {
   go.addEventListener('click', () => {
     initAudio(); hint.textContent = 'Precisa de teclado e mouse. Esc pausa e abre esta tela.';
     G.started = true;
-    if (G.noLock) pause(false); else lock();
+    if (G.noLock) pause(false); else { lock(); enterFS(); }
   });
   $('#zero').addEventListener('click', () => { Object.assign(stats, { shots: 0, hits: 0, heads: 0, kills: 0 }); showStats(); });
 
@@ -1677,7 +1676,7 @@ function init(data) {
   radios('muzzle', applyMuzzle);
   radios('targets', () => { for (const t of targets) { t.down = false; t.hp = 100; } });
   radios('ammo', () => { if (S.ammo !== 'normal') { G.inv = G.inv.map(() => 30); if (G.mag === 0) G.mag = 30; } });
-  for (const [id, key] of [['dotOn', 'dot'], ['fpsOn', 'fps'], ['tracersOn', 'tracers']]) {
+  for (const [id, key] of [['dotOn', 'dot'], ['fpsOn', 'fps'], ['tracersOn', 'tracers'], ['fsOn', 'fs']]) {
     const el = $('#' + id); el.checked = S[key]; el.addEventListener('change', () => { S[key] = el.checked; save(); });
   }
   /* teclas personalizáveis */
@@ -1704,6 +1703,7 @@ function init(data) {
     if (e.code === 'Escape') {
       if (!G.started) return;
       if (G.noLock) { pause(!G.paused); return; }
+      if (!G.paused && G.locked && kbLocked && document.fullscreenElement) { e.preventDefault(); G.selfUnlock = true; document.exitPointerLock(); return; }   /* só chega aqui com o Esc reservado */
       if (G.paused && performance.now() - unlockAt > 300) resume();
       return;
     }

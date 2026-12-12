@@ -13,7 +13,9 @@ Treino de mira e movimentação em primeira pessoa que roda no navegador. É um 
 
 Três carregadores de 30 balas aparecem como ícones no canto da tela: cheio, metade ou vazio. O som é gerado na hora, com eco do galpão, e o barulho do acerto no aço muda com a distância. Cada tiro tem clarão no cano, um fiapo de fumaça e efeito de impacto (fagulhas e poeira) onde a bala acerta; a arma treme para os lados e vai e volta a cada disparo.
 
-O galpão tem cara de anoitecer: janelas altas e um portão no fundo mostram o céu alaranjado. No chão há linha de tiro, divisórias das raias, sacos de areia, barricadas de madeira e sombras macias. Nas paredes ficam as placas de distância. Os alvos são de papelão com zonas de pontuação e guardam os furos até levantar de novo. Placas de aço penduradas fazem "ting" e balançam.
+No chão há linha de tiro, divisórias das raias, marcas de distância e sombras macias. Caixas de madeira dão para subir pulando (as baixas). Os alvos são de papelão com zonas de pontuação e guardam os furos até levantar de novo. Placas de aço penduradas fazem "ting" e balançam.
+
+Movimentação com peso: o personagem leva um instante para ganhar e perder velocidade. A arma faz um "8" a cada passo, a câmera inclina de leve andando de lado, o pulo é baixo e comprido, e a aterrissagem dá um tranco. Deitar correndo faz o personagem se jogar no chão. Em tela cheia (Chrome e Edge) o Esc abre e fecha a pausa direto.
 
 Feito com [Three.js](https://threejs.org/) num único arquivo, `index.html`. Para jogar, basta abrir esse arquivo no navegador.
 
