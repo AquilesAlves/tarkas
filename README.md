@@ -1,10 +1,21 @@
 # Tarkas: estande ao anoitecer
 
-Treino de mira e movimentação em primeira pessoa que roda no navegador. É um galpão estreito e comprido, com pouca luz e grade no chão e nas paredes (no estilo Aim Lab), e alvos de 10 a 110 metros. Você usa um fuzil estilo M4 preto, com silenciador e empunhadura angulada, e escolhe entre mira holográfica ou luneta 1-4x, as duas com retículo limpo (ponto vermelho e cruz fina). Três carregadores de 30 balas aparecem como ícones no canto da tela: cheio, metade ou vazio.
+Treino de mira e movimentação em primeira pessoa que roda no navegador. É um galpão estreito e comprido, com pouca luz e grade no chão e nas paredes (no estilo Aim Lab), e alvos de 10 a 110 metros. Você usa um fuzil estilo M4 com silenciador, e mãos e braços aparecem segurando a arma. Nas configurações você escolhe:
+
+- a mira: holográfica ou luneta 1-4x, as duas com retículo só de linhas;
+- a empunhadura frontal: curva num suporte angulado, ou angulada simples;
+- a cor: preta, areia ou verde oliva;
+- a munição: normal, infinita ou sem recarga;
+- o rastro das balas;
+- a qualidade: **leve**, feita para rodar rápido, ou **bonita**, com texturas, sombras e reflexos.
+
+Três carregadores de 30 balas aparecem como ícones no canto da tela: cheio, metade ou vazio. O som é gerado na hora, com eco do galpão, e o barulho do acerto no aço muda com a distância.
 
 Feito com [Three.js](https://threejs.org/) num único arquivo, `index.html`. Para jogar, basta abrir esse arquivo no navegador.
 
 ## Controles
+
+Estas são as teclas padrão. Na pausa (Esc), no quadro **Controles**, você troca qualquer tecla e escolhe, para cada ação, se ela funciona segurando ou alternando (liga e desliga). A corrida também tem essa opção.
 
 | Tecla | Ação |
 |---|---|
@@ -20,7 +31,7 @@ Feito com [Three.js](https://threejs.org/) num único arquivo, `index.html`. Par
 | R | trocar carregador (pega o mais cheio; o que sai volta para o colete) |
 | V | checar carregadores |
 | H | reabastecer munição |
-| Esc | pausa e configurações |
+| Esc | abre e fecha a pausa (para voltar ao jogo, clique na tela, por regra do navegador) |
 
 ## Etapas
 
