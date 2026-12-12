@@ -1,7 +1,8 @@
 # Tarkas Gunfight
 
-Treino de mira e movimentação em primeira pessoa que roda no navegador. É um galpão estreito e comprido, com pouca luz e grade no chão e nas paredes (no estilo Aim Lab), e alvos de 10 a 110 metros. Você usa um fuzil estilo M4 com lanterna e silenciador removível, e mãos e braços aparecem segurando a arma. Nas configurações você escolhe:
+Treino de mira e movimentação em primeira pessoa que roda no navegador. Tem dois mapas, e só o escolhido é desenhado. O estande de treino é um galpão estreito e comprido, com pouca luz e grade no chão e nas paredes (no estilo Aim Lab), e alvos de 10 a 110 metros. Você usa um fuzil estilo M4 com lanterna e silenciador removível, e mãos e braços aparecem segurando a arma. Nas configurações você escolhe:
 
+- o mapa: estande de treino, ou **X1**, um galpão de 24 x 44 m com caixas de 1 m e 2 m em combinações espelhadas (pilhas, degraus, uma torre de 3 m), saídas A e B e alvos parados do lado de lá;
 - a mira: holográfica, red dot pequena ou luneta 1-4x. A luneta mostra a imagem ampliada dentro da ocular, com a arma à vista em volta;
 - a empunhadura frontal: curva num suporte angulado, ou angulada simples;
 - a cor: preta, areia ou verde oliva;
@@ -13,9 +14,9 @@ Treino de mira e movimentação em primeira pessoa que roda no navegador. É um 
 
 Três carregadores de 30 balas aparecem como ícones no canto da tela: cheio, metade ou vazio. O som é gerado na hora, com eco do galpão, e o barulho do acerto no aço muda com a distância. Cada tiro tem clarão no cano, um fiapo de fumaça e efeito de impacto (fagulhas e poeira) onde a bala acerta; a arma treme para os lados e vai e volta a cada disparo.
 
-No chão há linha de tiro, divisórias das raias, marcas de distância e sombras macias. Caixas de madeira dão para subir pulando (as baixas). Os alvos são de papelão com zonas de pontuação e guardam os furos até levantar de novo. Placas de aço penduradas fazem "ting" e balançam.
+No chão há linha de tiro, divisórias das raias, marcas de distância e sombras macias. As caixas de madeira são cubos de 1 m (dá para subir pulando) e de 2 m (só subindo de uma de 1 m). O personagem tem 1,80 m. Os alvos são de papelão com zonas de pontuação e guardam os furos até levantar de novo. Placas de aço penduradas fazem "ting" e balançam.
 
-Movimentação com peso: o personagem leva um instante para ganhar e perder velocidade. A arma faz um "8" a cada passo, a câmera inclina de leve andando de lado, o pulo é baixo e comprido, e a aterrissagem dá um tranco. Deitar correndo faz o personagem se jogar no chão. Em tela cheia (Chrome e Edge) o Esc abre e fecha a pausa direto.
+Movimentação estilo Tarkov: arranque rápido e parada na hora. A arma faz um "8" a cada passo, a câmera inclina de leve andando de lado, o pulo sobe uns 80 cm, e a aterrissagem dá um tranco. O recuo diminui agachado e mais ainda deitado; o lean funciona em pé, agachado e deitado. Deitar correndo faz o personagem se jogar no chão. Há também uma faca karambit: corta com o botão esquerdo (alternando o lado), dá estocada com o direito e gira na argola ao inspecionar. Com ela na mão a velocidade é a mesma. Em tela cheia (Chrome e Edge) o Esc abre e fecha a pausa direto.
 
 Feito com [Three.js](https://threejs.org/) num único arquivo, `index.html`. Para jogar, basta abrir esse arquivo no navegador.
 
@@ -31,18 +32,19 @@ Estas são as teclas padrão. Na pausa (Esc), no quadro **Controles**, você tro
 | C | agachar (liga e desliga) |
 | Z | deitar (liga e desliga); há a opção de deitar com dois toques rápidos no agachar |
 | Q / E | lean para a esquerda e a direita (liga e desliga) |
-| Botão direito | mirar (liga e desliga) |
-| Botão esquerdo | atirar (automático) |
+| Botão direito | mirar (liga e desliga); com a faca, estocada |
+| Botão esquerdo | atirar (automático); com a faca, cortar |
 | Rodinha para baixo | luneta: alterna entre 1x e 4x (a rodinha pode ser usada em qualquer ação) |
 | R | trocar carregador (pega o mais cheio; o que sai volta para o colete) |
 | V | checar carregadores |
-| L | inspecionar a arma |
+| 1 | trocar entre a arma e a faca |
+| L | inspecionar a arma ou a faca |
 | H | reabastecer munição |
 | Esc | abre e fecha a pausa (se o navegador recusar prender o mouse, qualquer tecla ou clique volta ao jogo) |
 
 ## Etapas
 
 1. **Base** (feita): movimentação estilo Tarkov, lean, fuzil, miras, carregadores, recuo, sons e galpão com alvos.
-2. **Mapa:** área pequena e escura com prédio ou bunker.
+2. **Mapa X1** (feito): galpão com caixas de 1 m e 2 m, lados A e B.
 3. **Bots:** inimigos que se movem e atiram, com sistema de vida.
-4. **Multiplayer 1v1:** hospedagem e servidor.
+4. **Multiplayer 1v1:** conexão direta entre os dois navegadores (WebRTC) com código de sala; um servidorzinho só para apresentar um ao outro.

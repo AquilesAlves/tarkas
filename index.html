@@ -126,6 +126,11 @@ output{font-variant-numeric:tabular-nums;color:#f6f2e4;font-weight:600}
       </section>
       <section class="card" aria-labelledby="hTrain">
         <h2 id="hTrain">Treino</h2>
+        <fieldset class="seg"><legend>Mapa</legend><div>
+          <label><input type="radio" name="map" value="treino"><span>Estande de treino</span></label>
+          <label><input type="radio" name="map" value="x1"><span>X1 (caixas, 1 contra 1)</span></label>
+        </div></fieldset>
+        <p class="hint">Só o mapa escolhido é desenhado. O X1 tem caixas de 1 m (dá para subir pulando) e de 2 m, e alvos parados do lado de lá.</p>
         <fieldset class="seg"><legend>Munição</legend><div>
           <label><input type="radio" name="ammo" value="normal"><span>Normal</span></label>
           <label><input type="radio" name="ammo" value="infinita"><span>Infinita</span></label>
@@ -190,13 +195,13 @@ const toward = (a, b, s) => a < b ? Math.min(b, a + s) : Math.max(b, a - s);
 /* ---------- ações e teclas ---------- */
 const ACTS = [['forward', 'Andar para a frente'], ['back', 'Andar para trás'], ['left', 'Andar para a esquerda'], ['right', 'Andar para a direita'],
   ['sprint', 'Correr', 1], ['jump', 'Pular'], ['crouch', 'Agachar', 1], ['prone', 'Deitar', 1], ['leanL', 'Lean para a esquerda', 1], ['leanR', 'Lean para a direita', 1],
-  ['ads', 'Mirar', 1], ['fire', 'Atirar'], ['zoom', 'Trocar zoom da luneta'], ['reload', 'Trocar carregador'], ['check', 'Checar carregadores'], ['inspect', 'Inspecionar a arma'], ['refill', 'Reabastecer munição']];
-const DBIND = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', jump: 'Space', crouch: 'KeyC', prone: 'KeyZ', leanL: 'KeyQ', leanR: 'KeyE', ads: 'Mouse2', fire: 'Mouse0', zoom: 'WheelDown', reload: 'KeyR', check: 'KeyV', inspect: 'KeyL', refill: 'KeyH' };
+  ['ads', 'Mirar', 1], ['fire', 'Atirar'], ['zoom', 'Trocar zoom da luneta'], ['reload', 'Trocar carregador'], ['check', 'Checar carregadores'], ['inspect', 'Inspecionar a arma / faca'], ['swap', 'Trocar entre arma e faca'], ['refill', 'Reabastecer munição']];
+const DBIND = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', jump: 'Space', crouch: 'KeyC', prone: 'KeyZ', leanL: 'KeyQ', leanR: 'KeyE', ads: 'Mouse2', fire: 'Mouse0', zoom: 'WheelDown', reload: 'KeyR', check: 'KeyV', inspect: 'KeyL', swap: 'Digit1', refill: 'KeyH' };
 const DMODE = { sprint: 'hold', crouch: 'toggle', prone: 'toggle', leanL: 'toggle', leanR: 'toggle', ads: 'toggle' };
 const KN = { Space: 'Espaço', ShiftLeft: 'Shift esq.', ShiftRight: 'Shift dir.', ControlLeft: 'Ctrl esq.', ControlRight: 'Ctrl dir.', AltLeft: 'Alt esq.', AltRight: 'Alt dir.', Tab: 'Tab', CapsLock: 'Caps Lock', Enter: 'Enter', Backspace: 'Backspace', Backquote: "'", Mouse0: 'Botão esquerdo', Mouse1: 'Botão do meio', Mouse2: 'Botão direito', Mouse3: 'Lateral de trás', Mouse4: 'Lateral da frente', WheelUp: 'Rodinha p/ cima', WheelDown: 'Rodinha p/ baixo', ArrowUp: 'Seta cima', ArrowDown: 'Seta baixo', ArrowLeft: 'Seta esq.', ArrowRight: 'Seta dir.' };
 const keyName = c => !c ? '—' : KN[c] || (c.startsWith('Key') ? c.slice(3) : c.startsWith('Digit') ? c.slice(5) : c.startsWith('Numpad') ? 'Num ' + c.slice(6) : c);
 
-const DEF = { sight: 'holo', sensHip: 1, sensAds: 0.8, sensZoom: 0.3, fov: 70, vol: 0.7, quality: 'leve', dot: false, fps: false, ammo: 'infinita', grip: 'curva', color: 'preta', tracers: true, muzzle: 'sup', targets: 'caem', res: 'auto', aa: 'normal', fs: true, binds: { ...DBIND }, modes: { ...DMODE } };
+const DEF = { sight: 'holo', sensHip: 1, sensAds: 0.8, sensZoom: 0.3, fov: 70, vol: 0.7, quality: 'leve', dot: false, fps: false, ammo: 'infinita', grip: 'curva', color: 'preta', tracers: true, muzzle: 'sup', targets: 'caem', res: 'auto', aa: 'normal', fs: true, map: 'treino', binds: { ...DBIND }, modes: { ...DMODE } };
 const S = JSON.parse(JSON.stringify(DEF));
 const stats = { shots: 0, hits: 0, heads: 0, kills: 0 };
 function loadCfg(s) {
@@ -283,7 +288,10 @@ const SND = {
     tone(4700 + Math.random() * 300, 0.05, 'sine', 0.025, 0.053, 0, B.dry);
   },
   dry() { noise(0.03, 'highpass', 2600, 1, 0.45, 0, 0.001, B.dry); },
-  step(v) { noise(0.09, 'bandpass', 380 + Math.random() * 220, 1.3, 0.16 * v, 0, 0.002, B.dry); noise(0.05, 'highpass', 2600, 0.7, 0.05 * v, 0.02, 0.002, B.dry); },
+  /* passo de bota: baque grave do calcanhar, o peso do corpo e o arrastar da sola no concreto */
+  step(v) { const r = Math.random();
+    noise(0.08, 'lowpass', 190 + r * 60, 0.9, 0.55 * v, 0, 0.0015, B.dry); tone(78 + r * 18, 0.07, 'sine', 0.16 * v, 0, 52, B.dry);
+    noise(0.07, 'bandpass', 950 + r * 450, 0.7, 0.07 * v, 0.018, 0.006, B.dry); noise(0.03, 'highpass', 3800, 0.7, 0.02 * v, 0.03, 0.003, B.dry); },
   crawl(v) { noise(0.3, 'bandpass', 650, 0.6, 0.1 * v, 0, 0.08, B.dry); },
   land() { noise(0.16, 'lowpass', 320, 0.8, 0.5, 0, 0.002, B.dry); },
   cloth() { noise(0.22, 'bandpass', 800, 0.6, 0.07, 0, 0.04, B.dry); },
@@ -301,6 +309,11 @@ const SND = {
   hitHead(dist) { this.steel(620 + Math.random() * 40, 0.55, dist); },
   fall(dist) { if (!AC) return; const n = far(dist), d = dist / 343 + 0.2; noise(0.28, 'lowpass', 240, 0.8, 0.55, d, 0.003, n); tone(210, 0.3, 'sine', 0.12, d, 0, n); },
   impact(dist) { if (!AC || dist > 70) return; const n = far(dist), d = dist / 343; noise(0.05, 'bandpass', 1700, 1, 0.5, d, 0.0008, n); noise(0.1, 'lowpass', 380, 0.8, 0.35, d, 0.001, n); },
+  /* faca: corte no ar, entrando no papelão, raspando no concreto e saindo da bainha */
+  swish(h) { noise(0.17, 'bandpass', 700 * h, 1.1, 0.16, 0, 0.06, B.dry); noise(0.13, 'bandpass', 2300 * h, 1.4, 0.09, 0.03, 0.04, B.dry); },
+  stab() { noise(0.07, 'lowpass', 520, 0.8, 0.5, 0, 0.002, B.dry); noise(0.05, 'bandpass', 1900, 1, 0.22, 0, 0.001, B.dry); tone(140, 0.08, 'sine', 0.12, 0, 80, B.dry); },
+  scrape() { noise(0.03, 'highpass', 3200, 1, 0.35, 0, 0.0005, B.dry); tone(3300 + Math.random() * 400, 0.16, 'sine', 0.05, 0, 0, B.dry); tone(5100, 0.1, 'sine', 0.025, 0.005, 0, B.dry); },
+  draw() { noise(0.28, 'bandpass', 3800, 3, 0.07, 0, 0.1, B.dry); tone(5600, 0.18, 'sine', 0.018, 0.12, 0, B.dry); },
   brass() { tone(4300 + Math.random() * 1500, 0.08, 'sine', 0.05, 0, 0, B.dry); tone(6900 + Math.random() * 900, 0.05, 'sine', 0.035, 0.03, 0, B.dry); }
 };
 
@@ -350,10 +363,11 @@ function init(data) {
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 90, bottom: -90, near: 1, far: 200 });
   sun.shadow.bias = -0.0006;
 
-  /* galpão */
+  /* galpão (estande de treino): tudo daqui até as placas vai para um grupo que sai da cena quando o mapa é o X1 */
+  const trainN0 = scene.children.length;
   const HW = 8, Z0 = 8, Z1 = -122, HH = 6, PZ = 4, LAMPS = [2, -12, -26, -40, -54, -68, -82, -96];
   const spots = LAMPS.map(z => { const s = new THREE.SpotLight(0xe4e8ff, 1.5, 24, 0.8, 0.75, 1.3); s.position.set(0, HH - 0.15, z); s.target.position.set(0, 0, z - 1); scene.add(s, s.target); return s; });
-  const boxes = [], solid = [];
+  let boxes = [], solid = [];
   function canvasTex(draw, size = 256) { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }
   /* modo leve: a grade é feita de linhas de verdade sobre uma cor lisa. Textura grande no chão e nas paredes
      era o que mais pesava em placa de vídeo fraca (ou sem placa nenhuma) */
@@ -437,12 +451,9 @@ function init(data) {
     const pm = c => LAM(c, { polygonOffset: true, polygonOffsetFactor: -1 });
     mk(merged(g), [pm(0x8c7a36), STD(0x9c8a3c, 0.75, 0, { polygonOffset: true, polygonOffsetFactor: -1 })], scene); }
 
-  /* caixas de madeira: [x, z, largura, altura, fundo, apoiada em]. As baixas (45 cm) dão para subir pulando;
-     as médias (70 cm) só com um pulo bem dado, de cima de uma baixa fica fácil */
-  const CRATES = [[-5.8, 1.4, 0.6, 0.45, 0.6], [-6.7, 0.8, 0.8, 0.7, 0.8], [-6.7, 0.8, 0.6, 0.6, 0.6, 0.7],
-                  [6.5, -4, 1.0, 0.7, 0.8], [6.6, -5.1, 0.6, 0.45, 0.6], [-1.2, -12, 0.6, 0.45, 0.6],
-                  [1.6, -20, 0.9, 0.7, 0.9], [2.55, -20.3, 0.6, 0.45, 0.6], [-6.7, -31, 1.0, 0.7, 1.0], [-6.7, -31, 0.75, 0.6, 0.75, 0.7],
-                  [6.7, -40, 0.7, 0.7, 0.7], [-3.5, -53, 0.9, 0.45, 0.7], [5.8, -61, 0.8, 0.7, 0.8]];
+  /* caixas de madeira: [x, z, tamanho, apoiada em]. As de 1 m dão para subir pulando; as de 2 m só de cima de uma de 1 m */
+  const CRATES = [[-6.5, 0.6, 1], [-6.5, -0.5, 1], [-6.5, -0.5, 1, 1], [6.6, -4, 2], [-1.2, -12, 1], [6.4, -19, 2], [4.9, -19.4, 1],
+                  [-6.6, -31, 2], [-5.1, -31.5, 1], [6.6, -41, 1], [-3.5, -53, 1], [5.9, -61, 2]];
   const crateC = paint(128, 128, (g, n) => {
     g.fillStyle = '#7a5a3a'; g.fillRect(0, 0, n, n);
     for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(${i % 2 ? '255,230,200' : '40,25,10'},0.06)`; g.fillRect(0, i * 32, n, 32); g.fillStyle = 'rgba(30,18,8,.55)'; g.fillRect(0, i * 32, n, 1.5); }   /* tábuas */
@@ -452,9 +463,13 @@ function init(data) {
     g.strokeStyle = 'rgba(30,18,8,.6)'; g.lineWidth = 1.5; g.strokeRect(13, 13, n - 26, n - 26); g.strokeRect(0.75, 0.75, n - 1.5, n - 1.5);
     g.fillStyle = '#2a2622'; for (const [x, y] of [[6, 6], [n - 6, 6], [6, n - 6], [n - 6, n - 6], [n / 2, 6], [n / 2, n - 6], [6, n / 2], [n - 6, n / 2]]) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); }   /* pregos */
   });
-  { const gs = [];
-    for (const [x, z, w, h, d, y0 = 0] of CRATES) { gs.push(boxG(w, h, d, x, y0 + h / 2, z)); boxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0, y1: y0 + h }); }
-    const m = mk(merged(gs), [LMAP(crateC), SMAP(crateC, 0.85)], scene); m.castShadow = m.receiveShadow = true; solid.push(m); }
+  const crateM = [LMAP(crateC), SMAP(crateC, 0.85)];
+  function crates(list) {   /* todas as caixas de um mapa numa malha só, com as sombras macias embaixo */
+    const gs = [], sh = [];
+    for (const [x, z, w, y0 = 0] of list) { gs.push(boxG(w, w, w, x, y0 + w / 2, z)); boxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - w / 2, z1: z + w / 2, y0, y1: y0 + w }); if (!y0) sh.push(flatG(w + 0.6, w + 0.6, x, 0.008, z)); }
+    const m = mk(merged(gs), crateM, scene); m.castShadow = m.receiveShadow = true; solid.push(m);
+    scene.add(new THREE.Mesh(merged(sh), shMat(blobTex)));
+  }
 
   /* sombras falsas: manchas escuras e macias no chão embaixo das coisas e rente às paredes (uma malha só) */
   const blobTex = texOf(paint(64, 64, (g, n) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,.62)'); r.addColorStop(0.55, 'rgba(0,0,0,.3)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, n, n); }));
@@ -462,16 +477,17 @@ function init(data) {
   const shMat = t => new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   { const gs = [];
     for (const b of [[-4.6, -3, 3.2, 1.1], [2.6, -8, 3.8, 1], [5.6, -15, 2.8, 1.1]]) gs.push(flatG(b[2], b[3], b[0], 0.008, b[1]));
-    for (const c of CRATES) if (!c[5]) gs.push(flatG(c[2] + 0.55, c[4] + 0.55, c[0], 0.008, c[1]));
     scene.add(new THREE.Mesh(merged(gs), shMat(blobTex))); }
   { const gs = [], len = Z0 - Z1;   /* faixa escura no pé das paredes: o canto deixa de parecer "colado" */
     const strip = (w, d, x, z, ry) => { const g = new THREE.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2); g.rotateY(ry); g.translate(x, 0.007, z); return g; };
     gs.push(strip(len, 0.9, -HW + 0.45, ZC, -Math.PI / 2), strip(len, 0.9, HW - 0.45, ZC, Math.PI / 2), strip(HW * 2, 0.9, 0, Z0 - 0.45, Math.PI), strip(HW * 2, 0.9, 0, Z1 + 0.45, 0));
     scene.add(new THREE.Mesh(merged(gs), shMat(edgeTex))); }
+  crates(CRATES);
 
 
   /* alvos */
-  const targets = [], hitList = [...solid], hitMat = new THREE.MeshBasicMaterial();
+  let targets = [], hitList = [...solid];
+  const hitMat = new THREE.MeshBasicMaterial();
   const tGeo = { legs: new THREE.BoxGeometry(0.36, 0.72, 0.05), torso: new THREE.BoxGeometry(0.46, 0.62, 0.05), neck: new THREE.BoxGeometry(0.1, 0.09, 0.05), head: new THREE.CylinderGeometry(0.115, 0.115, 0.05, 18) };
   tGeo.head.rotateX(Math.PI / 2);
   const T_PARTS = [['legs', 0.36, 0], ['torso', 1.03, 0], ['neck', 1.38, 0], ['head', 1.53, 1]];
@@ -512,6 +528,12 @@ function init(data) {
     g.fillStyle = '#1a120c'; g.beginPath(); g.arc(x, y, 2, 0, 7); g.fill();
     t.tl.needsUpdate = t.tb.needsUpdate = true; t.holes++;
   }
+  function slashAt(t, wp, stab) {
+    const lp = t.pivot.worldToLocal(tmpH.copy(wp)), x = tu(lp.x), y = tv(lp.y), g = t.cv.getContext('2d');
+    g.fillStyle = g.strokeStyle = '#1a120c'; g.lineWidth = 2.2;
+    if (stab) g.fillRect(x - 1.5, y - 7, 3, 14); else { g.beginPath(); g.moveTo(x - 17, y - 6 + Math.random() * 4); g.lineTo(x + 17, y + 6 - Math.random() * 4); g.stroke(); }
+    t.tl.needsUpdate = t.tb.needsUpdate = true; t.holes++;
+  }
   function cleanTarget(t) { if (!t.holes) return; t.cv.getContext('2d').drawImage(tBase, 0, 0); t.tl.needsUpdate = t.tb.needsUpdate = true; t.holes = 0; }
   const tmpH = new THREE.Vector3();
   [[-2.5, 10], [3.5, 15], [0, 20, { a: -5, b: 5, s: 2.2 }], [-5.5, 25], [5, 32], [-1, 40, { a: -6, b: 4, s: 1.8 }], [4, 50],
@@ -535,11 +557,63 @@ function init(data) {
       const pg = round ? new THREE.CylinderGeometry(0.2, 0.2, 0.012, 22).rotateX(Math.PI / 2) : new THREE.BoxGeometry(0.3, 0.42, 0.012);
       pg.translate(0, round ? -0.44 : -0.47, 0);
       const ch = merged([cylYG(0.006, round ? 0.24 : 0.26, -0.08, round ? -0.12 : -0.13, 0, 5), cylYG(0.006, round ? 0.24 : 0.26, 0.08, round ? -0.12 : -0.13, 0, 5)]);
-      const pm = mk(pg, painted, pv); mk(ch, metal, pv); pm.castShadow = true;
+      const pm = mk(merged([pg, ch]), painted, pv); pm.castShadow = true;
       const p = { pv, a: 0, w: 0, x, z }; pm.userData = { plate: p }; hitList.push(pm); plates.push(p);
       boxes.push({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.1, z1: z + 0.1, y0: 0, y1: top });
     }
     const fm = mk(merged(frames), metal, scene); fm.castShadow = true; solid.push(fm); hitList.push(fm); }
+  const trainGroup = new THREE.Group(); scene.children.slice(trainN0).forEach(o => trainGroup.add(o)); scene.add(trainGroup);
+  const MAPS = { treino: { grp: trainGroup, boxes, hitList, targets, spawn: [0, PZ, 0] } };
+  let curMap = 'treino';
+
+  /* mapa X1: galpão de 24 x 44 m com caixas de 1 m e 2 m em combinações espelhadas (o lado B é o lado A girado 180°).
+     Só é montado na primeira vez que alguém escolhe o X1 */
+  function buildX1() {
+    const n0 = scene.children.length, XW = 12, XL = 22, ZX = -16, XH = 5;
+    boxes = []; solid = []; hitList = []; targets = [];
+    surf('floor', XW * 2, XL * 2, 0, 0, ZX, -Math.PI / 2, 0);
+    surf('wall', XW * 2, XL * 2, 0, XH, ZX, Math.PI / 2, 0);
+    surf('wall', XL * 2, XH, -XW, XH / 2, ZX, 0, Math.PI / 2);
+    surf('wall', XL * 2, XH, XW, XH / 2, ZX, 0, -Math.PI / 2);
+    surf('wall', XW * 2, XH, 0, XH / 2, ZX + XL, 0, Math.PI);
+    surf('wall', XW * 2, XH, 0, XH / 2, ZX - XL, 0, 0);
+    boxes.push({ x0: -XW - 1, x1: -XW, z0: ZX - XL, z1: ZX + XL, y0: 0, y1: XH }, { x0: XW, x1: XW + 1, z0: ZX - XL, z1: ZX + XL, y0: 0, y1: XH },
+               { x0: -XW, x1: XW, z0: ZX + XL, z1: ZX + XL + 1, y0: 0, y1: XH }, { x0: -XW, x1: XW, z0: ZX - XL - 1, z1: ZX - XL, y0: 0, y1: XH });
+    const LZ = [-14, -2, 10];
+    { const lm = new THREE.MeshBasicMaterial({ color: 0xdfe5f2 }), g = [];
+      for (const x of [-5, 5]) for (const z of LZ) g.push(new THREE.BoxGeometry(0.3, 0.06, 3).translate(x, XH - 0.04, ZX + z));
+      scene.add(new THREE.Mesh(merged(g), lm)); }
+    for (const z of [-10, 10]) { const s = new THREE.SpotLight(0xe4e8ff, 1.6, 26, 1.0, 0.75, 1.3); s.position.set(0, XH - 0.15, ZX + z); s.target.position.set(0, 0, ZX + z - 1); s.visible = S.quality === 'bonita'; scene.add(s, s.target); spots.push(s); }
+    { const gs = [], strip = (w, x, z, ry) => { const g = new THREE.PlaneGeometry(w, 0.9); g.rotateX(-Math.PI / 2); g.rotateY(ry); g.translate(x, 0.007, z); return g; };
+      gs.push(strip(XL * 2, -XW + 0.45, ZX, -Math.PI / 2), strip(XL * 2, XW - 0.45, ZX, Math.PI / 2), strip(XW * 2, 0, ZX + XL - 0.45, Math.PI), strip(XW * 2, 0, ZX - XL + 0.45, 0));
+      scene.add(new THREE.Mesh(merged(gs), shMat(edgeTex))); }
+    /* metade A [x, z, tamanho, apoiada em]; z positivo = lado A. O meio fica junto */
+    const HALF = [
+      [-3, 16, 2], [-1.5, 16.5, 1], [4.5, 15.5, 1], [5.5, 15.5, 1], [5, 15.5, 1, 1],    /* saída do A: parede de 2 m e uma pirâmide */
+      [-8.5, 9, 2], [-8.5, 7.5, 1], [-10.5, 9, 1], [-10.5, 9, 1, 1], [-10.5, 9, 1, 2],   /* torre no canto: sobe 1 → 2 → 3 m */
+      [2.5, 9.5, 2], [1, 9.5, 1], [8.5, 8, 1], [9.5, 8, 1], [8.5, 7, 1],                 /* meio do lado A */
+      [-4.5, 4, 1], [-3.5, 4, 1], [-4, 4, 1, 1], [6, 3, 2], [4.5, 3.5, 1], [10.5, 2.5, 1]  /* perto do meio */
+    ];
+    const list = [[0, 0, 2], [-1.5, 0.5, 1], [1.5, -0.5, 1]];
+    for (const [x, z, w, y0] of HALF) list.push([x, z, w, y0 || 0], [-x, -z, w, y0 || 0]);
+    crates(list.map(([x, z, w, y0]) => [x, ZX + z, w, y0]));
+    floorText('A', 0, ZX + 19.5); floorText('B', 0, ZX - 19.5);
+    /* alvos parados no lado B, no lugar de quem estaria jogando contra você */
+    const TP = [[-6, -13], [3, -11.5], [8.5, -5], [-4, -6], [0, -18], [-9.5, -2]], sh = [];
+    for (const [x, z] of TP) { target(x, PZ - (ZX + z)); targets[targets.length - 1].mvT = null; sh.push(flatG(0.95, 0.6, x, 0.009, ZX + z)); }
+    scene.add(new THREE.Mesh(merged(sh), shMat(blobTex)));
+    const grp = new THREE.Group(); scene.children.slice(n0).forEach(o => grp.add(o));
+    return { grp, boxes, hitList: [...solid, ...hitList], targets, spawn: [0, ZX + 19, 0], spawnB: [0, ZX - 19, Math.PI] };
+  }
+  function setMap(name) {
+    if (name === 'x1' && !MAPS.x1) MAPS.x1 = buildX1();
+    const m = MAPS[name] || MAPS.treino;
+    for (const k in MAPS) { if (MAPS[k] === m) scene.add(m.grp); else scene.remove(MAPS[k].grp); }
+    boxes = m.boxes; hitList = m.hitList; targets = m.targets; curMap = name;
+    for (const d of decals) d.visible = false;
+    for (const t of targets) { t.down = false; t.hp = 100; t.fall = 0; }
+    Object.assign(P, { x: m.spawn[0], z: m.spawn[1], y: 0, vx: 0, vz: 0, vy: 0, yaw: m.spawn[2], pitch: 0, stance: 0, eye: 1.68, dive: null, lean: 0 });
+  }
   function hitPlate(p, dist) { stats.hits++; p.w += (2.6 + Math.random()) * Math.max(0.5, 1.2 - dist / 120); SND.steel(980 + Math.random() * 120, 0.5, dist); }
 
   /* marcas de tiro e rastros */
@@ -633,48 +707,20 @@ function init(data) {
 
   /* matcap: no modo leve a arma não calcula luz nenhuma, só lê uma esfera já pintada com brilhos.
      É bem mais barato que iluminar cada pixel e dá cara de metal e polímero */
-  /* matcap de "estúdio": fundo quase chapado (escurece só embaixo), faixa de reflexo de cima com borda definida,
-     contorno fino nas quinas e um brilho pequeno e duro. O degradê redondo e os brilhos grandes e macios do antigo
-     é que davam cara de massinha */
-  function matcapDraw(hex, spec, rim) {
-    const c = new THREE.Color(hex), rgb = (k, a = 1) => `rgba(${Math.min(255, c.r * 255 * k) | 0},${Math.min(255, c.g * 255 * k) | 0},${Math.min(255, c.b * 255 * k) | 0},${a})`;
+  /* matcap fosco: luz difusa vinda de cima e da frente, sem brilho nenhum (o brilho é que dava cara de massinha) */
+  function matcapDraw(hex) {
+    const c = new THREE.Color(hex);
     return (g, n) => {
-      const h = n / 2, lg = g.createRadialGradient(h * 0.95, h * 0.85, 0, h, h, h);
-      lg.addColorStop(0, rgb(1.02)); lg.addColorStop(0.6, rgb(0.8)); lg.addColorStop(0.86, rgb(0.56)); lg.addColorStop(1, rgb(0.38));
-      g.fillStyle = lg; g.fillRect(0, 0, n, n);
-      g.save(); g.beginPath(); g.ellipse(h, n * 0.2, n * 0.42, n * 0.1, 0, 0, 7); g.clip();   /* reflexo do teto, com borda */
-      const t = g.createLinearGradient(0, n * 0.1, 0, n * 0.3); t.addColorStop(0, `rgba(225,232,245,${spec * 0.55})`); t.addColorStop(1, `rgba(225,232,245,${spec * 0.12})`);
-      g.fillStyle = t; g.fillRect(0, 0, n, n); g.restore();
-      const hs = g.createRadialGradient(n * 0.35, n * 0.3, 0, n * 0.35, n * 0.3, n * 0.075); hs.addColorStop(0, `rgba(255,255,255,${spec})`); hs.addColorStop(0.5, `rgba(255,255,255,${spec * 0.6})`); hs.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = hs; g.fillRect(0, 0, n, n);
-      const rg = g.createRadialGradient(h, h, h * 0.9, h, h, h);   /* contorno: as quinas pegam um fio de luz */
-      rg.addColorStop(0, 'rgba(200,210,228,0)'); rg.addColorStop(0.6, `rgba(200,210,228,${rim * 0.9})`); rg.addColorStop(1, 'rgba(200,210,228,0)');
-      g.fillStyle = rg; g.fillRect(0, 0, n, n);
-      const bg = g.createLinearGradient(0, n * 0.8, 0, n); bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(1, rgb(0.25, 0.6));
-      g.fillStyle = bg; g.fillRect(0, 0, n, n);
+      const im = g.createImageData(n, n), L = [0.25, 0.75, 0.6], ll = Math.hypot(...L);
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const x = (i + 0.5) / n * 2 - 1, y = 1 - (j + 0.5) / n * 2, r2 = x * x + y * y, z = Math.sqrt(Math.max(0, 1 - r2));
+        const k = 0.42 + 0.7 * Math.max(0, (x * L[0] + y * L[1] + z * L[2]) / ll), o = (j * n + i) * 4;
+        im.data[o] = Math.min(255, c.r * 255 * k); im.data[o + 1] = Math.min(255, c.g * 255 * k); im.data[o + 2] = Math.min(255, c.b * 255 * k); im.data[o + 3] = 255;
+      }
+      g.putImageData(im, 0, 0);
     };
   }
-  /* granulado fino da pintura/polímero, calculado na posição da peça (não escorrega com a câmera).
-     No modo bonito também varia a aspereza, o que quebra o brilho uniforme */
-  const GRAIN = `varying vec3 vGp;
-    float gh(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-    float gn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(mix(gh(i), gh(i + vec3(1, 0, 0)), f.x), mix(gh(i + vec3(0, 1, 0)), gh(i + vec3(1, 1, 0)), f.x), f.y),
-                 mix(mix(gh(i + vec3(0, 0, 1)), gh(i + vec3(1, 0, 1)), f.x), mix(gh(i + vec3(0, 1, 1)), gh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
-    float grain() { return gn(vGp * 240.0) * 0.55 + gh(floor(vGp * 1500.0)) * 0.45; }`;
-  function addGrain(m, amt) {
-    m.onBeforeCompile = sh => {
-      sh.vertexShader = 'varying vec3 vGp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGp = position;');
-      sh.fragmentShader = GRAIN + '\n' + sh.fragmentShader;
-      if (m.isMeshStandardMaterial) sh.fragmentShader = sh.fragmentShader
-        .replace('#include <color_fragment>', `#include <color_fragment>\n  float gr = grain(); diffuseColor.rgb *= ${(1 - amt).toFixed(3)} + ${(2 * amt).toFixed(3)} * gr;`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor * (0.8 + 0.4 * gr), 0.05, 1.0);');
-      else sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `gl_FragColor.rgb *= ${(1 - amt).toFixed(3)} + ${(2 * amt).toFixed(3)} * grain();\n#include <fog_fragment>`);
-    };
-    m.customProgramCacheKey = () => 'grain' + amt;
-    return m;
-  }
-  function MC(hex, spec, rim = 0.12) { const t = canvasTex(matcapDraw(hex, spec, rim), 128); t.anisotropy = 1; const m = new THREE.MeshMatcapMaterial({ matcap: t }); m.userData.mc = [spec, rim]; return m; }
+  function MC(hex, spec, rim = 0.12) { const t = canvasTex(matcapDraw(hex), 64); t.anisotropy = 1; const m = new THREE.MeshMatcapMaterial({ matcap: t }); m.userData.mc = [spec, rim]; return m; }
 
   /* ---------- fuzil estilo M4, todo preto ---------- */
   /* tecido das luvas (trama fina) e da manga (trama mais aberta), com leves variações */
@@ -683,19 +729,18 @@ function init(data) {
     for (let i = 0; i < n * 2; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.1})`; g.fillRect(Math.random() * n, Math.random() * n, 1, 1); } });
   const gloveC = weave(64, 2, 0.13), sleeveC = weave(64, 4, 0.1);
   const GM = {
-    body: [MC(0x2a2b2f, 0.3), STD(0x1c1d20, 0.5, 0.45)], dark: [MC(0x1d1e21, 0.16, 0.08), STD(0x141517, 0.7, 0.25)],
-    metal: [MC(0x34363b, 0.55, 0.16), STD(0x2a2c30, 0.32, 0.85)], rubber: [MC(0x18181a, 0.08, 0.06), STD(0x131313, 0.92, 0)],
+    body: [MC(0x2a2b2f, 0.3), STD(0x1c1d20, 0.82, 0.2)], dark: [MC(0x1d1e21, 0.16, 0.08), STD(0x141517, 0.88, 0.1)],
+    metal: [MC(0x34363b, 0.55, 0.16), STD(0x2a2c30, 0.62, 0.55)], rubber: [MC(0x18181a, 0.08, 0.06), STD(0x131313, 0.92, 0)],
     glove: [LAM(0x222326, { map: texOf(gloveC, 4, 4) }), STD(0x242528, 0.9, 0, { map: texOf(gloveC, 4, 4, true) })], sleeve: [LAM(0x404246, { map: texOf(sleeveC, 3, 6) }), STD(0x37393c, 1, 0, { map: texOf(sleeveC, 3, 6, true) })],
     hole: (m => [m, m])(new THREE.MeshBasicMaterial({ color: 0x050506, side: THREE.DoubleSide })),
-    lens: [MC(0x0e1a2c, 0.9, 0.3), STD(0x0a1424, 0.08, 0.6)], optic: [MC(0x26272b, 0.2, 0.1), STD(0x1a1b1e, 0.62, 0.3)],
-    alu: [MC(0x3a3c40, 0.6, 0.18), STD(0x2e3034, 0.28, 0.9)], reflector: [MC(0xb4bcc6, 0.9, 0.3), STD(0xc0c8d2, 0.12, 1)], pad: [LAM(0x3b3e42), STD(0x36393d, 0.75, 0)],
+    lens: [MC(0x0e1a2c, 0.9, 0.3), STD(0x0a1424, 0.08, 0.6)], optic: [MC(0x26272b, 0.2, 0.1), STD(0x1a1b1e, 0.82, 0.15)],
+    alu: [MC(0x3a3c40, 0.6, 0.18), STD(0x2e3034, 0.55, 0.6)], reflector: [MC(0xb4bcc6, 0.9, 0.3), STD(0xc0c8d2, 0.12, 1)], pad: [LAM(0x3b3e42), STD(0x36393d, 0.75, 0)],
     paint: (m => [m, m])(new THREE.MeshBasicMaterial({ color: 0xb9b6a8 }))
   };
-  for (const [k, amt] of [['body', 0.09], ['dark', 0.08], ['metal', 0.06], ['optic', 0.08], ['alu', 0.05], ['rubber', 0.1]]) for (const m of GM[k]) addGrain(m, amt);
   const COLORS = { preta: 0x202124, areia: 0x9a8461, oliva: 0x50553f }, MC_BODY = { preta: 0x2a2b2f, areia: 0x9a8461, oliva: 0x565b44 };
   function applyColor() {
     const c = COLORS[S.color] || COLORS.preta, m = GM.body[0];
-    if (m.matcap) m.matcap.dispose(); m.matcap = canvasTex(matcapDraw(MC_BODY[S.color] || MC_BODY.preta, S.color === 'preta' ? 0.3 : 0.22, 0.12), 128); m.needsUpdate = true;
+    if (m.matcap) m.matcap.dispose(); m.matcap = canvasTex(matcapDraw(MC_BODY[S.color] || MC_BODY.preta), 64); m.needsUpdate = true;
     GM.body[1].color.setHex(c).convertSRGBToLinear();
   }
   applyColor();
@@ -1111,6 +1156,34 @@ function init(data) {
   for (const k in HANDS) bake(HANDS[k].H);
   for (const g of [gun, magP, gripCurve, fg, gripAngle, holo, rdot, scope, ...extraBake]) bake(g, [lArm, lCuff]);
 
+  /* faca karambit na mão direita: o indicador passa pela argola e a lâmina curva sai do lado do mindinho */
+  const knf = new THREE.Group(); knf.visible = false; camera.add(knf);
+  const kRoot = new THREE.Group(); knf.add(kRoot);
+  const kMir = new THREE.Group(); kMir.scale.x = -1; kRoot.add(kMir);   /* a mão é a esquerda espelhada */
+  const K_E = { ax: 0.012, azf: 0.017, azr: 0.015, cz: 0, y0: -0.012, f0: 3.85, t0: 4.95, yT: -0.006, k: 1.1, wt: 0.034, wy: -0.03 };
+  const kHand = buildHand(K_E); kMir.add(kHand.H); bake(kHand.H);
+  const K_RC = new THREE.Vector3(0, -0.012, -0.028);   /* centro da argola, em volta do indicador */
+  const kBlade = new THREE.Group(); kBlade.position.copy(K_RC); kMir.add(kBlade);
+  { const KS = { steel: [MC(0x8a8e93, 0.7, 0.2), STD(0x9a9ea4, 0.36, 0.85)], g10: [MC(0x2c3127, 0.2, 0.08), STD(0x262b22, 0.85, 0)] };
+    const ring = new THREE.TorusGeometry(0.0145, 0.0042, 8, 22).rotateY(Math.PI / 2);
+    const grip = new THREE.CylinderGeometry(1, 1, 1, 12); grip.scale(0.0105, 0.084, 0.0155); grip.rotateX(-0.08); grip.translate(0, -0.046 + 0.012, -0.002 + 0.028);
+    const c = [[0, -0.086], [0.003, -0.112], [0.017, -0.137], [0.041, -0.152], [0.068, -0.153], [0.092, -0.141], [0.108, -0.121]], left = [], right = [];
+    c.forEach((p, i) => {
+      const a = c[Math.max(0, i - 1)], b = c[Math.min(c.length - 1, i + 1)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty), nx = -ty / l, ny = tx / l;
+      const w = 0.024 * Math.pow(1 - i / (c.length - 1), 0.75) / 2 + 0.0004;
+      left.push(new THREE.Vector2(p[0] + nx * w, p[1] + ny * w)); right.unshift(new THREE.Vector2(p[0] - nx * w, p[1] - ny * w));
+    });
+    const blade = new THREE.ExtrudeGeometry(new THREE.Shape([...left, ...right]), { depth: 0.0014, bevelEnabled: true, bevelThickness: 0.0013, bevelSize: 0.0009, bevelSegments: 1, curveSegments: 4 });
+    blade.translate(0, 0, -0.0007); blade.rotateY(Math.PI / 2); blade.translate(0, 0.012, 0.028);
+    mk(merged([ring, blade]), KS.steel, kBlade); mk(grip, KS.g10, kBlade); }
+  const rArm = forearm(knf), rCuff = mk(cuffG, GM.glove, knf), rWrist = new THREE.Vector3(), rElbow = new THREE.Vector3(), R_ELB = new THREE.Vector3(0.14, -0.13, 0.26);
+  /* poses da faca: [tempo 0-1, x, y, z, giro x, giro y, giro z] somadas à pose parada */
+  const K_HIP = [0.12, -0.1, -0.24, 0.9, 0.1, -0.4];
+  const K_SLASH = [[0, 0, 0, 0, 0, 0, 0], [0.18, 0.05, 0.05, 0.02, 0.15, -0.5, -0.5], [0.42, -0.24, -0.05, -0.1, -0.2, 0.9, 0.7], [0.58, -0.26, -0.06, -0.08, -0.2, 0.95, 0.72], [1, 0, 0, 0, 0, 0, 0]];
+  const K_STAB = [[0, 0, 0, 0, 0, 0, 0], [0.24, 0.02, 0.05, 0.07, 0.45, 0, 0], [0.4, -0.08, 0.03, -0.27, -0.3, 0.12, 0], [0.55, -0.08, 0.03, -0.26, -0.3, 0.12, 0], [1, 0, 0, 0, 0, 0, 0]];
+  const K_INSP = [[0, 0, 0, 0, 0, 0, 0], [0.2, -0.07, 0.07, -0.03, 0.3, 0.9, 0.45], [0.42, -0.07, 0.075, -0.03, 0.32, 0.95, 0.5], [0.5, -0.06, 0.06, -0.04, 0.1, 0.2, 0.1], [0.78, -0.06, 0.06, -0.04, 0.1, 0.2, 0.1], [1, 0, 0, 0, 0, 0, 0]];
+  function kfAt(KF, u) { let i = 0; while (i < KF.length - 2 && u > KF[i + 1][0]) i++; const A = KF[i], Bk = KF[i + 1], f = ease(clamp((u - A[0]) / (Bk[0] - A[0]), 0, 1)); return j => A[j] + (Bk[j] - A[j]) * f; }
+
   /* clarão do cano: uma estrela de frente e duas chamas de lado, que somem em ~50 ms */
   const mf = new THREE.Group(); mf.position.set(0, 0, -0.648); mf.visible = false; gun.add(mf);
   { const m = new THREE.MeshBasicMaterial({ map: starTex, color: 0xffe0b0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
@@ -1120,8 +1193,8 @@ function init(data) {
   let flashT = 0, flashNew = false, flashK = 1;
 
   /* estado */
-  const P = { x: 0, y: 0, z: PZ, vx: 0, vz: 0, vy: 0, ground: true, yaw: 0, pitch: 0, stance: 0, eye: 1.62, lean: 0, leanT: 0, sprint: false, sprintOn: false, sprintT: 0, ads: false, adsT: 0, zoom4: false, dist: 0, bob: 0, roll: 0, bobA: 0, sroll: 0, lnd: 0, lndV: 0, dive: null };
-  const G = { mag: 30, inv: [30, 30], reload: null, check: null, trigger: false, next: 0, dry: false, burst: 0, shooting: false, lastShot: -9, paused: true, started: false, locked: false, everLocked: false, noLock: false, prompt: false, capture: null };
+  const P = { x: 0, y: 0, z: PZ, vx: 0, vz: 0, vy: 0, ground: true, yaw: 0, pitch: 0, stance: 0, eye: 1.68, lean: 0, leanT: 0, sprint: false, sprintOn: false, sprintT: 0, ads: false, adsT: 0, zoom4: false, dist: 0, bob: 0, roll: 0, bobA: 0, sroll: 0, lnd: 0, lndV: 0, dive: null };
+  const G = { mag: 30, inv: [30, 30], reload: null, check: null, trigger: false, next: 0, dry: false, burst: 0, shooting: false, lastShot: -9, paused: true, started: false, locked: false, everLocked: false, noLock: false, prompt: false, capture: null, wpn: 'gun', swap: null, atk: null, katk: -1, kins: null };
   const rc = { p: 0, y: 0, acc: 0, ret: 0, cl: 0, pull: 0 }, sw = { x: 0, y: 0, vx: 0, vy: 0 }, kick = { z: 0, vz: 0 };
   const held = new Set();
   const isHeld = a => !!S.binds[a] && held.has(S.binds[a]);
@@ -1186,7 +1259,7 @@ function init(data) {
 
   /* colisão */
   function collide() {
-    const r = 0.35, tall = P.stance === 2 ? 0.35 : 1.0;
+    const r = 0.35, tall = [1.75, 1.15, 0.35][P.stance];
     let ground = 0;
     for (const b of boxes) {
       const cx = clamp(P.x, b.x0, b.x1), cz = clamp(P.z, b.z0, b.z1), dx = P.x - cx, dz = P.z - cz, d2 = dx * dx + dz * dz;
@@ -1261,14 +1334,14 @@ function init(data) {
     tracer(muz, end || tmp2.copy(sightW).addScaledVector(dir, 300));
     /* recuo: quem sobe é a visão. Sobe forte nos primeiros tiros e depois para de subir:
        daí em diante cada tiro só dá um tranco que volta sozinho, então basta puxar uma vez e segurar */
-    const m = [1, 0.8, 0.6][P.stance], b = G.burst, climb = b <= 4 ? 1 : Math.max(0, 1 - (b - 4) / 6);
+    const m = [1, 0.75, 0.5][P.stance], b = G.burst, climb = b <= 4 ? 1 : Math.max(0, 1 - (b - 4) / 6);
     const up = (0.52 + Math.random() * 0.12) * m * climb; rc.p += up; rc.cl += up;
     const bump = (0.16 + Math.random() * 0.06) * m * (1 - climb); rc.p += bump; rc.ret += bump;
     rc.y -= (Math.random() - (climb > 0 ? 0.4 : 0.5)) * (climb > 0 ? 0.36 : 0.26) * m;
     /* cada tiro também sacode a arma: tremida para os lados (desvia a mira um pouco) e vai e volta para trás */
     const sk = S.sight === 'scope' ? 1 - 0.8 * a : 1;   /* com a luneta a arma fica bem mais firme */
     sw.vy += (Math.random() - 0.5) * 0.34 * m * sk; sw.vx += (Math.random() - 0.3) * 0.06 * m * sk;
-    kick.vz += 0.78 * (1 - 0.35 * a) * (S.sight === 'scope' ? 1 - 0.6 * a : 1);
+    kick.vz += 0.78 * m * (1 - 0.35 * a) * (S.sight === 'scope' ? 1 - 0.6 * a : 1);
     /* clarão, luz rápida e um fiapo de fumaça */
     flashT = 0.05; flashNew = true; mf.visible = true; mf.rotation.z = Math.random() * 6.28;
     const sup = S.muzzle === 'sup', fs = (0.75 + Math.random() * 0.5) * (1 - 0.35 * a) * (sup ? 0.32 : 1); mf.scale.set(0.085 * fs, 0.085 * fs, 0.1 * fs); flashK = sup ? 0.3 : 1;   /* silenciador: só um brilhinho */
@@ -1287,7 +1360,32 @@ function init(data) {
   }
 
   /* entrada por ação, com modo segurar ou alternar */
-  function canAds() { return !G.reload && !G.check; }
+  function canAds() { return !G.reload && !G.check && G.wpn === 'gun' && !G.swap; }
+  /* faca: corte (botão de atirar, alterna de lado) e estocada (botão de mirar), alcance de 1,7 m */
+  function knifeAtk(kind) {
+    if (G.atk || G.swap) return;
+    G.kins = null; G.katk = -G.katk;
+    G.atk = { t: 0, kind, dur: kind === 'stab' ? 0.75 : 0.42, side: kind === 'stab' ? 1 : G.katk, hit: false };
+    SND.swish(kind === 'stab' ? 0.8 : 1 + Math.random() * 0.2);
+  }
+  const kp = new THREE.Vector3(), kd = new THREE.Vector3(), kd2 = new THREE.Vector3();
+  function knifeStrike(kind) {
+    body.updateMatrixWorld(true); camera.getWorldPosition(kp); camera.getWorldDirection(kd); rW.setFromMatrixColumn(camera.matrixWorld, 0);
+    let best = null; ray.far = 1.7;
+    for (const off of kind === 'stab' ? [0] : [0, -0.2, 0.2, -0.4, 0.4]) {
+      ray.set(kp, kd2.copy(kd).addScaledVector(rW, off).normalize());
+      const h = ray.intersectObjects(hitList, false).find(h => !(h.object.userData.t && h.object.userData.t.down));
+      if (h && (!best || h.distance < best.distance)) best = h;
+    }
+    ray.far = 300;
+    if (!best) return;
+    const u = best.object.userData; nW.copy(best.face.normal).transformDirection(best.object.matrixWorld);
+    if (u.t) {
+      const t = u.t; t.flash = 1; t.hp -= kind === 'stab' || u.head ? 100 : 55; slashAt(t, best.point, kind === 'stab'); SND.stab();
+      if (t.hp <= 0) { stats.kills++; msg('Abatido · faca', 2); if (S.targets === 'tracking') t.hp = 100; else { t.down = true; t.timer = 3; SND.fall(1); } }
+    } else if (u.plate) { u.plate.w += 1.2; SND.steel(1050, 0.22, 1); }
+    else { SND.scrape(); impact(best.point, nW, best.distance, false); }
+  }
   let lastCrouch = -1e9;
   /* correndo e mandou deitar: se joga no chão, escorrega com o embalo e bate no chão */
   function tryDive() {
@@ -1297,10 +1395,10 @@ function init(data) {
     P.stance = 2; P.sprintOn = P.sprint = P.ads = false; P.lean = 0; G.inspect = null; SND.cloth(); return true;
   }
   function press(a) {
-    const hold = S.modes[a] === 'hold', settled = Math.abs(P.eye - [1.62, 1.08, 0.4][P.stance]) < 0.12;
+    const hold = S.modes[a] === 'hold', settled = Math.abs(P.eye - [1.68, 1.1, 0.4][P.stance]) < 0.12;
     switch (a) {
-      case 'fire': G.trigger = true; G.check = G.inspect = null; P.sprintOn = false; break;
-      case 'ads': G.inspect = null; if (hold) P.ads = canAds(); else if (canAds() || P.ads) P.ads = !P.ads; if (P.ads) { P.sprintOn = false; P.sprint = false; } break;
+      case 'fire': G.trigger = true; if (G.wpn === 'knife') { if (!G.swap) knifeAtk('slash'); break; } G.check = G.inspect = null; P.sprintOn = false; break;
+      case 'ads': if (G.wpn === 'knife' || G.swap) { if (!G.swap) knifeAtk('stab'); break; } G.inspect = null; if (hold) P.ads = canAds(); else if (canAds() || P.ads) P.ads = !P.ads; if (P.ads) { P.sprintOn = false; P.sprint = false; } break;
       case 'sprint': P.ads = false; if (!hold) P.sprintOn = !P.sprintOn; break;   /* o último apertado vale: correr cancela a mira */
       case 'crouch': {   /* com "2 toques no agachar", dois toques rápidos deitam */
         const now = performance.now(), dbl = S.modes.prone === 'double' && now - lastCrouch < 330;
@@ -1308,21 +1406,22 @@ function init(data) {
         if (dbl) { if (P.ground && !tryDive()) P.stance = 2; } else P.stance = hold ? 1 : P.stance === 1 ? 0 : 1;
         SND.cloth(); break;
       }
-      case 'zoom': if (S.sight === 'scope') { P.zoom4 = !P.zoom4; SND.click(); } break;   /* cada toque alterna 1x e 4x */
+      case 'zoom': if (G.wpn === 'gun' && S.sight === 'scope') { P.zoom4 = !P.zoom4; SND.click(); } break;   /* cada toque alterna 1x e 4x */
       case 'prone': if (P.ground && !(P.stance !== 2 && tryDive())) { P.stance = hold ? 2 : P.stance === 2 ? 0 : 2; SND.cloth(); } break;
       case 'leanL': P.lean = hold ? -1 : P.lean === -1 ? 0 : -1; break;
       case 'leanR': P.lean = hold ? 1 : P.lean === 1 ? 0 : 1; break;
       case 'jump':
         if (P.dive) break;
         if (P.stance !== 0) { P.stance = P.stance === 2 ? 1 : 0; SND.cloth(); }
-        else if (P.ground && settled) {   /* pulo baixo e comprido: sobe pouco (dá para caixas de 45 cm), mas leva o embalo para a frente */
-          P.vy = 3.9; P.ground = false; SND.cloth();
+        else if (P.ground && settled) {   /* pulo de ~80 cm: alcança caixa de 1 m e leva o embalo para a frente */
+          P.vy = 5; P.ground = false; SND.cloth();
           const v = Math.hypot(P.vx, P.vz), k = v > 0.5 ? Math.min(1.2, 6.3 / v) : 1; P.vx *= k; P.vz *= k;
         }
         break;
-      case 'reload': startReload(); break;
-      case 'check': startCheck(); break;
-      case 'inspect': if (!G.reload && !G.check && !P.ads && P.sprintT < 0.3) { G.inspect = G.inspect ? null : { t: 0, dur: 3.6 }; SND.cloth(); } break;
+      case 'reload': if (G.wpn === 'gun' && !G.swap) startReload(); break;
+      case 'check': if (G.wpn === 'gun' && !G.swap) startCheck(); break;
+      case 'swap': if (!G.swap) { G.swap = { t: 0, to: G.wpn === 'gun' ? 'knife' : 'gun' }; G.reload = G.check = G.inspect = G.kins = G.atk = null; P.ads = false; SND.cloth(); } break;
+      case 'inspect': if (G.wpn === 'knife') { if (!G.atk && !G.swap) { G.kins = G.kins ? null : { t: 0, dur: 2.4 }; SND.cloth(); } break; } if (!G.swap && !G.reload && !G.check && !P.ads && P.sprintT < 0.3) { G.inspect = G.inspect ? null : { t: 0, dur: 3.6 }; SND.cloth(); } break;
       case 'refill': refill(); break;
     }
   }
@@ -1359,7 +1458,7 @@ function init(data) {
     for (const ax of ['x', 'y']) { const v = 'v' + ax; sw[v] += -sw[ax] * 90 * dt; sw[v] *= Math.exp(-14 * dt); sw[ax] += sw[v] * dt; }
 
     /* postura */
-    const eyeT = [1.62, 1.08, 0.4][P.stance];
+    const eyeT = [1.68, 1.1, 0.4][P.stance];
     P.eye = damp(P.eye, eyeT, P.dive ? 6.5 : P.stance === 2 || P.eye < 0.9 ? 3.2 : 10, dt);
     const settling = !P.dive && Math.abs(P.eye - eyeT) > 0.12 && (P.stance === 2 || P.eye < 0.9);
 
@@ -1367,7 +1466,7 @@ function init(data) {
     const f = (isHeld('forward') ? 1 : 0) - (isHeld('back') ? 1 : 0), r = (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0);
     if (f <= 0) P.sprintOn = false;
     const sprintIn = S.modes.sprint === 'hold' ? isHeld('sprint') : P.sprintOn;
-    const wantSprint = sprintIn && f > 0 && P.ground && !G.trigger && !P.ads && !P.dive;   /* mirar cancela a corrida */
+    const wantSprint = sprintIn && f > 0 && P.ground && !(G.trigger && G.wpn === 'gun') && !P.ads && !P.dive;   /* mirar cancela a corrida */
     if (wantSprint && P.stance !== 0) { P.stance = 0; SND.cloth(); }
     P.sprint = wantSprint && !settling;
     if (P.sprint) { P.ads = false; P.lean = 0; G.check = null; }
@@ -1407,16 +1506,16 @@ function init(data) {
     P.lndV += (-P.lnd * 170 - P.lndV * 15) * dt; P.lnd += P.lndV * dt;
     const speed = Math.hypot(P.vx, P.vz);
     if (P.ground && speed > 0.3) {
-      const stride = P.sprint ? 1.5 : [0.85, 0.65, 0.55][P.stance];
+      const stride = P.sprint ? 1.75 : [1.15, 0.75, 0.55][P.stance];
       P.dist += speed * dt;
       if (P.dist >= stride) { P.dist -= stride; const v = P.sprint ? 1 : P.stance === 2 ? 0.5 : P.stance === 1 ? 0.35 : P.ads ? 0.45 : 0.65; P.stance === 2 ? SND.crawl(v) : SND.step(v); }
-      P.bob += speed * dt / (P.sprint ? 1.5 : 0.85) * Math.PI;
+      P.bob += speed * dt / (P.sprint ? 1.75 : 1.15) * Math.PI;
     }
 
     /* lean, encurtado se houver parede do lado */
-    const lt = P.sprint || P.stance === 2 ? 0 : P.lean;
-    let room = 0.32;
-    if (lt) for (let s = 0.08; s <= 0.321; s += 0.08) { if (blocked(P.x + cy * s * lt, P.y + P.eye, P.z - sy * s * lt, 0.12)) { room = s - 0.08; break; } }
+    const lt = P.sprint || P.dive ? 0 : P.lean, LD = [0.32, 0.3, 0.24][P.stance];   /* deitado: rola o corpo de lado, inclina menos */
+    let room = LD;
+    if (lt) for (let s = 0.06; s <= LD + 0.001; s += 0.06) { if (blocked(P.x + cy * s * lt, P.y + P.eye, P.z - sy * s * lt, 0.12)) { room = s - 0.06; break; } }
     P.leanT = damp(P.leanT, lt * room / 0.32, 7, dt);
 
     /* mirar */
@@ -1439,7 +1538,21 @@ function init(data) {
     if (ck) { ck.t += dt; if (ck.t >= ck.dur) { G.check = null; msg('Na arma: ' + lvl(G.mag) + ' · No colete: ' + G.inv.map(lvl).join(' e '), 3.6); } }
 
     /* tiro */
-    const canFire = !G.reload && !G.check && P.sprintT < 0.3 && !settling;
+    /* troca arma ↔ faca: abaixa o que está na mão e levanta o outro */
+    const swp = G.swap;
+    if (swp) {
+      swp.t += dt;
+      if (swp.t >= 0.22 && G.wpn !== swp.to) { G.wpn = swp.to; wpn.visible = G.wpn === 'gun'; knf.visible = !wpn.visible; G.trigger = G.trigger && G.wpn === 'knife'; if (G.wpn === 'knife') SND.draw(); else SND.bolt(); }
+      if (swp.t >= 0.5) G.swap = null;
+    }
+    const swE = swp ? (swp.t < 0.22 ? ease(swp.t / 0.22) : 1 - ease(clamp((swp.t - 0.22) / 0.28, 0, 1))) : 0;
+    if (G.wpn === 'knife' && !G.swap) {
+      if (!G.atk && G.trigger) knifeAtk('slash');
+      const at = G.atk;
+      if (at) { at.t += dt; if (!at.hit && at.t >= at.dur * (at.kind === 'stab' ? 0.4 : 0.32)) { at.hit = true; knifeStrike(at.kind); } if (at.t >= at.dur) G.atk = null; }
+      if (G.kins) { G.kins.t += dt; if (G.kins.t >= G.kins.dur || P.sprint) G.kins = null; else if (!G.kins.s && G.kins.t > 1.2) { G.kins.s = 1; SND.draw(); } }
+    }
+    const canFire = G.wpn === 'gun' && !G.swap && !G.reload && !G.check && P.sprintT < 0.3 && !settling;
     G.next -= dt;
     if (G.trigger && canFire) {
       if (G.mag <= 0) { if (!G.dry) { SND.dry(); G.dry = true; } }
@@ -1466,8 +1579,7 @@ function init(data) {
       const mv = t.mv || (S.targets === 'tracking' ? t.mvT : null);
       if (mv && !t.down) { t.g.position.x += t.dir * mv.s * dt; if (t.g.position.x > mv.b) t.dir = -1; if (t.g.position.x < mv.a) t.dir = 1; }
     }
-    placeTShadows();
-    for (const p of plates) { p.w += (-p.a * 22 - p.w * 1.6) * dt; p.a += p.w * dt; p.pv.rotation.x = p.a; }   /* pêndulo com atrito */
+    if (curMap === 'treino') { placeTShadows(); for (const p of plates) { p.w += (-p.a * 22 - p.w * 1.6) * dt; p.a += p.w * dt; p.pv.rotation.x = p.a; } }   /* pêndulo com atrito */
     /* cápsulas */
     for (const o of brass) {
       if (!o.on) continue;
@@ -1505,8 +1617,8 @@ function init(data) {
     P.sroll = damp(P.sroll, -clamp(vr / 3.1, -1.2, 1.2) * rad(1.1) * (1 - a * 0.6), 6, dt);   /* câmera inclina um pouco andando de lado */
     const dv = P.dive ? Math.sin(Math.min(1, P.dive.t / 0.9) * Math.PI) : 0;
     body.position.set(P.x, P.y, P.z); body.rotation.y = P.yaw;
-    head.position.set(P.leanT * 0.32 + bobX, P.eye + bobY + P.lnd, 0);
-    head.rotation.set(P.pitch + P.lnd * 0.6 - dv * 0.06, 0, -P.leanT * rad(9) + bobX * 0.3 + P.sroll + dv * 0.05);
+    head.position.set(P.leanT * 0.32 + bobX, P.eye + bobY + P.lnd - Math.abs(P.leanT) * (P.stance === 2 ? 0.08 : 0.02), 0);
+    head.rotation.set(P.pitch + P.lnd * 0.6 - dv * 0.06, 0, -P.leanT * rad(P.stance === 2 ? 13 : 9) + bobX * 0.3 + P.sroll + dv * 0.05);
 
     P.roll = damp(P.roll, -vr * 0.02, 6, dt);
     const bA = lerp(0.007, 0.0022, a) * [1, 0.7, 0.4][P.stance] * (1 + speed * 0.25);
@@ -1519,6 +1631,7 @@ function init(data) {
     wpn.rotation.set(sw.x + bX + Math.sin(P.bob * 2) * 0.012 * wb, sw.y + bY + Math.sin(P.bob) * 0.02 * wb, P.roll * (1 - 0.6 * a) + Math.sin(P.bob) * 0.03 * wb);
     let gx = 0, gy = 0, gz = kick.z, grx = 0, gry = 0, grz = 0, my = 0, toMag = 0;
     if (dv) { gy -= 0.05 * dv; grx -= 0.35 * dv; grz += 0.25 * dv; }   /* mergulho: arma baixa e tomba */
+    if (G.wpn === 'gun') { gy -= 0.22 * swE; grx -= 0.8 * swE; }
     const s = P.sprintT; gx -= 0.04 * s; gy -= 0.03 * s; gz += 0.03 * s; grx -= 0.5 * s; gry += 0.75 * s; grz += 0.2 * s;
     if (rl) {
       const e = ease(clamp(Math.min(rl.t / 0.3, (rl.dur - rl.t) / 0.3), 0, 1));
@@ -1548,6 +1661,22 @@ function init(data) {
 
     placeLimb(lArm, lCuff, lWrist, lElbow);
 
+    /* faca: mesmo balanço da arma, mais corte, estocada, inspeção (gira na argola) e troca */
+    if (knf.visible) {
+      knf.position.set(Math.sin(P.bob) * 0.016 * bobA, Math.sin(P.bob * 2) * 0.008 * bobA - 0.004 * bobA + P.lnd * 0.5, 0);
+      knf.rotation.set(sw.x + bX + Math.sin(P.bob * 2) * 0.015 * bobA, sw.y + bY + Math.sin(P.bob) * 0.025 * bobA, P.roll + Math.sin(P.bob) * 0.04 * bobA);
+      const o = [0, ...K_HIP.slice(0, 3), ...K_HIP.slice(3)], add = (KF, u, sx) => { const v = kfAt(KF, u); for (let j = 1; j < 7; j++) o[j] += v(j) * (j === 1 || j === 5 || j === 6 ? sx : 1); };
+      const at = G.atk; if (at) add(at.kind === 'stab' ? K_STAB : K_SLASH, at.t / at.dur, at.side);
+      let spin = 0; if (G.kins) { const u = G.kins.t / G.kins.dur; add(K_INSP, u, 1); spin = ease(clamp((u - 0.5) / 0.26, 0, 1)) * Math.PI * 4; }
+      const s2 = P.sprintT; o[2] -= 0.035 * s2; o[4] += 0.35 * s2; o[1] += Math.sin(P.bob) * 0.02 * s2;
+      if (dv) { o[2] -= 0.06 * dv; o[4] -= 0.3 * dv; }
+      o[2] -= 0.24 * swE; o[4] -= 0.9 * swE;
+      kRoot.position.set(o[1], o[2], o[3]); kRoot.rotation.set(o[4], o[5], o[6]); kBlade.rotation.x = -spin;
+      kRoot.updateMatrix(); kMir.updateMatrix();
+      rWrist.copy(kHand.W).applyMatrix4(kMir.matrix).applyMatrix4(kRoot.matrix); rElbow.copy(R_ELB).add(rWrist);
+      placeLimb(rArm, rCuff, rWrist, rElbow);
+    }
+
 
     /* campo de visão */
     let fovT;
@@ -1570,7 +1699,7 @@ function init(data) {
     if (holoOn) { const sz = Math.max(56, pxDeg * 5); retEl.style.width = retEl.style.height = sz + 'px'; retEl.style.transform = `translate(${rx - sz / 2}px,${ry - sz / 2}px)`; }
     if (rdOn) { const sz = Math.max(4, Math.round(Hh * 0.0058)); rdEl.style.width = rdEl.style.height = sz + 'px'; rdEl.style.transform = `translate(${rx - sz / 2}px,${ry - sz / 2}px)`; }
     dotEl.style.display = S.dot && P.adsT < 0.3 && live ? 'block' : 'none';
-    ammoEl.style.display = live ? 'flex' : 'none';
+    ammoEl.style.display = live && G.wpn === 'gun' ? 'flex' : 'none';
     fpsEl.style.display = S.fps && live ? 'block' : 'none';
   }
 
@@ -1678,6 +1807,8 @@ function init(data) {
   radios('res', applyPR);
   radios('aa', makeRenderer);
   radios('muzzle', applyMuzzle);
+  radios('map', () => setMap(S.map));
+  if (S.map !== 'treino') setMap(S.map);
   radios('targets', () => { for (const t of targets) { t.down = false; t.hp = 100; } });
   radios('ammo', () => { if (S.ammo !== 'normal') { G.inv = G.inv.map(() => 30); if (G.mag === 0) G.mag = 30; } });
   for (const [id, key] of [['dotOn', 'dot'], ['fpsOn', 'fps'], ['tracersOn', 'tracers'], ['fsOn', 'fs']]) {
@@ -1744,7 +1875,7 @@ function init(data) {
   /* Ctrl+W é atalho do navegador que fecha a aba e não dá para bloquear: com o jogo começado, pede confirmação antes de sair */
   addEventListener('beforeunload', e => { if (G.started) { e.preventDefault(); e.returnValue = ''; } });
 
-  window.__estande = { P, G, S, stats, wpn, gun, camera, codeDown, codeUp, info: () => { R.render(scene, camera); const gx = R.getContext(); gx.readPixels(0, 0, 1, 1, gx.RGBA, gx.UNSIGNED_BYTE, new Uint8Array(4)); return { calls: R.info.render.calls, tris: R.info.render.triangles, prog: R.info.programs.length }; }, step: dt => { T += dt; update(dt); }, look: (x, y) => { mdx += x; mdy += y; }, setQuality: q => { S.quality = q; makeRenderer(); }, setPR: r => { R.setPixelRatio(r); resize(); }, setSight: s => { S.sight = s; applySight(); }, targets, hitTarget };
+  window.__estande = { P, G, S, stats, wpn, gun, camera, codeDown, codeUp, info: () => { R.render(scene, camera); const gx = R.getContext(); gx.readPixels(0, 0, 1, 1, gx.RGBA, gx.UNSIGNED_BYTE, new Uint8Array(4)); return { calls: R.info.render.calls, tris: R.info.render.triangles, prog: R.info.programs.length }; }, step: dt => { T += dt; update(dt); }, look: (x, y) => { mdx += x; mdy += y; }, setQuality: q => { S.quality = q; makeRenderer(); }, setPR: r => { R.setPixelRatio(r); resize(); }, setSight: s => { S.sight = s; applySight(); }, get targets() { return targets; }, hitTarget, setMap, knf, kRoot, K_HIP, get boxes() { return boxes; } };
   update(0.001);
   showStats();
   go.disabled = false; go.textContent = 'Começar';
