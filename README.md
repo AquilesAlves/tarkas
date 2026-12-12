@@ -13,6 +13,8 @@ Treino de mira e movimentação em primeira pessoa que roda no navegador. É um 
 
 Três carregadores de 30 balas aparecem como ícones no canto da tela: cheio, metade ou vazio. O som é gerado na hora, com eco do galpão, e o barulho do acerto no aço muda com a distância. Cada tiro tem clarão no cano, um fiapo de fumaça e efeito de impacto (fagulhas e poeira) onde a bala acerta; a arma treme para os lados e vai e volta a cada disparo.
 
+O galpão tem cara de anoitecer: janelas altas e um portão no fundo mostram o céu alaranjado. No chão há linha de tiro, divisórias das raias, sacos de areia, barricadas de madeira e sombras macias. Nas paredes ficam as placas de distância. Os alvos são de papelão com zonas de pontuação e guardam os furos até levantar de novo. Placas de aço penduradas fazem "ting" e balançam.
+
 Feito com [Three.js](https://threejs.org/) num único arquivo, `index.html`. Para jogar, basta abrir esse arquivo no navegador.
 
 ## Controles
@@ -32,6 +34,7 @@ Estas são as teclas padrão. Na pausa (Esc), no quadro **Controles**, você tro
 | Rodinha para baixo | luneta: alterna entre 1x e 4x (a rodinha pode ser usada em qualquer ação) |
 | R | trocar carregador (pega o mais cheio; o que sai volta para o colete) |
 | V | checar carregadores |
+| L | inspecionar a arma |
 | H | reabastecer munição |
 | Esc | abre e fecha a pausa (se o navegador recusar prender o mouse, qualquer tecla ou clique volta ao jogo) |
 
