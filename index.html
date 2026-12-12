@@ -800,12 +800,12 @@ function init(data) {
   /* luneta 1-4x: tubo de 30 mm, ocular grande com borracha, anel de aumento com alavanca, torres serrilhadas
      e objetiva com o vidro afundado ~1 cm dentro da boca, como numa luneta de verdade */
   const scope = new THREE.Group(); gun.add(scope);
-  const SCY = 0.082, ZR = 0.078, OCU_R = 0.0196, OCU_Z = ZR - 0.002, EYE = 0.045;   /* EYE: distância do olho até a ocular */
-  lathe([[OCU_R + 0.0003, 0.002], [0.0203, 0], [0.0211, 0], [0.0213, 0.0015], [0.0213, 0.007], [0.0236, 0.012], [0.0242, 0.014], [0.0242, 0.028], [0.0236, 0.03], [0.0232, 0.032], [0.0232, 0.052], [0.0226, 0.054], [0.019, 0.065], [0.0166, 0.071],
+  const SCY = 0.082, ZR = 0.078, OCU_R = 0.0217, OCU_Z = ZR - 0.0015, EYE = 0.045;   /* EYE: distância do olho até a ocular */
+  lathe([[OCU_R + 0.0002, 0.0015], [OCU_R + 0.0005, 0.0003], [0.0238, 0], [0.0242, 0.0005], [0.0242, 0.05], [0.0236, 0.052], [0.0174, 0.064], [0.0166, 0.067], [0.0166, 0.071],
          [0.0166, 0.168], [0.0178, 0.175], [0.0222, 0.195], [0.0228, 0.2], [0.0228, 0.236], [0.022, 0.2405], [0.0188, 0.2405], [0.0184, 0.237], [0.0182, 0.228]], GM.optic, ZR, SCY, scope, 32);
-  lathe([[0.0236, 0], [0.0249, 0.0012], [0.0249, 0.0118], [0.0236, 0.013]], GM.rubber, ZR - 0.014, SCY, scope, 32);   /* faixa de borracha da ocular, do lado, fora da vista */
+  { const g = new THREE.RingGeometry(OCU_R + 0.0006, 0.0237, 32); g.translate(0, SCY, ZR + 0.0001); mk(g, GM.metal, scope); }   /* aro claro e fino na ponta da ocular, como na foto */
   { const r = [], d = [], p = [];
-    for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; r.push(boxG(0.0024, 0.0016, 0.015, Math.sin(a) * 0.0234, SCY + Math.cos(a) * 0.0234, ZR - 0.042, 0, 0, -a)); }   /* serrilhado do anel */
+    for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; r.push(boxG(0.0026, 0.0024, 0.013, Math.sin(a) * 0.0243, SCY + Math.cos(a) * 0.0243, ZR - 0.042, 0, 0, -a)); }   /* serrilhado do anel */
     r.push(boxG(0.0045, 0.013, 0.009, 0.0245 * 0.87, SCY + 0.0245 * 0.5 + 0.004, ZR - 0.042, 0, 0, -1.05));          /* alavanca de troca rápida */
     for (const L of [0.031, 0.034]) d.push(cylZG(0.02435, 0.0011, 0, SCY, ZR - L, 32));                         /* anel da dioptria */
     for (const L of [0.11, 0.144]) d.push(cylZG(0.0168, 0.001, 0, SCY, ZR - L, 24));
@@ -1116,8 +1116,9 @@ function init(data) {
     const bump = (0.16 + Math.random() * 0.06) * m * (1 - climb); rc.p += bump; rc.ret += bump;
     rc.y -= (Math.random() - (climb > 0 ? 0.4 : 0.5)) * (climb > 0 ? 0.36 : 0.26) * m;
     /* cada tiro também sacode a arma: tremida para os lados (desvia a mira um pouco) e vai e volta para trás */
-    sw.vy += (Math.random() - 0.5) * 0.34 * m; sw.vx += (Math.random() - 0.3) * 0.06 * m;
-    kick.vz += 0.78 * (1 - 0.35 * a);
+    const sk = S.sight === 'scope' ? 1 - 0.8 * a : 1;   /* com a luneta a arma fica bem mais firme */
+    sw.vy += (Math.random() - 0.5) * 0.34 * m * sk; sw.vx += (Math.random() - 0.3) * 0.06 * m * sk;
+    kick.vz += 0.78 * (1 - 0.35 * a) * (S.sight === 'scope' ? 1 - 0.92 * a : 1);
     /* clarão, luz rápida e um fiapo de fumaça */
     flashT = 0.05; flashNew = true; mf.visible = true; mf.rotation.z = Math.random() * 6.28;
     const sup = S.muzzle === 'sup', fs = (0.75 + Math.random() * 0.5) * (1 - 0.35 * a) * (sup ? 0.32 : 1); mf.scale.set(0.085 * fs, 0.085 * fs, 0.1 * fs); flashK = sup ? 0.3 : 1;   /* silenciador: só um brilhinho */
