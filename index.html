@@ -196,6 +196,18 @@ function initAudio() {
     conv = AC.createConvolver(); conv.buffer = ir; const wet = AC.createGain(); wet.gain.value = 0.3; conv.connect(wet); wet.connect(master);
     const bus = (dry, rev) => { const g = AC.createGain(), a = AC.createGain(), b = AC.createGain(); a.gain.value = dry; b.gain.value = rev; g.connect(a); a.connect(master); g.connect(b); b.connect(conv); return g; };
     B.near = bus(1, 0.4); B.far = bus(1, 1); B.dry = bus(1, 0.12);
+    /* tiro: saturação (dá o "peso" do estampido), reflexões das paredes do galpão e cauda longa */
+    const shaper = AC.createWaveShaper(), cv = new Float32Array(2048);
+    for (let i = 0; i < 2048; i++) { const x = i / 2047 * 2 - 1; cv[i] = Math.tanh(x * 2.6) / Math.tanh(2.6); }
+    shaper.curve = cv; shaper.oversample = '2x';
+    B.shot = AC.createGain(); B.shot.gain.value = 1; B.shot.connect(shaper);
+    const post = AC.createGain(); post.gain.value = 1; shaper.connect(post); post.connect(master);
+    const rs = AC.createGain(); rs.gain.value = 1.4; post.connect(rs); rs.connect(conv);
+    for (const [dt, g, fq] of [[0.019, 0.34, 6000], [0.037, 0.27, 4200], [0.061, 0.22, 3000], [0.094, 0.16, 2200], [0.138, 0.11, 1600], [0.2, 0.07, 1200]]) {
+      const dl = AC.createDelay(0.5), lp = AC.createBiquadFilter(), gg = AC.createGain();
+      dl.delayTime.value = dt; lp.type = 'lowpass'; lp.frequency.value = fq; gg.gain.value = g;
+      post.connect(dl); dl.connect(lp); lp.connect(gg); gg.connect(master);
+    }
   } catch (e) { AC = null; }
 }
 function noise(dur, type, freq, q, gain, delay = 0, attack = 0.002, dest) {
@@ -216,13 +228,20 @@ function tone(freq, dur, type, gain, delay = 0, to = 0, dest) {
 function far(dist) { const f = AC.createBiquadFilter(), g = AC.createGain(); f.type = 'lowpass'; f.frequency.value = Math.max(1400, 15000 / (1 + dist / 22)); g.gain.value = 1 / (1 + dist / 18); f.connect(g); g.connect(B.far); return f; }
 const SND = {
   shot() {
-    const p = 0.94 + Math.random() * 0.12;
-    noise(0.03, 'highpass', 2400 * p, 0.7, 0.55, 0, 0.0005);   /* estalo da bala supersônica */
-    noise(0.09, 'bandpass', 950 * p, 0.9, 0.9, 0, 0.001);      /* estouro abafado do silenciador */
-    noise(0.17, 'lowpass', 420 * p, 0.7, 0.6, 0, 0.001);
-    tone(140 * p, 0.12, 'sine', 0.6, 0, 45);                   /* pancada grave */
-    noise(0.022, 'bandpass', 3300, 4, 0.2, 0.026);             /* ferrolho indo */
-    noise(0.035, 'bandpass', 1750, 3, 0.28, 0.058);            /* ferrolho voltando */
+    if (!AC) return;
+    const p = 0.95 + Math.random() * 0.1, o = B.shot;
+    noise(0.006, 'highpass', 600, 0.5, 1.4, 0, 0.0002, o);            /* frente de onda: estalo seco e curto */
+    noise(0.045, 'highpass', 2200 * p, 0.6, 0.9, 0, 0.0003, o);       /* estalo da bala supersônica */
+    noise(0.07, 'bandpass', 1300 * p, 0.7, 0.75, 0.001, 0.0006, o);   /* estampido médio, abafado pelo silenciador */
+    noise(0.16, 'bandpass', 520 * p, 0.8, 0.85, 0.001, 0.001, o);
+    noise(0.32, 'lowpass', 260 * p, 0.7, 0.95, 0.002, 0.002, o);      /* corpo grave que enche o galpão */
+    tone(110 * p, 0.22, 'sine', 1.1, 0, 36, o);                       /* pancada no peito */
+    tone(62 * p, 0.35, 'sine', 0.6, 0.004, 30, o);
+    /* mecanismo: ferrolho indo e voltando, com ressonância metálica */
+    noise(0.018, 'bandpass', 3400, 5, 0.22, 0.022, 0.0005, B.dry);
+    tone(2950 + Math.random() * 200, 0.04, 'triangle', 0.035, 0.022, 0, B.dry);
+    noise(0.03, 'bandpass', 1900, 4, 0.3, 0.052, 0.0005, B.dry);
+    tone(4700 + Math.random() * 300, 0.05, 'sine', 0.025, 0.053, 0, B.dry);
   },
   dry() { noise(0.03, 'highpass', 2600, 1, 0.45, 0, 0.001, B.dry); },
   step(v) { noise(0.09, 'bandpass', 380 + Math.random() * 220, 1.3, 0.16 * v, 0, 0.002, B.dry); noise(0.05, 'highpass', 2600, 0.7, 0.05 * v, 0.02, 0.002, B.dry); },
@@ -457,8 +476,11 @@ function init(data) {
   lathe([[0, 0], [0.016, 0], [0.0205, 0.006], [0.0205, 0.012], [0.0195, 0.014], [0.0205, 0.016], [0.0205, 0.164], [0.017, 0.172], [0.007, 0.172], [0.006, 0.17], [0, 0.17]], GM.dark, -0.475, 0, gun, 22);
   /* empunhadura frontal com sulcos para os dedos, inclinada para a frente num suporte angulado */
   const gripCurve = new THREE.Group(), gripAngle = new THREE.Group(); gun.add(gripCurve, gripAngle);
-  prof([[0.25, -0.0335], [0.33, -0.0335], [0.326, -0.04], [0.31, -0.046], [0.268, -0.05], [0.254, -0.042]], 0.024, GM.optic, gripCurve, 0.0012);
-  const fg = new THREE.Group(); fg.position.set(0, -0.046, -0.29); fg.rotation.x = -0.42; gripCurve.add(fg); gripCurve.position.z = 0.04;
+  /* suporte curvo: sai do trilho de baixo e faz uma curva para a esquerda; a empunhadura fica para fora, a 45 graus */
+  const FG_P = [-0.0295, -0.0665, -0.29], FG_R = [-0.12, 0, -Math.PI / 4];
+  along(shape([[0.013, -0.033], [-0.013, -0.033], [-0.03, -0.035, -0.04, -0.056], [-0.019, -0.077], [-0.006, -0.05, 0.013, -0.046]]), 0.05, GM.optic, 0.265, gripCurve);
+  bx(0.03, 0.006, 0.05, GM.optic, 0, -0.036, -0.29, gripCurve);
+  const fg = new THREE.Group(); fg.position.set(...FG_P); fg.rotation.set(...FG_R); gripCurve.add(fg); gripCurve.position.z = 0.04;
   prof([[-0.02, 0], [0.02, 0], [0.024, -0.012, 0.019, -0.02], [0.027, -0.03, 0.021, -0.038], [0.029, -0.048, 0.023, -0.056], [0.03, -0.066, 0.026, -0.072], [0.032, -0.08], [0.03, -0.086], [-0.016, -0.086], [-0.022, -0.08], [-0.024, -0.04, -0.02, 0]], 0.03, GM.rubber, fg, 0.003);
   /* angulada simples: rampa lisa para apoiar a palma da mão */
   prof([[0.222, -0.0335], [0.338, -0.0335], [0.343, -0.046, 0.33, -0.056], [0.3, -0.07, 0.262, -0.072], [0.236, -0.073, 0.226, -0.056], [0.222, -0.045]], 0.03, GM.rubber, gripAngle, 0.004);
@@ -549,15 +571,14 @@ function init(data) {
     chain(tp, tr, 0.08);
     return { H, W: pc.clone().addScaledVector(t, (e.wt ?? 0.048) * k).addScaledVector(Y, (e.wy ?? 0) * k).addScaledVector(n, -0.001) };
   }
-  const frame = (x, y, z, rx, basis) => { const o = { p: new THREE.Vector3(x, y, z), q: new THREE.Quaternion() };
-    if (basis) o.q.setFromRotationMatrix(mB.makeBasis(...basis)); else o.q.setFromEuler(new THREE.Euler(rx, 0, 0)); return o; };
+  const frame = (x, y, z, rx, rz = 0) => ({ p: new THREE.Vector3(x, y, z), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)) });
   const POLE_V = { ax: 0.015, azf: 0.026, azr: 0.021, cz: -0.003, y0: -0.019, f0: 2.8, t0: 4.35, yT: -0.009, k: 1.18, wt: 0.034, wy: -0.03 };
   const HANDS = {
     curva: buildHand(POLE_V),
     angulada: buildHand({ ...POLE_V, azf: 0.022, azr: 0.02, y0: -0.012 })
   };
   const L_POSE = {
-    curva: frame(0, -0.046, -0.25, -0.42),
+    curva: frame(FG_P[0], FG_P[1], FG_P[2] + 0.04, FG_R[0], FG_R[2]),
     angulada: frame(0, -0.044, -0.262, -0.85),
     mag: frame(0, -0.084, -0.074, 0.2)
   };
@@ -568,7 +589,7 @@ function init(data) {
   function forearm(parent) { return mk(new THREE.CylinderGeometry(0.032, 0.046, 1, 14), GM.sleeve, parent); }
   function placeArm(m, wrist, elbow) { seg(elbow, wrist, 1, null, null, m); }
   const cuffG = new THREE.CylinderGeometry(0.031, 0.034, 1, 14);
-  const lArm = forearm(gun), lCuff = mk(cuffG, GM.glove, gun), lElbow = new THREE.Vector3(), L_ELB = new THREE.Vector3(-0.07, -0.28, 0.05);
+  const lArm = forearm(gun), lCuff = mk(cuffG, GM.glove, gun), lElbow = new THREE.Vector3(), L_ELB = new THREE.Vector3(-0.16, -0.22, 0.08);
   const rArm = forearm(gun), rCuff = mk(cuffG, GM.glove, gun), rElbow = new THREE.Vector3(0.12, -0.32, 0.3);
   const lWrist = new THREE.Vector3(), rWrist = new THREE.Vector3(), cuffEnd = new THREE.Vector3();
   function placeLimb(arm, cuff, wrist, elbow) {
@@ -580,7 +601,7 @@ function init(data) {
   applyGrip();
 
   const SIGHT = { holo: { h: 0.0815, ads: [0, -0.0815, -0.074] }, scope: { h: SCY, ads: [0, -SCY, -0.15] } };
-  const HIP = [0.13, -0.078, -0.17];
+  const HIP = [0.13, -0.13, -0.22];
   const applySight = () => { holo.visible = S.sight === 'holo'; scope.visible = S.sight === 'scope'; };
   applySight();
 
@@ -912,8 +933,6 @@ function init(data) {
       if (rl.t > 1.85 && rl.t < 2.15) gz += 0.015;
     }
     if (ck) { const e = ease(clamp(Math.min(ck.t / 0.3, (ck.dur - ck.t) / 0.3), 0, 1)); grz += 0.7 * e; gy += 0.02 * e; my = 0.04 * e; toMag = e; }
-    /* pose do quadril: a arma vira um pouco para dentro, como em primeira pessoa no Tarkov (só visual; a mira continua no wpn) */
-    { const h = 1 - a; gry += 0.34 * h; grz -= 0.12 * h; grx -= 0.02 * h; }
     gun.position.set(gx, gy, gz); gun.rotation.set(grx, gry, grz);
     magP.position.y = -my; magP.visible = my < 0.2;
     /* mão esquerda vai da empunhadura até o carregador na troca */
