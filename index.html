@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Estande ao anoitecer</title>
-<meta name="claude:search" content="Treino de mira em primeira pessoa no navegador, num galpão de tiro estreito e comprido, com pouca luz e grade no chão, no estilo Aim Lab. O jogador usa um fuzil estilo M4 preto com quebra-chamas, lanterna e empunhadura frontal angulada, com braços visíveis, mira holográfica ou luneta 1-4x com retículo em cruz fina, rastro das balas, munição infinita opcional, teclas personalizáveis e modo gráfico com texturas e sombras, contra alvos de 10 a 110 metros.">
+<meta name="claude:search" content="Treino de mira em primeira pessoa no navegador, num galpão de tiro estreito e comprido, com pouca luz e grade no chão, no estilo Aim Lab. O jogador usa um fuzil estilo M4 preto com silenciador opcional, lanterna e empunhadura frontal, com braços visíveis, mira holográfica, red dot pequena ou luneta 1-4x com imagem ampliada na ocular, rastro das balas, munição infinita opcional, teclas personalizáveis e modo gráfico com texturas e sombras, contra alvos de 10 a 110 metros.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -16,8 +16,9 @@ body{background:#0b0d10;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-ser
 #app{position:fixed;inset:0}
 canvas{display:block;width:100%;height:100%}
 #hud{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#ret,#lens,#sret{position:absolute;left:0;top:0;display:none;will-change:transform}
-#lens{border-radius:50%;box-shadow:0 0 0 300vmax #000,inset 0 0 30px 16px rgba(0,0,0,.85)}
+#ret,#rdret{position:absolute;left:0;top:0;display:none;will-change:transform}
+#rdret{border-radius:50%;background:#ff4a32;box-shadow:0 0 3px 1px rgba(255,70,40,.75)}
+
 #dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;opacity:.75;display:none}
 #msg{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);width:max-content;max-width:80vw;text-align:center;font:600 21px/1.25 'Barlow Condensed',Barlow,sans-serif;color:#f3efe2;text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.7);opacity:0;transition:opacity .3s}
 #ammo{position:absolute;right:max(20px,2.5vw);bottom:max(20px,3vh);display:none;gap:10px;align-items:flex-end}
@@ -54,6 +55,7 @@ legend{font-size:15px;color:var(--mute);padding:0;margin-bottom:6px}
 .seg input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
 .rng{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:15px}
 .rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:30px;margin:0}
+.rng.top{max-width:340px;margin-top:14px}
 output{font-variant-numeric:tabular-nums;color:#f6f2e4;font-weight:600}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
 .chk input{width:20px;height:20px;accent-color:var(--acc);margin:0;flex:none}
@@ -73,8 +75,8 @@ output{font-variant-numeric:tabular-nums;color:#f6f2e4;font-weight:600}
     <div id="dot"></div>
     <div id="fps"></div>
     <svg id="ret" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M-50 0H50M0-50V50" stroke="#ff4636" stroke-width="1.5" opacity=".92"/></svg>
-    <div id="lens"></div>
-    <svg id="sret" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-100 0H100M0-100V100" stroke="#060606" stroke-width=".55"/></svg>
+    <div id="rdret"></div>
+
     <div id="ammo" aria-label="Carregadores"></div>
     <div id="msg" role="status"></div>
   </div>
@@ -86,6 +88,7 @@ output{font-variant-numeric:tabular-nums;color:#f6f2e4;font-weight:600}
         <p>Treino de mira e movimentação com fuzil, num galpão estreito com alvos de 10 a 110 metros. Os ícones no canto mostram os três carregadores: cheio, pela metade ou vazio.</p>
         <button id="go" type="button" disabled>Carregando…</button>
         <p class="hint" id="hint">Precisa de teclado e mouse. Ao começar, o mouse fica preso no jogo; Esc pausa e abre esta tela.</p>
+        <label class="rng top" for="vol">Volume <output id="o_vol"></output><input type="range" id="vol" min="0" max="1" step="0.05"></label>
       </header>
       <section class="card" aria-labelledby="hStats">
         <h2 id="hStats">Sessão</h2>
@@ -102,6 +105,7 @@ output{font-variant-numeric:tabular-nums;color:#f6f2e4;font-weight:600}
         <h2 id="hGun">Arma</h2>
         <fieldset class="seg"><legend>Mira</legend><div>
           <label><input type="radio" name="sight" value="holo"><span>Holográfica</span></label>
+          <label><input type="radio" name="sight" value="dot"><span>Red dot pequena</span></label>
           <label><input type="radio" name="sight" value="scope"><span>Luneta 1-4x</span></label>
         </div></fieldset>
         <fieldset class="seg"><legend>Empunhadura frontal</legend><div>
@@ -113,6 +117,10 @@ output{font-variant-numeric:tabular-nums;color:#f6f2e4;font-weight:600}
           <label><input type="radio" name="color" value="areia"><span>Areia</span></label>
           <label><input type="radio" name="color" value="oliva"><span>Verde oliva</span></label>
         </div></fieldset>
+        <fieldset class="seg"><legend>Ponta do cano</legend><div>
+          <label><input type="radio" name="muzzle" value="sup"><span>Com silenciador</span></label>
+          <label><input type="radio" name="muzzle" value="brake"><span>Sem silenciador: mais alto e com clarão</span></label>
+        </div></fieldset>
       </section>
       <section class="card" aria-labelledby="hTrain">
         <h2 id="hTrain">Treino</h2>
@@ -122,6 +130,10 @@ output{font-variant-numeric:tabular-nums;color:#f6f2e4;font-weight:600}
           <label><input type="radio" name="ammo" value="semrecarga"><span>Sem recarga</span></label>
         </div></fieldset>
         <p class="hint">Infinita: você ainda troca o carregador, mas nunca acaba. Sem recarga: o carregador da arma nunca esvazia.</p>
+        <fieldset class="seg"><legend>Alvos</legend><div>
+          <label><input type="radio" name="targets" value="caem"><span>Caem ao abater</span></label>
+          <label><input type="radio" name="targets" value="tracking"><span>Ficam em pé, todos andando (tracking)</span></label>
+        </div></fieldset>
         <label class="chk" for="tracersOn"><input type="checkbox" id="tracersOn"> Rastro das balas</label>
         <label class="chk" for="dotOn"><input type="checkbox" id="dotOn"> Ponto no centro da tela quando não está mirando</label>
       </section>
@@ -131,17 +143,30 @@ output{font-variant-numeric:tabular-nums;color:#f6f2e4;font-weight:600}
           <label><input type="radio" name="quality" value="leve"><span>Leve</span></label>
           <label><input type="radio" name="quality" value="bonita"><span>Bonita: texturas, luz e sombras</span></label>
         </div></fieldset>
-        <p class="hint" id="perfHint">No modo leve, se o FPS cair, a resolução baixa sozinha até voltar a ficar liso.</p>
+        <fieldset class="seg"><legend>Resolução</legend><div>
+          <label><input type="radio" name="res" value="auto"><span>Auto</span></label>
+          <label><input type="radio" name="res" value="100"><span>100%</span></label>
+          <label><input type="radio" name="res" value="85"><span>85%</span></label>
+          <label><input type="radio" name="res" value="70"><span>70%</span></label>
+          <label><input type="radio" name="res" value="50"><span>50%</span></label>
+        </div></fieldset>
+        <fieldset class="seg"><legend>Suavizar serrilhado</legend><div>
+          <label><input type="radio" name="aa" value="off"><span>Desligado</span></label>
+          <label><input type="radio" name="aa" value="normal"><span>Normal</span></label>
+          <label><input type="radio" name="aa" value="alto"><span>Alto</span></label>
+          <label><input type="radio" name="aa" value="max"><span>Máximo</span></label>
+        </div></fieldset>
+        <p class="hint" id="perfHint">Resolução menor e serrilhado desligado deixam o jogo mais leve. Auto: no modo leve, se o FPS cair, a resolução baixa sozinha. Serrilhado Normal custa pouco; Alto e Máximo desenham a tela com 1,5× e 2× mais detalhe e pesam bem mais.</p>
         <label class="rng" for="sensHip">Sensibilidade sem mirar <output id="o_sensHip"></output><input type="range" id="sensHip" min="0.2" max="3" step="0.05"></label>
         <label class="rng" for="sensAds">Sensibilidade mirando <output id="o_sensAds"></output><input type="range" id="sensAds" min="0.1" max="3" step="0.05"></label>
         <label class="rng" for="sensZoom">Sensibilidade na luneta 4x <output id="o_sensZoom"></output><input type="range" id="sensZoom" min="0.05" max="2" step="0.05"></label>
         <label class="rng" for="fov">Campo de visão <output id="o_fov"></output><input type="range" id="fov" min="55" max="90" step="1"></label>
-        <label class="rng" for="vol">Volume <output id="o_vol"></output><input type="range" id="vol" min="0" max="1" step="0.05"></label>
+
         <label class="chk" for="fpsOn"><input type="checkbox" id="fpsOn"> Mostrar FPS</label>
       </section>
       <section class="card wide" aria-labelledby="hKeys">
         <h2 id="hKeys">Controles</h2>
-        <p class="hint">Clique na tecla de uma ação e depois aperte a nova tecla ou botão do mouse; Esc cancela. Nas ações com escolha, "Segurar" vale só enquanto a tecla está apertada, e "Alternar" liga num toque e desliga no outro. A rodinha troca o zoom da luneta (para cima 4x, para baixo 1x) e Esc pausa.</p>
+        <p class="hint">Clique na tecla de uma ação e depois aperte a nova tecla ou botão do mouse; Esc cancela. Nas ações com escolha, "Segurar" vale só enquanto a tecla está apertada, e "Alternar" liga num toque e desliga no outro. A rodinha também vale como tecla (para cima e para baixo); por padrão, rodinha para baixo alterna o zoom da luneta entre 1x e 4x. Em Deitar, a opção "2× agachar" deita com dois toques rápidos na tecla de agachar. Se usar Ctrl, cuidado: Ctrl + W é atalho do navegador para fechar a aba (o jogo pede confirmação antes de sair). Esc pausa.</p>
         <div class="binds" id="binds"></div>
         <button id="bindReset" class="ghost" type="button">Restaurar teclas padrão</button>
       </section>
@@ -162,20 +187,20 @@ const toward = (a, b, s) => a < b ? Math.min(b, a + s) : Math.max(b, a - s);
 /* ---------- ações e teclas ---------- */
 const ACTS = [['forward', 'Andar para a frente'], ['back', 'Andar para trás'], ['left', 'Andar para a esquerda'], ['right', 'Andar para a direita'],
   ['sprint', 'Correr', 1], ['jump', 'Pular'], ['crouch', 'Agachar', 1], ['prone', 'Deitar', 1], ['leanL', 'Lean para a esquerda', 1], ['leanR', 'Lean para a direita', 1],
-  ['ads', 'Mirar', 1], ['fire', 'Atirar'], ['reload', 'Trocar carregador'], ['check', 'Checar carregadores'], ['refill', 'Reabastecer munição']];
-const DBIND = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', jump: 'Space', crouch: 'KeyC', prone: 'KeyZ', leanL: 'KeyQ', leanR: 'KeyE', ads: 'Mouse2', fire: 'Mouse0', reload: 'KeyR', check: 'KeyV', refill: 'KeyH' };
+  ['ads', 'Mirar', 1], ['fire', 'Atirar'], ['zoom', 'Trocar zoom da luneta'], ['reload', 'Trocar carregador'], ['check', 'Checar carregadores'], ['refill', 'Reabastecer munição']];
+const DBIND = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', jump: 'Space', crouch: 'KeyC', prone: 'KeyZ', leanL: 'KeyQ', leanR: 'KeyE', ads: 'Mouse2', fire: 'Mouse0', zoom: 'WheelDown', reload: 'KeyR', check: 'KeyV', refill: 'KeyH' };
 const DMODE = { sprint: 'hold', crouch: 'toggle', prone: 'toggle', leanL: 'toggle', leanR: 'toggle', ads: 'toggle' };
-const KN = { Space: 'Espaço', ShiftLeft: 'Shift esq.', ShiftRight: 'Shift dir.', ControlLeft: 'Ctrl esq.', ControlRight: 'Ctrl dir.', AltLeft: 'Alt esq.', AltRight: 'Alt dir.', Tab: 'Tab', CapsLock: 'Caps Lock', Enter: 'Enter', Backspace: 'Backspace', Backquote: "'", Mouse0: 'Botão esquerdo', Mouse1: 'Botão do meio', Mouse2: 'Botão direito', Mouse3: 'Lateral de trás', Mouse4: 'Lateral da frente', ArrowUp: 'Seta cima', ArrowDown: 'Seta baixo', ArrowLeft: 'Seta esq.', ArrowRight: 'Seta dir.' };
+const KN = { Space: 'Espaço', ShiftLeft: 'Shift esq.', ShiftRight: 'Shift dir.', ControlLeft: 'Ctrl esq.', ControlRight: 'Ctrl dir.', AltLeft: 'Alt esq.', AltRight: 'Alt dir.', Tab: 'Tab', CapsLock: 'Caps Lock', Enter: 'Enter', Backspace: 'Backspace', Backquote: "'", Mouse0: 'Botão esquerdo', Mouse1: 'Botão do meio', Mouse2: 'Botão direito', Mouse3: 'Lateral de trás', Mouse4: 'Lateral da frente', WheelUp: 'Rodinha p/ cima', WheelDown: 'Rodinha p/ baixo', ArrowUp: 'Seta cima', ArrowDown: 'Seta baixo', ArrowLeft: 'Seta esq.', ArrowRight: 'Seta dir.' };
 const keyName = c => !c ? '—' : KN[c] || (c.startsWith('Key') ? c.slice(3) : c.startsWith('Digit') ? c.slice(5) : c.startsWith('Numpad') ? 'Num ' + c.slice(6) : c);
 
-const DEF = { sight: 'holo', sensHip: 1, sensAds: 0.8, sensZoom: 0.3, fov: 70, vol: 0.7, quality: 'leve', dot: false, fps: false, ammo: 'infinita', grip: 'curva', color: 'preta', tracers: true, binds: { ...DBIND }, modes: { ...DMODE } };
+const DEF = { sight: 'holo', sensHip: 1, sensAds: 0.8, sensZoom: 0.3, fov: 70, vol: 0.7, quality: 'leve', dot: false, fps: false, ammo: 'infinita', grip: 'curva', color: 'preta', tracers: true, muzzle: 'sup', targets: 'caem', res: 'auto', aa: 'normal', binds: { ...DBIND }, modes: { ...DMODE } };
 const S = JSON.parse(JSON.stringify(DEF));
 const stats = { shots: 0, hits: 0, heads: 0, kills: 0 };
 function loadCfg(s) {
   if (!s || typeof s !== 'object') return;
   for (const k of Object.keys(DEF)) if (k !== 'binds' && k !== 'modes' && k in s) S[k] = s[k];
   if (s.binds) for (const k of Object.keys(DBIND)) if (typeof s.binds[k] === 'string') S.binds[k] = s.binds[k];
-  if (s.modes) for (const k of Object.keys(DMODE)) if (s.modes[k] === 'hold' || s.modes[k] === 'toggle') S.modes[k] = s.modes[k];
+  if (s.modes) for (const k of Object.keys(DMODE)) if (s.modes[k] === 'hold' || s.modes[k] === 'toggle' || (k === 'prone' && s.modes[k] === 'double')) S.modes[k] = s.modes[k];
 }
 try { loadCfg(JSON.parse(localStorage.getItem('estande-cfg') || 'null')); } catch (e) {}
 const save = () => { try { localStorage.setItem('estande-cfg', JSON.stringify(S)); } catch (e) {} };
@@ -187,7 +212,8 @@ function initAudio() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
-    const comp = AC.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 4; comp.connect(AC.destination);
+    const comp = AC.createDynamicsCompressor(), lim = AC.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 4;
+    lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.12; comp.connect(lim); lim.connect(AC.destination);   /* limitador: o tiro sem silenciador não estoura */
     master = AC.createGain(); master.gain.value = S.vol; master.connect(comp);
     const sr = AC.sampleRate; nbuf = AC.createBuffer(1, sr, sr);
     const d = nbuf.getChannelData(0); for (let i = 0; i < sr; i++) d[i] = Math.random() * 2 - 1;
@@ -230,7 +256,16 @@ function far(dist) { const f = AC.createBiquadFilter(), g = AC.createGain(); f.t
 const SND = {
   shot() {
     if (!AC) return;
-    const p = 0.95 + Math.random() * 0.1, o = B.shot;
+    const p = 0.95 + Math.random() * 0.1, o = B.shot, loud = S.muzzle === 'brake';
+    /* sem silenciador: o mesmo estampido bem mais forte (a saturação deixa ele rasgado), estalo mais agudo e um ronco longo no galpão */
+    B.shot.gain.setValueAtTime(loud ? 1.3 : 0.72, AC.currentTime);   /* com silenciador fica mais baixo; sem, sobe até o limitador */
+    if (loud) {
+      noise(0.03, 'highpass', 4200 * p, 0.7, 0.9, 0, 0.0002, o);
+      noise(0.11, 'bandpass', 2600 * p, 0.6, 0.55, 0.001, 0.0005, o);
+      noise(0.75, 'lowpass', 170 * p, 0.7, 0.8, 0.004, 0.004, o);
+      tone(48 * p, 0.6, 'sine', 0.7, 0.006, 24, o);
+      noise(1.3, 'lowpass', 900, 0.5, 0.22, 0.03, 0.05, B.far);
+    }
     noise(0.006, 'highpass', 600, 0.5, 1.4, 0, 0.0002, o);            /* frente de onda: estalo seco e curto */
     noise(0.045, 'highpass', 2200 * p, 0.6, 0.9, 0, 0.0003, o);       /* estalo da bala supersônica */
     noise(0.07, 'bandpass', 1300 * p, 0.7, 0.75, 0.001, 0.0006, o);   /* estampido médio */
@@ -268,7 +303,7 @@ const SND = {
 
 /* ---------- interface ---------- */
 const menu = $('#menu'), go = $('#go'), hint = $('#hint'), msgEl = $('#msg'), promptEl = $('#prompt');
-const retEl = $('#ret'), lensEl = $('#lens'), sretEl = $('#sret'), dotEl = $('#dot'), ammoEl = $('#ammo'), fpsEl = $('#fps');
+const retEl = $('#ret'), rdEl = $('#rdret'), dotEl = $('#dot'), ammoEl = $('#ammo'), fpsEl = $('#fps');
 let msgT = 0;
 function msg(t, s = 2.6) { msgEl.textContent = t; msgEl.style.opacity = 1; msgT = s; }
 function showStats() {
@@ -397,7 +432,8 @@ function init(data) {
     const pivot = new THREE.Group(); pivot.position.y = 0.12; g.add(pivot);
     const pair = [LAM(0xd06a2c), STD(0xc8612a, 0.55, 0.25)];
     const base = mk(unit, basePair, g); base.scale.set(0.5, 0.12, 0.25); base.position.y = 0.06;
-    const t = { g, pivot, pair, hp: 100, down: false, fall: 0, timer: 0, flash: 0, mv: mv || null, dir: 1 };
+    const t = { g, pivot, pair, hp: 100, down: false, fall: 0, timer: 0, flash: 0, mv: mv || null, dir: Math.random() < 0.5 ? 1 : -1,
+      mvT: { a: Math.max(-6.6, x - 3.5), b: Math.min(6.6, x + 3.5), s: 1.1 + Math.random() * 1.7 } };   /* caminho usado no modo tracking */
     /* as partes ficam invisíveis só para o tiro saber onde pegou; o que aparece é uma malha única */
     for (const [k, y, head] of T_PARTS) { const m = new THREE.Mesh(tGeo[k], hitMat); m.visible = false; m.position.y = y; m.userData = { t, head: !!head }; pivot.add(m); hitList.push(m); }
     mk(tVis, pair, pivot).castShadow = true;
@@ -519,8 +555,9 @@ function init(data) {
     metal: [MC(0x34363b, 0.55, 0.16), STD(0x2a2c30, 0.32, 0.85)], rubber: [MC(0x18181a, 0.08, 0.06), STD(0x131313, 0.92, 0)],
     glove: [LAM(0x1c1d1f), STD(0x1e1f21, 0.88, 0)], sleeve: [LAM(0x36383b), STD(0x2f3134, 1, 0)],
     hole: (m => [m, m])(new THREE.MeshBasicMaterial({ color: 0x050506, side: THREE.DoubleSide })),
-    lens: [MC(0x0e1a2c, 0.9, 0.3), STD(0x0a1424, 0.08, 0.6)], optic: [MC(0x26272b, 0.32), STD(0x1a1b1e, 0.45, 0.5)],
-    alu: [MC(0x3a3c40, 0.6, 0.18), STD(0x2e3034, 0.28, 0.9)], reflector: [MC(0xb4bcc6, 0.9, 0.3), STD(0xc0c8d2, 0.12, 1)], pad: [LAM(0x2c2e31), STD(0x28292c, 0.95, 0)]
+    lens: [MC(0x0e1a2c, 0.9, 0.3), STD(0x0a1424, 0.08, 0.6)], optic: [MC(0x26272b, 0.2, 0.1), STD(0x1a1b1e, 0.62, 0.3)],
+    alu: [MC(0x3a3c40, 0.6, 0.18), STD(0x2e3034, 0.28, 0.9)], reflector: [MC(0xb4bcc6, 0.9, 0.3), STD(0xc0c8d2, 0.12, 1)], pad: [LAM(0x2c2e31), STD(0x28292c, 0.95, 0)],
+    paint: (m => [m, m])(new THREE.MeshBasicMaterial({ color: 0xb9b6a8 }))
   };
   const COLORS = { preta: 0x202124, areia: 0x9a8461, oliva: 0x50553f }, MC_BODY = { preta: 0x2a2b2f, areia: 0x9a8461, oliva: 0x565b44 };
   function applyColor() {
@@ -565,6 +602,7 @@ function init(data) {
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   function cylZG(r, len, x, y, z, seg = 16) { const g = new THREE.CylinderGeometry(r, r, len, seg); g.rotateX(Math.PI / 2); g.translate(x, y, z); return g; }
   function boxG(w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) { const g = new THREE.BoxGeometry(w, h, d); if (rx || ry || rz) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz))); g.translate(x, y, z); return g; }
+  function cylYG(r, h, x, y, z, seg = 16) { const g = new THREE.CylinderGeometry(r, r, h, seg); g.translate(x, y, z); return g; }
   function cylXG(r, len, x, y, z, seg = 10) { const g = new THREE.CylinderGeometry(r, r, len, seg); g.rotateZ(Math.PI / 2); g.translate(x, y, z); return g; }
   function panelG(shapes, o, u, v) {   /* recortes desenhados numa face: o = origem, u e v = eixos da face */
     const g = new THREE.ShapeGeometry(shapes, 5), p = g.attributes.position;
@@ -608,6 +646,14 @@ function init(data) {
       holes.push(panelG(low, V3(sx * fu, -fv, -0.12), F, V3(sx * s2, s2, 0)));
     }
     holes.push(panelG([slot(0.022, 0.005, 0.03), slot(0.022, 0.005, 0.07)], V3(0, -GH - e, -0.12), F, V3(1, 0, 0)));
+    const front = [], zz = [];
+    for (let i = 0; i < 3; i++) front.push(rr(0.0042, 0.02, 0.002, 0.002, 0.312 + i * 0.008, 0.001));
+    for (let i = 0; i < 7; i++) zz.push(para(0.03 + i * 0.04, 0.026, 0.0042, 0.006 * (i % 2 ? 1 : -1), 0));
+    for (const sx of [-1, 1]) {
+      holes.push(panelG(front, V3(sx * (GW + e), 0, -0.12), F, V3(0, 1, 0)));
+      holes.push(panelG(zz, V3(sx * (GW + e), -0.0175, -0.12), F, V3(0, 1, 0)));                 /* fileira de recortes inclinados embaixo */
+      holes.push(panelG([slot(0.25, 0.0011, 0.14, 0.0135)], V3(sx * (GW + e), 0, -0.12), F, V3(0, 1, 0)));   /* friso usinado */
+    }
     mk(merged(holes), GM.hole, gun); }
   /* trilho de cima com dentes no passo real (1 cm) */
   bx(0.0205, 0.006, 0.54, GM.metal, 0, 0.032, -0.17);
@@ -632,34 +678,66 @@ function init(data) {
   /* cano exposto e quebra-chamas com fendas em cima e dos lados (embaixo é fechado, para não levantar poeira) */
   const extraBake = [];
   cylZ(0.0092, 0.13, GM.metal, 0, 0, -0.505, gun, 14);
-  lathe([[0, 0], [0.0108, 0], [0.0108, 0.003], [0.0122, 0.0045], [0.0122, 0.015], [0.0114, 0.017], [0.0114, 0.073], [0.0108, 0.0795], [0.0078, 0.0795], [0.0074, 0.077], [0, 0.077]], GM.dark, -0.5655, 0, gun, 20);
+  const brake = new THREE.Group(), supp = new THREE.Group(); gun.add(brake, supp); extraBake.push(brake, supp);
+  lathe([[0, 0], [0.0108, 0], [0.0108, 0.003], [0.0122, 0.0045], [0.0122, 0.015], [0.0114, 0.017], [0.0114, 0.073], [0.0108, 0.0795], [0.0078, 0.0795], [0.0074, 0.077], [0, 0.077]], GM.dark, -0.5655, 0, brake, 20);
   { const m = [];
     for (const a of [0, 0.95, -0.95, 1.9, -1.9]) m.push(boxG(0.0034, 0.003, 0.04, Math.sin(a) * 0.0108, Math.cos(a) * 0.0108, -0.606, 0, 0, -a));
     for (const sx of [-1, 1]) m.push(boxG(0.0012, 0.0085, 0.008, sx * 0.0121, 0, -0.575));   /* faces planas para a chave */
-    mk(merged(m.slice(0, 5)), GM.hole, gun); mk(merged(m.slice(5)), GM.metal, gun); }
-  /* lanterna tática presa na lateral esquerda, na ponta do guarda-mão */
-  { const LX = -0.0445, LY = -0.002;
+    mk(merged(m.slice(0, 5)), GM.hole, brake); mk(merged(m.slice(5)), GM.metal, brake); }
+  /* silenciador: colar de engate rápido serrilhado, corpo com duas linhas de solda e tampa da frente */
+  lathe([[0, 0], [0.0122, 0], [0.0122, 0.004], [0.0172, 0.008], [0.0172, 0.03], [0.0188, 0.031], [0.0208, 0.036], [0.0208, 0.158], [0.0198, 0.164], [0.0172, 0.168], [0.0172, 0.172], [0.0085, 0.173], [0.0062, 0.171], [0, 0.171]], GM.dark, -0.472, 0, supp, 28);
+  { const m = [], w = [];
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; m.push(boxG(0.0026, 0.0016, 0.017, Math.sin(a) * 0.0173, Math.cos(a) * 0.0173, -0.49, 0, 0, -a)); }
+    for (const z of [-0.535, -0.6]) w.push(cylZG(0.021, 0.0014, 0, 0, z, 28));
+    for (let i = 0; i < 14; i++) for (let j = 0; j < 7; j++) {   /* textura de pegada entre as soldas, em quadradinhos desencontrados */
+      const a = (i + (j % 2) * 0.5) / 14 * Math.PI * 2; w.push(boxG(0.0042, 0.0012, 0.0055, Math.sin(a) * 0.0204, Math.cos(a) * 0.0204, -0.543 - j * 0.0075, 0, 0, -a)); }
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2; w.push(boxG(0.003, 0.0012, 0.03, Math.sin(a) * 0.0204, Math.cos(a) * 0.0204, -0.508, 0, 0, -a)); }   /* canais na parte de trás */
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; w.push(boxG(0.0025, 0.0012, 0.0035, Math.sin(a) * 0.0128, Math.cos(a) * 0.0128, -0.6445, 0, 0, -a)); }
+    mk(merged(m), GM.metal, supp); mk(merged(w), GM.hole, supp); }
+  /* alça de bandoleira na frente, do lado esquerdo */
+  { const ring = new THREE.TorusGeometry(0.0072, 0.0014, 6, 16); ring.rotateY(Math.PI / 2); ring.translate(-0.034, -0.027, -0.428);
+    mk(merged([ring, cylXG(0.0045, 0.006, -0.03, -0.019, -0.428, 10)]), GM.metal, gun); }
+  /* lanterna tática presa na lateral direita, na ponta do guarda-mão */
+  { const LX = 0.0445, LY = -0.002;
     const tube = cylZ(0.0102, 0.062, GM.metal, LX, LY, -0.398, gun, 16);
     const head = lathe([[0, 0], [0.0102, 0], [0.0104, 0.004], [0.0142, 0.013], [0.0142, 0.029], [0.0132, 0.031], [0.0116, 0.031], [0.0112, 0.03], [0, 0.03]], GM.metal, -0.429, LY, gun, 20); head.position.x = LX;
     const lens = mk(new THREE.CircleGeometry(0.0113, 20), GM.reflector, gun); lens.position.set(LX, LY, -0.4592); lens.rotation.y = Math.PI;
     const m = [cylZG(0.0108, 0.012, LX, LY, -0.364, 14), cylZG(0.006, 0.005, LX, LY, -0.356, 12)];   /* tampa traseira e botão */
     for (let i = 0; i < 4; i++) m.push(cylZG(0.0106, 0.0016, LX, LY, -0.38 - i * 0.0045, 14));      /* anéis de pegada */
     mk(merged(m), GM.rubber, gun);
-    mk(merged([boxG(0.012, 0.014, 0.034, -0.0335, LY, -0.402), cylXG(0.0042, 0.006, -0.0365, LY, -0.402, 10), boxG(0.004, 0.006, 0.012, -0.03, LY - 0.009, -0.402)]), GM.dark, gun); }
+    mk(merged([boxG(0.012, 0.014, 0.034, 0.0335, LY, -0.402), cylXG(0.0042, 0.006, 0.0365, LY, -0.402, 10), boxG(0.004, 0.006, 0.012, 0.03, LY - 0.009, -0.402)]), GM.dark, gun);
+    /* botão de pressão no chanfro de cima à esquerda, onde o polegar alcança, com o cabo correndo pela lateral e por baixo até a lanterna */
+    const s2 = Math.SQRT1_2, cx = -(GW - GC / 2) - 0.003 * s2, cy = GH - GC / 2 + 0.003 * s2;
+    mk(merged([boxG(0.011, 0.006, 0.032, cx, cy, -0.205, 0, 0, Math.PI / 4), boxG(0.007, 0.0016, 0.022, cx - 0.0026 * s2, cy + 0.0026 * s2, -0.207, 0, 0, Math.PI / 4)]), GM.rubber, gun);
+    const cab = new THREE.CatmullRomCurve3([V3(cx + 0.002, cy, -0.188), V3(-0.029, 0.018, -0.18), V3(-0.0305, 0.004, -0.205), V3(-0.0305, 0.004, -0.33), V3(-0.022, -0.026, -0.39),
+      V3(0.0, -0.0325, -0.405), V3(0.024, -0.026, -0.39), V3(0.036, -0.012, -0.366), V3(LX, LY - 0.002, -0.353)]);
+    mk(new THREE.TubeGeometry(cab, 70, 0.0017, 6, false), GM.rubber, gun); }
   /* textura de pegada nas laterais da empunhadura de trás */
   { const sh = [], A = [-0.052, -0.066], B = [-0.074, -0.128], L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L;
-    for (let i = 0; i < 9; i++) for (let j = -1; j <= 1; j++) {
+    for (let i = 0; i < 5; i++) for (let j = -1; j <= 1; j++) {
       const cx = A[0] + ux * L * i / 8 + -uy * j * 0.0085, cy = A[1] + uy * L * i / 8 + ux * j * 0.0085, d = 0.0019;
       sh.push(shape([[cx - d, cy], [cx, cy + d], [cx + d, cy], [cx, cy - d]]));
     }
+    const P = (t, k) => [A[0] + ux * L * t - uy * k, A[1] + uy * L * t + ux * k];
+    sh.push(shape([P(0.6, -0.0075), P(0.6, 0.0075), P(0.8, -0.0075)]), shape([P(0.72, 0.0075), P(0.95, 0.0075), P(0.95, -0.0075)]));   /* recortes vazados */
     mk(merged([-1, 1].map(sx => panelG(sh, V3(sx * 0.0162, 0, 0), V3(0, 0, -1), V3(0, 1, 0)))), GM.hole, gun); }
-  /* coronha: painel rebaixado nas laterais, com um vazado, e trava de ajuste embaixo */
-  { const pn = [], hl = [];
+  /* coronha: painel rebaixado nas laterais, com um vazado, e frisos na soleira de borracha */
+  { const pn = [], hl = [], bp = [];
+    for (let i = 0; i < 8; i++) bp.push(slot(0.0135, 0.0016, -0.3525, 0.012 - i * 0.0135));
+    for (const sx of [-1, 1]) hl.push(panelG(bp, V3(sx * 0.0232, 0, 0), V3(0, 0, -1), V3(0, 1, 0)));
     for (const sx of [-1, 1]) {
       pn.push(panelG([shape([[-0.205, 0.011], [-0.322, 0.015], [-0.334, -0.002], [-0.334, -0.078], [-0.322, -0.084], [-0.296, -0.058], [-0.245, -0.026], [-0.205, -0.02]])], V3(sx * 0.0222, 0, 0), V3(0, 0, -1), V3(0, 1, 0)));
-      hl.push(panelG([slot(0.05, 0.0085, -0.262, -0.004), slot(0.02, 0.0085, -0.316, -0.03)], V3(sx * 0.0224, 0, 0), V3(0, 0, -1), V3(0, 1, 0)));
+      hl.push(panelG([slot(0.05, 0.0085, -0.262, -0.004), shape([[-0.268, -0.019], [-0.324, -0.019, ], [-0.324, -0.068]]), shape([[-0.329, 0.006], [-0.329, -0.012], [-0.311, 0.006]])], V3(sx * 0.0224, 0, 0), V3(0, 0, -1), V3(0, 1, 0)));
     }
     mk(merged(pn), GM.dark, gun); mk(merged(hl), GM.hole, gun); }
+  { const pk = [], fl = [];
+    for (const sx of [-1, 1]) {
+      pk.push(panelG([rr(0.05, 0.018, 0.004, 0.004, 0.07, -0.066)], V3(sx * 0.0233, 0, 0), V3(0, 0, -1), V3(0, 1, 0)));
+      fl.push(panelG([slot(0.15, 0.0018, 0.005, 0.0175), slot(0.05, 0.0014, -0.06, -0.032)], V3(sx * 0.0253, 0, 0), V3(0, 0, -1), V3(0, 1, 0)));
+    }
+    mk(merged(pk), GM.dark, gun); mk(merged(fl), GM.hole, gun); }
+  /* marcas pintadas do seletor (seguro em cima, rajada na frente) */
+  mk(merged([boxG(0.0004, 0.0032, 0.0032, -0.0234, -0.0205, 0.047), boxG(0.0004, 0.0026, 0.0026, -0.0234, -0.03, 0.0335), boxG(0.0004, 0.0026, 0.0026, -0.0234, -0.0255, 0.0365)]), GM.paint, gun);
   /* empunhadura frontal com sulcos para os dedos, inclinada para a frente num suporte angulado */
   const gripCurve = new THREE.Group(), gripAngle = new THREE.Group(); gun.add(gripCurve, gripAngle);
   /* suporte curvo: sai do trilho de baixo e faz uma curva para a esquerda; a empunhadura fica para fora, a 45 graus */
@@ -682,22 +760,79 @@ function init(data) {
   { const gm = new THREE.MeshBasicMaterial({ color: 0x8fb4ff, transparent: true, opacity: 0.07, depthWrite: false });
     for (const z of [-0.031, -0.079]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.038, 0.038), gm); p.position.set(0, HY, z); holo.add(p); } }
 
-  /* luneta 1-4x */
+  /* red dot pequena: corpo baixo com dois parafusos atrás e uma janela de moldura fina, mais larga em cima */
+  const rdot = new THREE.Group(); gun.add(rdot);
+  const RDY = 0.0655;   /* altura do centro da janela */
+  { const bodyS = rr(0.031, 0.0175, 0.004, 0.001, 0, 0.0475);
+    along(bodyS, 0.046, GM.optic, -0.004, rdot);
+    const fr = shape([[-0.0135, 0.0555], [0.0135, 0.0555], [0.0172, 0.078, 0.0168, 0.0805], [0.0155, 0.0835], [-0.0155, 0.0835], [-0.0168, 0.0805, -0.0172, 0.078]]);
+    fr.holes.push(shape([[-0.0108, 0.0575], [0.0108, 0.0575], [0.0138, 0.0775, 0.0132, 0.0795], [0.0122, 0.0808], [-0.0122, 0.0808], [-0.0132, 0.0795, -0.0138, 0.0775]]));
+    along(fr, 0.009, GM.optic, 0.026, rdot);
+    const m = [];
+    for (const sx of [-1, 1]) m.push(cylZG(0.0036, 0.002, sx * 0.0075, 0.0485, 0.0042, 14));            /* os dois parafusos de trás */
+    m.push(boxG(0.0225, 0.0012, 0.003, 0, 0.0575, -0.03));                                               /* fresta do emissor */
+    mk(merged(m), GM.hole, rdot);
+    mk(merged([cylXG(0.0042, 0.003, 0.0162, 0.048, -0.014, 14), boxG(0.002, 0.0055, 0.009, -0.0162, 0.0485, -0.016), boxG(0.024, 0.004, 0.04, 0, 0.0405, -0.019)]), GM.metal, rdot);
+    const gm = new THREE.MeshBasicMaterial({ color: 0x9fe0c8, transparent: true, opacity: 0.1, depthWrite: false });
+    const gp = new THREE.Mesh(new THREE.PlaneGeometry(0.026, 0.023), gm); gp.position.set(0, RDY + 0.004, -0.03); rdot.add(gp); }
+
+  /* luneta 1-4x: tubo de 30 mm, ocular grande com borracha, anel de aumento com alavanca, torres serrilhadas
+     e objetiva com o vidro afundado ~1 cm dentro da boca, como numa luneta de verdade */
   const scope = new THREE.Group(); gun.add(scope);
-  const SCY = 0.078;
-  lathe([[0, 0], [0.0205, 0], [0.0215, 0.004], [0.0215, 0.028], [0.0228, 0.03], [0.0228, 0.044], [0.0215, 0.046], [0.0215, 0.052], [0.0172, 0.066], [0.015, 0.072],
-         [0.015, 0.1], [0.0188, 0.105], [0.0188, 0.135], [0.015, 0.14], [0.015, 0.178], [0.0175, 0.19], [0.0215, 0.205], [0.0215, 0.222], [0.0195, 0.226], [0, 0.226]], GM.optic, 0.07, SCY, scope);
-  for (const z of [-0.015, -0.098]) {
-    cylZ(0.0186, 0.013, GM.optic, 0, SCY, z, scope, 24);
-    prof([[-z - 0.009, 0.039], [-z + 0.009, 0.039], [-z + 0.007, 0.062], [-z - 0.007, 0.062]], 0.022, GM.optic, scope, 0.001);
-  }
-  { const tg = new THREE.CylinderGeometry(0.011, 0.011, 0.016, 18);
-    const t1 = mk(tg, GM.metal, scope); t1.position.set(0, SCY + 0.024, -0.057);
-    const t2 = mk(tg, GM.metal, scope); t2.rotation.z = Math.PI / 2; t2.position.set(0.026, SCY, -0.057);
-    const t3 = mk(new THREE.CylinderGeometry(0.008, 0.008, 0.01, 14), GM.optic, scope); t3.rotation.z = Math.PI / 2; t3.position.set(-0.023, SCY, -0.057); }
-  bx(0.005, 0.012, 0.01, GM.optic, 0.021, SCY + 0.012, 0.033, scope);
-  { const fl = mk(new THREE.CircleGeometry(0.0195, 24), GM.lens, scope); fl.position.set(0, SCY, -0.157); fl.rotation.y = Math.PI;
-    const bl = mk(new THREE.CircleGeometry(0.0195, 24), GM.lens, scope); bl.position.set(0, SCY, 0.0705); }
+  const SCY = 0.082, ZR = 0.078, OCU_R = 0.018, OCU_Z = ZR - 0.008;
+  lathe([[OCU_R + 0.0004, 0.008], [0.0198, 0.002], [0.0236, 0.002], [0.0242, 0.006], [0.0242, 0.028], [0.0236, 0.03], [0.0232, 0.032], [0.0232, 0.052], [0.0226, 0.054], [0.019, 0.065], [0.0166, 0.071],
+         [0.0166, 0.168], [0.0178, 0.175], [0.0222, 0.195], [0.0228, 0.2], [0.0228, 0.236], [0.022, 0.2405], [0.0188, 0.2405], [0.0184, 0.237], [0.0182, 0.228]], GM.optic, ZR, SCY, scope, 32);
+  lathe([[0.0196, 0], [0.0246, 0], [0.0252, 0.003], [0.0252, 0.01], [0.0244, 0.0112], [0.0236, 0.0112]], GM.rubber, ZR + 0.004, SCY, scope, 32);   /* borracha da ocular */
+  { const r = [], d = [], p = [];
+    for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; r.push(boxG(0.0024, 0.0016, 0.015, Math.sin(a) * 0.0234, SCY + Math.cos(a) * 0.0234, ZR - 0.042, 0, 0, -a)); }   /* serrilhado do anel */
+    r.push(boxG(0.0045, 0.013, 0.009, 0.0245 * 0.87, SCY + 0.0245 * 0.5 + 0.004, ZR - 0.042, 0, 0, -1.05));          /* alavanca de troca rápida */
+    for (const L of [0.012, 0.016, 0.02]) d.push(cylZG(0.02435, 0.0011, 0, SCY, ZR - L, 32));                         /* anel da dioptria */
+    for (const L of [0.11, 0.144]) d.push(cylZG(0.0168, 0.001, 0, SCY, ZR - L, 24));
+    mk(merged(r), GM.rubber, scope); mk(merged(d), GM.hole, scope);
+    /* sela das torres e as três torres: elevação em cima, deriva à direita, iluminação à esquerda */
+    const sad = mk(rbox(0.04, 0.04, 0.036, 0.007), GM.optic, scope); sad.position.set(0, SCY, ZR - 0.119);
+    const tz = ZR - 0.119, T = [];
+    const turret = (ax, h, rad, n) => {   /* ax: +y, +x ou -x */
+      const base = cylYG(rad, h, 0, 0.02 + h / 2, 0, 24), cap = cylYG(rad * 0.82, 0.0025, 0, 0.02 + h + 0.00125, 0, 20), ribs = [];
+      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; ribs.push(boxG(0.0017, h * 0.8, 0.0017, Math.sin(a) * rad, 0.02 + h / 2, Math.cos(a) * rad, 0, a, 0)); }
+      const slotG = boxG(rad * 1.2, 0.0012, 0.0016, 0, 0.02 + h + 0.0026, 0);
+      for (const g of [base, cap, ...ribs, slotG]) { if (ax === 'x') g.rotateZ(-Math.PI / 2); if (ax === '-x') g.rotateZ(Math.PI / 2); g.translate(0, SCY, tz); }
+      T.push([base, ...ribs], [cap], [slotG]);
+    };
+    turret('y', 0.016, 0.0122, 22); turret('x', 0.014, 0.0118, 22); turret('-x', 0.011, 0.0098, 16);
+    mk(merged(T.filter((_, i) => i % 3 === 0).flat()), GM.optic, scope); mk(merged(T.filter((_, i) => i % 3 === 1).flat()), GM.metal, scope); mk(merged(T.filter((_, i) => i % 3 === 2).flat()), GM.hole, scope);
+    /* montagem de peça única: base no trilho com trava, dois anéis com parafusos */
+    for (const L of [0.084, 0.152]) {
+      lathe([[0.0166, 0], [0.0198, 0], [0.0201, 0.0015], [0.0201, 0.0125], [0.0198, 0.014], [0.0166, 0.014]], GM.optic, ZR - L, SCY, scope, 28);
+      p.push(boxG(0.017, 0.016, 0.014, 0, SCY - 0.025, ZR - L - 0.007));
+      for (const sx of [-1, 1]) for (const dz of [0.004, 0.01]) p.push(cylXG(0.0019, 0.003, sx * 0.0196, SCY + 0.012, ZR - L - dz, 10));
+    }
+    p.push(boxG(0.026, 0.0115, 0.1, 0, 0.0455, ZR - 0.118));
+    p.push(boxG(0.006, 0.012, 0.03, 0.0145, 0.037, ZR - 0.118), cylXG(0.0052, 0.004, 0.0182, 0.0405, ZR - 0.104, 6), cylXG(0.0052, 0.004, 0.0182, 0.0405, ZR - 0.132, 6));
+    p.push(boxG(0.003, 0.007, 0.028, -0.0145, 0.04, ZR - 0.118, 0, -0.12, 0));
+    mk(merged(p), GM.dark, scope); }
+  /* vidro da frente: escuro, com reflexo do tratamento, sem brilho de espelho */
+  const lensTex = canvasTex((g, n) => { const h = n / 2, gr = g.createRadialGradient(h * 0.85, h * 0.8, 0, h, h, h);
+    gr.addColorStop(0, '#13232a'); gr.addColorStop(0.55, '#0b1519'); gr.addColorStop(0.85, '#170f22'); gr.addColorStop(1, '#050607'); g.fillStyle = gr; g.fillRect(0, 0, n, n); }, 64);
+  { const fl = new THREE.Mesh(new THREE.CircleGeometry(0.0184, 28), new THREE.MeshBasicMaterial({ map: lensTex })); fl.position.set(0, SCY, ZR - 0.228); fl.rotation.y = Math.PI; scope.add(fl); }
+  /* ocular: quando mira, mostra a imagem ampliada (desenhada por uma segunda câmera presa na luneta);
+     em cima vão o retículo e uma sombra nas bordas que escurece se o olho sai do eixo */
+  const pipRT = new THREE.WebGLRenderTarget(512, 512), pipCam = new THREE.PerspectiveCamera(20, 1, 0.05, 400);
+  pipCam.position.set(0, SCY, ZR - 0.06); scope.add(pipCam);
+  const pipMat = new THREE.MeshBasicMaterial({ map: pipRT.texture, toneMapped: false }), ocuDark = new THREE.MeshBasicMaterial({ map: lensTex });
+  const ocu = new THREE.Mesh(new THREE.CircleGeometry(OCU_R, 36), ocuDark); ocu.position.set(0, SCY, OCU_Z); scope.add(ocu);
+  const retTex = canvasTex((g, n) => { const h = n / 2; g.fillStyle = '#050505';
+    g.fillRect(0, h - 1, n, 2); g.fillRect(h - 1, 0, 2, n);                                     /* cruz fina */
+    g.fillRect(0, h - 4, n * 0.38, 8); g.fillRect(n * 0.62, h - 4, n * 0.38, 8); g.fillRect(h - 4, n * 0.62, 8, n * 0.38); g.fillRect(h - 4, 0, 8, n * 0.38); }, 512);
+  retTex.wrapS = retTex.wrapT = THREE.ClampToEdgeWrapping;
+  const ret3 = new THREE.Mesh(new THREE.CircleGeometry(OCU_R, 36), new THREE.MeshBasicMaterial({ map: retTex, transparent: true, depthWrite: false, toneMapped: false }));
+  ret3.position.set(0, SCY, OCU_Z + 0.0003); scope.add(ret3);
+  const vigTex = canvasTex((g, n) => { const h = n / 2; g.fillStyle = '#000'; g.fillRect(0, 0, n, n);
+    const gr = g.createRadialGradient(h, h, 0, h, h, h * 0.5); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.72, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = gr; g.fillRect(0, 0, n, n); }, 256);
+  vigTex.wrapS = vigTex.wrapT = THREE.ClampToEdgeWrapping; vigTex.repeat.set(0.5, 0.5); vigTex.offset.set(0.25, 0.25);
+  const vig = new THREE.Mesh(new THREE.CircleGeometry(OCU_R, 36), new THREE.MeshBasicMaterial({ map: vigTex, transparent: true, depthWrite: false, toneMapped: false }));
+  vig.position.set(0, SCY, OCU_Z + 0.0006); scope.add(vig);
 
   /* ---------- mãos e braços ----------
      cada mão é montada em volta de uma "haste" elíptica (a empunhadura, o guarda-mão ou o carregador):
@@ -784,9 +919,12 @@ function init(data) {
   function applyGrip() { gripCurve.visible = S.grip !== 'angulada'; gripAngle.visible = S.grip === 'angulada'; }
   applyGrip();
 
-  const SIGHT = { holo: { h: HY, ads: [0, -HY, -0.074] }, scope: { h: SCY, ads: [0, -SCY, -0.15] } };
+  const SIGHT = { holo: { h: HY, ads: [0, -HY, -0.074] }, dot: { h: RDY, ads: [0, -RDY, -0.078] }, scope: { h: SCY, ads: [0, -SCY, -0.15] } };
   const HIP = [0.13, -0.13, -0.22];
-  const applySight = () => { holo.visible = S.sight === 'holo'; scope.visible = S.sight === 'scope'; };
+  if (!SIGHT[S.sight]) S.sight = 'holo';
+  const applySight = () => { holo.visible = S.sight === 'holo'; rdot.visible = S.sight === 'dot'; scope.visible = S.sight === 'scope'; };
+  const applyMuzzle = () => { supp.visible = S.muzzle === 'sup'; brake.visible = !supp.visible; };
+  applyMuzzle();
   applySight();
 
   /* junta as peças paradas de cada grupo numa malha por material: a arma e a mão viram poucos desenhos por quadro */
@@ -801,7 +939,7 @@ function init(data) {
     for (const [pair, gs] of by) mk(merged(gs), pair, grp);
   }
   for (const k in HANDS) bake(HANDS[k].H);
-  for (const g of [gun, magP, gripCurve, fg, gripAngle, holo, scope, ...extraBake]) bake(g, [lArm, lCuff]);
+  for (const g of [gun, magP, gripCurve, fg, gripAngle, holo, rdot, scope, ...extraBake]) bake(g, [lArm, lCuff]);
 
   /* clarão do cano: uma estrela de frente e duas chamas de lado, que somem em ~50 ms */
   const mf = new THREE.Group(); mf.position.set(0, 0, -0.648); mf.visible = false; gun.add(mf);
@@ -809,7 +947,7 @@ function init(data) {
     const front = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); front.name = 'front'; mf.add(front);
     for (const r of [0, Math.PI / 2]) { const g = new THREE.PlaneGeometry(0.42, 1); g.rotateX(-Math.PI / 2); g.translate(0, 0, -0.32); const p = new THREE.Mesh(g, m); p.rotation.z = r; mf.add(p); }
     mf.userData.m = m; }
-  let flashT = 0, flashNew = false;
+  let flashT = 0, flashNew = false, flashK = 1;
 
   /* estado */
   const P = { x: 0, y: 0, z: PZ, vx: 0, vz: 0, vy: 0, ground: true, yaw: 0, pitch: 0, stance: 0, eye: 1.62, lean: 0, leanT: 0, sprint: false, sprintOn: false, sprintT: 0, ads: false, adsT: 0, zoom4: false, dist: 0, bob: 0, roll: 0 };
@@ -830,7 +968,11 @@ function init(data) {
   }
 
   /* renderizador */
-  let R = null, W = 1, Hh = 1, envTex = null, softGL = null, rScale = 1;
+  let R = null, W = 1, Hh = 1, envTex = null, softGL = null, rScale = 1, softRedo = false;
+  /* pixels desenhados = base (bonita usa a densidade da tela) × resolução escolhida × supersampling do serrilhado Alto/Máximo */
+  const SS = { off: 1, normal: 1, alto: 1.5, max: 2 };
+  function resScale() { return S.res === 'auto' ? (S.quality === 'leve' ? rScale : 1) : +S.res / 100; }
+  function applyPR() { R.setPixelRatio(Math.min(3, (S.quality === 'bonita' ? Math.min(devicePixelRatio, 2) : 1) * resScale() * (SS[S.aa] || 1))); resize(); }
   function resize() { W = app.clientWidth; Hh = app.clientHeight; camera.aspect = W / Hh; camera.updateProjectionMatrix(); if (R) R.setSize(W, Hh, false); }
   function makeEnv() {
     const pm = new THREE.PMREMGenerator(R), es = new THREE.Scene();
@@ -846,24 +988,28 @@ function init(data) {
     for (const l of leveOnly) l.visible = !hq;
     hemi.intensity = hq ? 0.22 : 0.62; sun.intensity = hq ? 0.3 : 0.36; glBase = gl.intensity = hq ? 0.35 : 0.5;
     scene.environment = hq ? envTex : null;
+    pipRT.texture.encoding = hq ? THREE.sRGBEncoding : THREE.LinearEncoding; pipMat.needsUpdate = true;
     scene.fog.near = hq ? 14 : 18;
   }
   function makeRenderer() {
     const hq = S.quality === 'bonita';
     if (R) { R.dispose(); R.forceContextLoss(); R.domElement.remove(); }
-    R = new THREE.WebGLRenderer({ antialias: hq, powerPreference: 'high-performance' });
+    R = new THREE.WebGLRenderer({ antialias: S.aa !== 'off', powerPreference: 'high-performance' });
     if (softGL === null) {   /* sem placa de vídeo (aceleração desligada): o navegador desenha tudo no processador */
       const c = R.getContext(), dbg = c.getExtension('WEBGL_debug_renderer_info'), rn = dbg ? String(c.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
       softGL = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(rn);
-      if (softGL) { rScale = 0.6; $('#perfHint').textContent = 'Seu navegador está desenhando o jogo sem a placa de vídeo, só com o processador, então o modo leve começa com resolução menor. Para ganhar muito FPS, ligue "Usar aceleração de hardware quando disponível" nas configurações do navegador (em Sistema) e reinicie o navegador.'; }
+      let hadAa = !!(data && data.S && 'aa' in data.S); try { hadAa = hadAa || 'aa' in (JSON.parse(localStorage.getItem('estande-cfg')) || {}); } catch (e) {}
+      if (softGL && !hadAa && S.aa === 'normal') { S.aa = 'off'; softRedo = true; }
+      if (softGL) { rScale = 0.6; $('#perfHint').textContent = 'Seu navegador está desenhando o jogo sem a placa de vídeo, só com o processador, então o jogo começa com resolução menor e serrilhado desligado. Para ganhar muito FPS, ligue "Usar aceleração de hardware quando disponível" nas configurações do navegador (em Sistema) e reinicie o navegador.'; }
     }
-    R.setPixelRatio(hq ? Math.min(devicePixelRatio, 2) : rScale);
+    applyPR();
     R.shadowMap.enabled = hq; R.shadowMap.type = THREE.PCFSoftShadowMap; sun.castShadow = hq;
     R.outputEncoding = hq ? THREE.sRGBEncoding : THREE.LinearEncoding;
     R.toneMapping = hq ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; R.toneMappingExposure = 1.1;
     envTex = hq ? makeEnv() : null;
     app.prepend(R.domElement); resize(); applyQuality();
     R.domElement.addEventListener('click', () => { if (G.started && !G.paused && !G.locked && !G.noLock) lock(); });
+    if (softRedo) { softRedo = false; makeRenderer(); }   /* recria sem antisserrilhado */
   }
   makeRenderer();
   new ResizeObserver(resize).observe(app);
@@ -953,26 +1099,37 @@ function init(data) {
     kick.vz += 0.78 * (1 - 0.35 * a);
     /* clarão, luz rápida e um fiapo de fumaça */
     flashT = 0.05; flashNew = true; mf.visible = true; mf.rotation.z = Math.random() * 6.28;
-    const fs = (0.75 + Math.random() * 0.5) * (1 - 0.35 * a); mf.scale.set(0.085 * fs, 0.085 * fs, 0.1 * fs);
+    const sup = S.muzzle === 'sup', fs = (0.75 + Math.random() * 0.5) * (1 - 0.35 * a) * (sup ? 0.32 : 1); mf.scale.set(0.085 * fs, 0.085 * fs, 0.1 * fs); flashK = sup ? 0.3 : 1;   /* silenciador: só um brilhinho */
     camera.worldToLocal(gl.position.copy(muz));
-    emit(smoke, tmp.copy(muz).addScaledVector(dir, 0.06), tmp2.copy(dir).multiplyScalar(0.9).addScaledVector(uW, 0.12), 0.8, 0.035, 0.24, 0.1 * (1 - 0.5 * a), 0xb9bbbe, 0.25, 2.2);
+    emit(smoke, tmp.copy(muz).addScaledVector(dir, 0.06), tmp2.copy(dir).multiplyScalar(0.9).addScaledVector(uW, 0.12), 0.8, 0.035, 0.24, (sup ? 0.14 : 0.1) * (1 - 0.5 * a), 0xb9bbbe, 0.25, 2.2);
   }
   function hitTarget(t, headshot, dist) {
     stats.hits++;
     if (headshot) { stats.heads++; t.hp = 0; SND.hitHead(dist); } else { t.hp -= 26; SND.hitBody(dist); }
     t.flash = 1;
-    if (t.hp <= 0) { t.down = true; t.timer = 3; stats.kills++; SND.fall(dist); msg('Abatido · ' + (headshot ? 'cabeça' : 'corpo') + ' · ' + Math.round(dist) + ' m', 2); }
+    if (t.hp <= 0) {
+      stats.kills++; msg('Abatido · ' + (headshot ? 'cabeça' : 'corpo') + ' · ' + Math.round(dist) + ' m', 2);
+      if (S.targets === 'tracking') t.hp = 100;   /* no tracking o alvo não cai: conta o abate e continua andando */
+      else { t.down = true; t.timer = 3; SND.fall(dist); }
+    }
   }
 
   /* entrada por ação, com modo segurar ou alternar */
   function canAds() { return !G.reload && !G.check; }
+  let lastCrouch = -1e9;
   function press(a) {
     const hold = S.modes[a] === 'hold', settled = Math.abs(P.eye - [1.62, 1.08, 0.4][P.stance]) < 0.12;
     switch (a) {
       case 'fire': G.trigger = true; G.check = null; P.sprintOn = false; break;
       case 'ads': if (hold) P.ads = canAds(); else if (canAds() || P.ads) P.ads = !P.ads; if (P.ads) { P.sprintOn = false; P.sprint = false; } break;
       case 'sprint': P.ads = false; if (!hold) P.sprintOn = !P.sprintOn; break;   /* o último apertado vale: correr cancela a mira */
-      case 'crouch': P.stance = hold ? 1 : P.stance === 1 ? 0 : 1; SND.cloth(); break;
+      case 'crouch': {   /* com "2 toques no agachar", dois toques rápidos deitam */
+        const now = performance.now(), dbl = S.modes.prone === 'double' && now - lastCrouch < 330;
+        lastCrouch = dbl ? -1e9 : now;
+        if (dbl) { if (P.ground) P.stance = 2; } else P.stance = hold ? 1 : P.stance === 1 ? 0 : 1;
+        SND.cloth(); break;
+      }
+      case 'zoom': if (S.sight === 'scope') { P.zoom4 = !P.zoom4; SND.click(); } break;   /* cada toque alterna 1x e 4x */
       case 'prone': if (P.ground) { P.stance = hold ? 2 : P.stance === 2 ? 0 : 2; SND.cloth(); } break;
       case 'leanL': P.lean = hold ? -1 : P.lean === -1 ? 0 : -1; break;
       case 'leanR': P.lean = hold ? 1 : P.lean === 1 ? 0 : 1; break;
@@ -989,7 +1146,7 @@ function init(data) {
     if (a === 'fire') { G.trigger = false; G.dry = false; return; }
     if (S.modes[a] !== 'hold') return;
     if (a === 'ads') P.ads = false;
-    if (a === 'crouch' && P.stance === 1) { P.stance = 0; SND.cloth(); }
+    if (a === 'crouch' && P.stance === 1 && performance.now() - lastCrouch > 1) { P.stance = 0; SND.cloth(); }
     if (a === 'prone' && P.stance === 2) { P.stance = 0; SND.cloth(); }
     if (a === 'leanL' && P.lean === -1) P.lean = isHeld('leanR') ? 1 : 0;
     if (a === 'leanR' && P.lean === 1) P.lean = isHeld('leanL') ? -1 : 0;
@@ -1107,7 +1264,8 @@ function init(data) {
       if (t.flash > 0) { t.flash = Math.max(0, t.flash - dt * 4); for (const m of t.pair) m.emissive.setRGB(t.flash * 0.6, t.flash * 0.25, t.flash * 0.1); }
       if (t.down) { t.timer -= dt; if (t.timer <= 0) { t.down = false; t.hp = 100; } }
       t.fall = damp(t.fall, t.down ? 1 : 0, t.down ? 14 : 5, dt); t.pivot.rotation.x = -t.fall * 1.52;
-      if (t.mv && !t.down) { t.g.position.x += t.dir * t.mv.s * dt; if (t.g.position.x > t.mv.b) t.dir = -1; if (t.g.position.x < t.mv.a) t.dir = 1; }
+      const mv = t.mv || (S.targets === 'tracking' ? t.mvT : null);
+      if (mv && !t.down) { t.g.position.x += t.dir * mv.s * dt; if (t.g.position.x > mv.b) t.dir = -1; if (t.g.position.x < mv.a) t.dir = 1; }
     }
     /* cápsulas */
     for (const o of brass) {
@@ -1125,7 +1283,7 @@ function init(data) {
     if (flashT > 0) {
       if (flashNew) flashNew = false; else flashT -= dt;
       const k = Math.max(0, flashT / 0.05);
-      mf.userData.m.opacity = Math.min(1, k * 1.3); gl.intensity = glBase + 2.6 * k; gl.distance = 1.6 + 3.5 * k; gl.color.copy(GL_C).lerp(FL_C, k);
+      mf.userData.m.opacity = Math.min(1, k * 1.3) * (0.5 + flashK * 0.5); gl.intensity = glBase + 2.6 * k * flashK; gl.distance = 1.6 + 3.5 * k; gl.color.copy(GL_C).lerp(FL_C, k);
       if (flashT <= 0) { mf.visible = false; gl.position.copy(GL_P); gl.color.copy(GL_C); gl.intensity = glBase; gl.distance = 1.6; }
     }
     stepPool(smoke, dt); stepPool(dust, dt); stepPool(glint, dt); stepSparks(dt);
@@ -1177,13 +1335,12 @@ function init(data) {
     gunQi.copy(gun.quaternion).invert(); lElbow.copy(L_ELB).applyQuaternion(gunQi).add(lWrist);   /* o cotovelo fica preso ao corpo, não gira com a arma */
 
     placeLimb(lArm, lCuff, lWrist, lElbow);
-    wpn.visible = !scoped;
+
 
     /* campo de visão */
     let fovT;
-    if (scoped) fovT = P.zoom4 ? deg(2 * Math.atan(Math.tan(rad(S.fov) / 2) / 4)) : S.fov * 0.9;
-    else fovT = lerp(S.fov, S.fov * (S.sight === 'holo' ? 0.86 : 0.9), a);
-    if (Math.abs(camera.fov - fovT) > 0.01) { camera.fov = scoped ? fovT : damp(camera.fov, fovT, 14, dt); camera.updateProjectionMatrix(); }
+    fovT = lerp(S.fov, S.fov * (S.sight === 'holo' ? 0.86 : 0.9), a);   /* a luneta não muda o campo de visão: o aumento fica só dentro dela */
+    if (Math.abs(camera.fov - fovT) > 0.01) { camera.fov = damp(camera.fov, fovT, 14, dt); camera.updateProjectionMatrix(); }
     overlays(sc, scoped);
     drawAmmo();
   }
@@ -1196,19 +1353,10 @@ function init(data) {
     const [rx, ry] = project(tmp.copy(sightW).addScaledVector(dir, 300));
     const pxDeg = Hh / (2 * Math.tan(rad(camera.fov) / 2)) * rad(1);
     const live = G.started && !G.paused;
-    const holoOn = S.sight === 'holo' && P.adsT > 0.8 && live;
-    retEl.style.display = holoOn ? 'block' : 'none';
+    const holoOn = S.sight === 'holo' && P.adsT > 0.8 && live, rdOn = S.sight === 'dot' && P.adsT > 0.8 && live;
+    retEl.style.display = holoOn ? 'block' : 'none'; rdEl.style.display = rdOn ? 'block' : 'none';
     if (holoOn) { const sz = Math.max(56, pxDeg * 5); retEl.style.width = retEl.style.height = sz + 'px'; retEl.style.transform = `translate(${rx - sz / 2}px,${ry - sz / 2}px)`; }
-    const scOn = scoped && live;
-    lensEl.style.display = sretEl.style.display = scOn ? 'block' : 'none';
-    if (scOn) {
-      const [lx, ly] = project(tmp.copy(sightW).addScaledVector(dir, 0.35));
-      const R0 = (P.zoom4 ? 0.41 : 0.47) * Math.min(W, Hh);
-      lensEl.style.width = lensEl.style.height = R0 * 2 + 'px';
-      lensEl.style.transform = `translate(${lx - R0}px,${ly - R0}px)`;
-      sretEl.style.width = sretEl.style.height = R0 * 2 + 'px';
-      sretEl.style.transform = `translate(${rx - R0}px,${ry - R0}px)`;
-    }
+    if (rdOn) { const sz = Math.max(4, Math.round(Hh * 0.0058)); rdEl.style.width = rdEl.style.height = sz + 'px'; rdEl.style.transform = `translate(${rx - sz / 2}px,${ry - sz / 2}px)`; }
     dotEl.style.display = S.dot && P.adsT < 0.3 && live ? 'block' : 'none';
     ammoEl.style.display = live ? 'flex' : 'none';
     fpsEl.style.display = S.fps && live ? 'block' : 'none';
@@ -1218,11 +1366,28 @@ function init(data) {
      desenha com 10% menos pixels (até a metade) e a imagem é esticada na tela */
   let last = performance.now(), ftAvg = 16.7, perfT = 0, lowN = 0, liveFor = 0;
   function autoRes(raw) {
-    if (G.paused || !G.started || S.quality !== 'leve' || rScale <= 0.5) { liveFor = 0; return; }
+    if (G.paused || !G.started || S.quality !== 'leve' || S.res !== 'auto' || rScale <= 0.5) { liveFor = 0; return; }
     liveFor += raw; if (liveFor < 2500) return;
     ftAvg += (raw - ftAvg) * 0.05; perfT += raw; if (perfT < 1000) return; perfT = 0;
-    if (ftAvg > 21) { if (++lowN >= 2) { rScale = Math.max(0.5, Math.round((rScale - 0.1) * 10) / 10); R.setPixelRatio(rScale); resize(); lowN = 0; ftAvg = 16.7; liveFor = 1000; } }
+    if (ftAvg > 21) { if (++lowN >= 2) { rScale = Math.max(0.5, Math.round((rScale - 0.1) * 10) / 10); applyPR(); lowN = 0; ftAvg = 16.7; liveFor = 1000; } }
     else lowN = 0;
+  }
+  /* luneta: desenha a imagem ampliada (só enquanto mira com ela) numa textura que vai na ocular.
+     O campo dessa câmera é o tamanho aparente da ocular dividido pelo aumento, então em 1x a imagem casa com o resto da tela */
+  const pv = new THREE.Vector3(), pcv = new THREE.Vector3();
+  function renderPip() {
+    const on = G.started && S.sight === 'scope' && P.adsT > 0.3;
+    ocu.material = on ? pipMat : ocuDark;
+    if (!on) return;
+    scene.updateMatrixWorld();
+    ocu.getWorldPosition(pv); camera.getWorldPosition(pcv);
+    const d = Math.max(0.02, pv.distanceTo(pcv)), M = P.zoom4 ? 4 : 1;
+    pipCam.fov = deg(2 * Math.atan(OCU_R / d / M)); pipCam.updateProjectionMatrix();
+    scope.worldToLocal(pcv);   /* olho fora do eixo: a sombra entra pelo lado para onde o olho foi */
+    vigTex.offset.set(0.25 + clamp(pcv.x / 0.006, -3, 3) * 0.05, 0.25 + clamp((pcv.y - SCY) / 0.006, -3, 3) * 0.05);
+    const sz = clamp(Math.round(Hh * R.getPixelRatio() * 0.5 / 64) * 64, 256, 1024);
+    if (pipRT.width !== sz) pipRT.setSize(sz, sz);
+    wpn.visible = false; R.setRenderTarget(pipRT); R.render(scene, pipCam); R.setRenderTarget(null); wpn.visible = true;
   }
   function loop(now) {
     requestAnimationFrame(loop);
@@ -1230,8 +1395,9 @@ function init(data) {
     autoRes(raw);
     if (!G.paused) {
       T += dt; update(dt);
-      if (S.fps) { fpsN++; fpsT += dt; if (fpsT >= 0.5) { fpsEl.textContent = Math.round(fpsN / fpsT) + ' FPS' + (S.quality === 'leve' && rScale < 1 ? ` · resolução ${Math.round(rScale * 100)}%` : ''); fpsN = 0; fpsT = 0; } }
+      if (S.fps) { fpsN++; fpsT += dt; if (fpsT >= 0.5) { fpsEl.textContent = Math.round(fpsN / fpsT) + ' FPS' + (resScale() < 1 ? ` · resolução ${Math.round(resScale() * 100)}%` : ''); fpsN = 0; fpsT = 0; } }
     }
+    renderPip();
     R.render(scene, camera);
   }
 
@@ -1283,6 +1449,10 @@ function init(data) {
   radios('grip', applyGrip);
   radios('color', applyColor);
   radios('quality', makeRenderer);
+  radios('res', applyPR);
+  radios('aa', makeRenderer);
+  radios('muzzle', applyMuzzle);
+  radios('targets', () => { for (const t of targets) { t.down = false; t.hp = 100; } });
   radios('ammo', () => { if (S.ammo !== 'normal') { G.inv = G.inv.map(() => 30); if (G.mag === 0) G.mag = 30; } });
   for (const [id, key] of [['dotOn', 'dot'], ['fpsOn', 'fps'], ['tracersOn', 'tracers']]) {
     const el = $('#' + id); el.checked = S[key]; el.addEventListener('change', () => { S[key] = el.checked; save(); });
@@ -1291,7 +1461,8 @@ function init(data) {
   const bindsEl = $('#binds');
   function renderBinds() {
     bindsEl.innerHTML = ACTS.map(([a, label, mode]) => `<div class="bind"><span>${label}</span><button type="button" class="kb${G.capture === a ? ' wait' : ''}" data-a="${a}">${G.capture === a ? 'Aperte…' : keyName(S.binds[a])}</button>` +
-      (mode ? `<select data-m="${a}" aria-label="Modo de ${label}"><option value="hold"${S.modes[a] === 'hold' ? ' selected' : ''}>Segurar</option><option value="toggle"${S.modes[a] === 'toggle' ? ' selected' : ''}>Alternar</option></select>` : '<span></span>') + '</div>').join('');
+      (mode ? `<select data-m="${a}" aria-label="Modo de ${label}"><option value="hold"${S.modes[a] === 'hold' ? ' selected' : ''}>Segurar</option><option value="toggle"${S.modes[a] === 'toggle' ? ' selected' : ''}>Alternar</option>` +
+        (a === 'prone' ? `<option value="double"${S.modes[a] === 'double' ? ' selected' : ''}>2× agachar</option>` : '') + '</select>' : '<span></span>') + '</div>').join('');
   }
   let assignedAt = -1;
   bindsEl.addEventListener('click', e => { const b = e.target.closest('.kb'); if (!b || performance.now() - assignedAt < 400) return; G.capture = G.capture === b.dataset.a ? null : b.dataset.a; renderBinds(); });
@@ -1336,13 +1507,17 @@ function init(data) {
   addEventListener('mouseup', e => { if (e.button > 2) e.preventDefault(); codeUp('Mouse' + e.button); });
   addEventListener('auxclick', e => { if (e.button > 2) e.preventDefault(); });   /* laterais não voltam/avançam a página */
   addEventListener('contextmenu', e => { if (!e.target.closest('#menu') || G.capture) e.preventDefault(); });
-  addEventListener('wheel', e => {
-    if (G.paused || e.target.closest('#menu')) return;
+  addEventListener('wheel', e => {   /* a rodinha vira duas "teclas": para cima e para baixo */
+    const code = e.deltaY < 0 ? 'WheelUp' : 'WheelDown';
+    if (G.capture) { e.preventDefault(); assign(code); return; }
+    if (G.paused || (e.target.closest && e.target.closest('#menu')) || !e.deltaY) return;
     e.preventDefault();
-    if (P.ads && S.sight === 'scope') { const z = e.deltaY < 0; if (z !== P.zoom4) { P.zoom4 = z; SND.click(); } }
+    for (const [a] of ACTS) if (S.binds[a] === code) { press(a); if (a !== 'zoom') release(a); }
   }, { passive: false });
+  /* Ctrl+W é atalho do navegador que fecha a aba e não dá para bloquear: com o jogo começado, pede confirmação antes de sair */
+  addEventListener('beforeunload', e => { if (G.started) { e.preventDefault(); e.returnValue = ''; } });
 
-  window.__estande = { P, G, S, stats, wpn, gun, camera, codeDown, codeUp, info: () => { R.render(scene, camera); const gx = R.getContext(); gx.readPixels(0, 0, 1, 1, gx.RGBA, gx.UNSIGNED_BYTE, new Uint8Array(4)); return { calls: R.info.render.calls, tris: R.info.render.triangles, prog: R.info.programs.length }; }, step: dt => { T += dt; update(dt); }, look: (x, y) => { mdx += x; mdy += y; }, setQuality: q => { S.quality = q; makeRenderer(); }, setPR: r => { R.setPixelRatio(r); resize(); } };
+  window.__estande = { P, G, S, stats, wpn, gun, camera, codeDown, codeUp, info: () => { R.render(scene, camera); const gx = R.getContext(); gx.readPixels(0, 0, 1, 1, gx.RGBA, gx.UNSIGNED_BYTE, new Uint8Array(4)); return { calls: R.info.render.calls, tris: R.info.render.triangles, prog: R.info.programs.length }; }, step: dt => { T += dt; update(dt); }, look: (x, y) => { mdx += x; mdy += y; }, setQuality: q => { S.quality = q; makeRenderer(); }, setPR: r => { R.setPixelRatio(r); resize(); }, setSight: s => { S.sight = s; applySight(); }, targets, hitTarget };
   update(0.001);
   showStats();
   go.disabled = false; go.textContent = 'Começar';

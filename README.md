@@ -1,13 +1,15 @@
 # Tarkas: estande ao anoitecer
 
-Treino de mira e movimentação em primeira pessoa que roda no navegador. É um galpão estreito e comprido, com pouca luz e grade no chão e nas paredes (no estilo Aim Lab), e alvos de 10 a 110 metros. Você usa um fuzil estilo M4 com quebra-chamas e lanterna, e mãos e braços aparecem segurando a arma. Nas configurações você escolhe:
+Treino de mira e movimentação em primeira pessoa que roda no navegador. É um galpão estreito e comprido, com pouca luz e grade no chão e nas paredes (no estilo Aim Lab), e alvos de 10 a 110 metros. Você usa um fuzil estilo M4 com lanterna e silenciador removível, e mãos e braços aparecem segurando a arma. Nas configurações você escolhe:
 
-- a mira: holográfica ou luneta 1-4x, as duas com retículo só de linhas;
+- a mira: holográfica, red dot pequena ou luneta 1-4x. A luneta mostra a imagem ampliada dentro da ocular, com a arma à vista em volta;
 - a empunhadura frontal: curva num suporte angulado, ou angulada simples;
 - a cor: preta, areia ou verde oliva;
+- a ponta do cano: com silenciador, ou sem (tiro bem mais alto e com clarão);
+- os alvos: caem ao abater, ou ficam em pé e todos andando, para treinar tracking;
 - a munição: normal, infinita ou sem recarga;
 - o rastro das balas;
-- a qualidade: **leve**, feita para rodar rápido até em PC fraco, ou **bonita**, com texturas, sombras e reflexos. No modo leve, se o FPS cair, a resolução baixa sozinha; e, se o navegador estiver sem aceleração de vídeo, o menu avisa como ligar.
+- a qualidade: **leve**, feita para rodar rápido até em PC fraco, ou **bonita**, com texturas, sombras e reflexos. Dá para escolher a resolução (Auto, 100%, 85%, 70% ou 50%) e o nível de suavização do serrilhado (desligado, normal, alto ou máximo). Em Auto, no modo leve, a resolução baixa sozinha se o FPS cair; e, se o navegador estiver sem aceleração de vídeo, o menu avisa como ligar.
 
 Três carregadores de 30 balas aparecem como ícones no canto da tela: cheio, metade ou vazio. O som é gerado na hora, com eco do galpão, e o barulho do acerto no aço muda com a distância. Cada tiro tem clarão no cano, um fiapo de fumaça e efeito de impacto (fagulhas e poeira) onde a bala acerta; a arma treme para os lados e vai e volta a cada disparo.
 
@@ -23,11 +25,11 @@ Estas são as teclas padrão. Na pausa (Esc), no quadro **Controles**, você tro
 | Shift | correr (segurar) |
 | Espaço | pular; levanta se estiver agachado |
 | C | agachar (liga e desliga) |
-| Z | deitar (liga e desliga) |
+| Z | deitar (liga e desliga); há a opção de deitar com dois toques rápidos no agachar |
 | Q / E | lean para a esquerda e a direita (liga e desliga) |
 | Botão direito | mirar (liga e desliga) |
 | Botão esquerdo | atirar (automático) |
-| Rodinha | luneta: para cima 4x, para baixo 1x |
+| Rodinha para baixo | luneta: alterna entre 1x e 4x (a rodinha pode ser usada em qualquer ação) |
 | R | trocar carregador (pega o mais cheio; o que sai volta para o colete) |
 | V | checar carregadores |
 | H | reabastecer munição |
