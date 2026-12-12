@@ -789,10 +789,12 @@ function init(data) {
       end = h.point; break;
     }
     tracer(muz, end || tmp2.copy(sightW).addScaledVector(dir, 300));
-    /* recuo: quem sobe é a visão; a arma só dá um tranco curto para trás */
-    const m = [1, 0.8, 0.6][P.stance], ramp = Math.min(1, G.burst / 6);
-    rc.p += (0.32 + 0.14 * ramp + Math.random() * 0.1) * m;
-    rc.y -= (Math.random() - 0.4) * 0.3 * m;
+    /* recuo: quem sobe é a visão. Sobe forte nos primeiros tiros e depois para de subir:
+       daí em diante cada tiro só dá um tranco que volta sozinho, então basta puxar uma vez e segurar */
+    const m = [1, 0.8, 0.6][P.stance], b = G.burst, climb = b <= 4 ? 1 : Math.max(0, 1 - (b - 4) / 6);
+    rc.p += (0.42 + Math.random() * 0.1) * m * climb;
+    const bump = (0.13 + Math.random() * 0.05) * m * (1 - climb); rc.p += bump; rc.ret += bump;
+    rc.y -= (Math.random() - (climb > 0 ? 0.4 : 0.5)) * (climb > 0 ? 0.3 : 0.2) * m;
     kick.vz += 0.55;
   }
   function hitTarget(t, headshot, dist) {
