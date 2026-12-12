@@ -572,7 +572,7 @@ function init(data) {
     return { H, W: pc.clone().addScaledVector(t, (e.wt ?? 0.048) * k).addScaledVector(Y, (e.wy ?? 0) * k).addScaledVector(n, -0.001) };
   }
   const frame = (x, y, z, rx, rz = 0) => ({ p: new THREE.Vector3(x, y, z), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)) });
-  const POLE_V = { ax: 0.015, azf: 0.026, azr: 0.021, cz: -0.003, y0: -0.019, f0: 2.8, t0: 4.35, yT: -0.009, k: 1.18, wt: 0.034, wy: -0.03 };
+  const POLE_V = { ax: 0.015, azf: 0.026, azr: 0.021, cz: -0.003, y0: -0.019, f0: 3.85, t0: 4.95, yT: -0.009, k: 1.18, wt: 0.034, wy: -0.03 };
   const HANDS = {
     curva: buildHand(POLE_V),
     angulada: buildHand({ ...POLE_V, azf: 0.022, azr: 0.02, y0: -0.012 })
