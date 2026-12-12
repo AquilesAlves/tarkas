@@ -425,6 +425,7 @@ function init(data) {
     body: [PH(0x202124, 26, 0x2e2e2e), STD(0x1c1d20, 0.5, 0.45)], dark: [PH(0x151618, 10, 0x1a1a1a), STD(0x141517, 0.7, 0.25)],
     metal: [PH(0x2b2d31, 55, 0x555555), STD(0x2a2c30, 0.32, 0.85)], rubber: [PH(0x121212, 4, 0x0e0e0e), STD(0x131313, 0.92, 0)],
     glove: [PH(0x6a5a47, 8, 0x161410), STD(0x665643, 0.9, 0)], sleeve: [PH(0x4a5036, 4, 0x0c0c0c), STD(0x474d33, 1, 0)],
+    hole: (m => [m, m])(new THREE.MeshBasicMaterial({ color: 0x050506, side: THREE.DoubleSide })),
     lens: [PH(0x0b1626, 90, 0x6688aa), STD(0x0a1424, 0.08, 0.6)], optic: [PH(0x1e1f22, 30, 0x333333), STD(0x1a1b1e, 0.45, 0.5)]
   };
   const COLORS = { preta: 0x202124, areia: 0x9a8461, oliva: 0x50553f };
@@ -453,6 +454,28 @@ function init(data) {
   function bx(w, h, d, mat, x, y, z, parent = gun, rx = 0) { const m = mk(new THREE.BoxGeometry(w, h, d), mat, parent); m.position.set(x, y, z); m.rotation.x = rx; return m; }
   function cylZ(r, len, mat, x, y, z, parent = gun, seg = 16) { const g = new THREE.CylinderGeometry(r, r, len, seg); g.rotateX(Math.PI / 2); const m = mk(g, mat, parent); m.position.set(x, y, z); return m; }
 
+  /* detalhes pequenos são juntados numa malha só, para não pesar na placa de vídeo */
+  function merged(geos) {
+    const parts = geos.map(g => g.index ? g.toNonIndexed() : g);
+    let n = 0; for (const g of parts) n += g.attributes.position.count;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let o = 0;
+    for (const g of parts) { const c = g.attributes.position.count; pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2); o += c; }
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    return out;
+  }
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  function cylZG(r, len, x, y, z, seg = 16) { const g = new THREE.CylinderGeometry(r, r, len, seg); g.rotateX(Math.PI / 2); g.translate(x, y, z); return g; }
+  function boxG(w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) { const g = new THREE.BoxGeometry(w, h, d); if (rx || ry || rz) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz))); g.translate(x, y, z); return g; }
+  function cylXG(r, len, x, y, z, seg = 10) { const g = new THREE.CylinderGeometry(r, r, len, seg); g.rotateZ(Math.PI / 2); g.translate(x, y, z); return g; }
+  function panelG(shapes, o, u, v) {   /* recortes desenhados numa face: o = origem, u e v = eixos da face */
+    const g = new THREE.ShapeGeometry(shapes, 5), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i); p.setXYZ(i, o.x + u.x * a + v.x * b, o.y + u.y * a + v.y * b, o.z + u.z * a + v.z * b); }
+    g.computeVertexNormals(); return g;
+  }
+  const slot = (len, h, cx, cy = 0) => rr(len, h, h / 2 - 0.0001, h / 2 - 0.0001, cx, cy);
+  const para = (a, w, h, k, flip) => shape(flip ? [[a, h / 2], [a + w, h / 2], [a + w + k, -h / 2], [a + k, -h / 2]] : [[a, -h / 2], [a + w, -h / 2], [a + w + k, h / 2], [a + k, h / 2]]);
+
   prof([[-0.1, -0.012], [0.125, -0.012], [0.125, 0.029], [-0.085, 0.029], [-0.1, 0.022]], 0.05, GM.body);
   bx(0.003, 0.016, 0.055, GM.metal, 0.026, 0.006, -0.01);
   cylZ(0.006, 0.02, GM.body, 0.024, 0.014, 0.05);
@@ -463,13 +486,49 @@ function init(data) {
   const magP = new THREE.Group(); gun.add(magP);
   prof([[0.037, -0.07], [0.098, -0.07], [0.103, -0.12, 0.114, -0.175], [0.126, -0.228, 0.142, -0.262], [0.146, -0.276], [0.082, -0.292], [0.072, -0.278], [0.058, -0.226, 0.049, -0.17], [0.041, -0.12, 0.037, -0.07]], 0.026, GM.dark, magP);
   prof([[0.146, -0.272], [0.153, -0.284], [0.084, -0.3], [0.078, -0.288]], 0.03, GM.body, magP, 0.001);
+  { const m = [];   /* frisos de pegada e trilhos de reforço do carregador */
+    for (const [y, f, r] of [[-0.236, 0.062, 0.132], [-0.248, 0.065, 0.137], [-0.26, 0.067, 0.141]]) m.push(boxG(0.0285, 0.0026, r - f - 0.008, 0, y, -(f + r) / 2));
+    for (const sx of [-1, 1]) m.push(panelG([shape([[0.05, -0.085], [0.088, -0.085], [0.1, -0.16, 0.106, -0.2], [0.07, -0.2], [0.062, -0.16, 0.05, -0.085]])], V3(sx * 0.0135, 0, 0), V3(0, 0, -1), V3(0, 1, 0)));
+    mk(merged(m.slice(0, 3)), GM.dark, magP); mk(merged(m.slice(3)), GM.rubber, magP); }
   cylZ(0.0155, 0.2, GM.body, 0, -0.003, 0.19);
   prof([[-0.19, 0.02], [-0.335, 0.024], [-0.348, 0.018], [-0.35, -0.098], [-0.336, -0.106], [-0.3, -0.064], [-0.24, -0.032], [-0.19, -0.026]], 0.044, GM.body);
   prof([[-0.343, 0.026], [-0.36, 0.026], [-0.362, -0.108], [-0.338, -0.11]], 0.046, GM.rubber, gun, 0.002);
-  along(rr(0.056, 0.058, 0.014, 0.014, 0, 0), 0.33, GM.body, 0.12);
-  for (let i = 0; i < 5; i++) for (const sx of [-1, 1]) bx(0.002, 0.008, 0.032, GM.dark, sx * 0.0285, -0.006, -(0.17 + i * 0.055));
-  bx(0.022, 0.009, 0.54, GM.metal, 0, 0.0335, -0.17);
-  for (let i = 0; i < 18; i++) bx(0.024, 0.004, 0.007, GM.metal, 0, 0.04, -(-0.08 + i * 0.03));
+  /* guarda-mão chanfrado, com fendas M-LOK nas laterais e recortes vazados nos chanfros */
+  const GW = 0.028, GH = 0.029, GC = 0.011, oct = (w, h, c) => shape([[-w + c, h], [w - c, h], [w, h - c], [w, -h + c], [w - c, -h], [-w + c, -h], [-w, -h + c], [-w, h - c]]);
+  along(oct(GW, GH, GC), 0.33, GM.body, 0.12);
+  along(oct(GW + 0.0012, GH + 0.0012, GC), 0.008, GM.body, 0.442);                    /* borda da frente */
+  along(oct(GW - 0.003, GH - 0.003, GC), 0.004, GM.dark, 0.117);                       /* junta com o receptor */
+  { const holes = [], s2 = Math.SQRT1_2, F = V3(0, 0, -1);
+    const side = [], up = [], low = [];
+    for (let i = 0; i < 6; i++) side.push(slot(0.03, 0.0072, 0.04 + i * 0.05, -0.001));
+    for (let i = 0; i < 8; i++) up.push(para(0.022 + i * 0.036, 0.022, 0.0085, 0.006, i % 2));
+    for (let i = 0; i < 5; i++) low.push(slot(0.024, 0.0055, 0.065 + i * 0.05));
+    const e = 0.0004, fu = GW - GC / 2 + e * s2, fv = GH - GC / 2 + e * s2;
+    for (const sx of [-1, 1]) {
+      holes.push(panelG(side, V3(sx * (GW + e), 0, -0.12), F, V3(0, 1, 0)));
+      holes.push(panelG(up, V3(sx * fu, fv, -0.12), F, V3(-sx * s2, s2, 0)));
+      holes.push(panelG(low, V3(sx * fu, -fv, -0.12), F, V3(sx * s2, s2, 0)));
+    }
+    holes.push(panelG([slot(0.022, 0.005, 0.03), slot(0.022, 0.005, 0.07)], V3(0, -GH - e, -0.12), F, V3(1, 0, 0)));
+    mk(merged(holes), GM.hole, gun); }
+  /* trilho de cima com dentes no passo real (1 cm) */
+  bx(0.0205, 0.006, 0.54, GM.metal, 0, 0.032, -0.17);
+  { const t = []; for (let z = 0.095; z > -0.44; z -= 0.01) t.push(boxG(0.0215, 0.0042, 0.0052, 0, 0.0371, z));
+    t.push(boxG(0.024, 0.0016, 0.54, 0, 0.0352, -0.17)); mk(merged(t), GM.metal, gun); }
+  /* detalhes do receptor: pinos, retém do ferrolho, seletor, botão do carregador, defletor de cápsulas */
+  { const m = [];
+    for (const [y, z] of [[-0.019, -0.108], [-0.02, 0.086], [-0.042, 0.002], [-0.04, 0.022]]) m.push(cylXG(0.0034, 0.0485, 0, y, z));
+    m.push(boxG(0.004, 0.02, 0.011, -0.0245, -0.032, -0.028, 0.25));                    /* retém do ferrolho */
+    m.push(cylXG(0.0062, 0.004, -0.0245, -0.03, 0.046, 14), boxG(0.003, 0.005, 0.022, -0.0262, -0.03, 0.038)); /* seletor */
+    m.push(cylXG(0.005, 0.004, 0.0245, -0.056, -0.024, 12));                             /* botão do carregador */
+    m.push(boxG(0.006, 0.013, 0.016, 0.026, 0.021, 0.036));                      /* defletor */
+    m.push(cylXG(0.0018, 0.004, 0.027, 0.0, -0.036));                                    /* dobradiça da tampa */
+    m.push(boxG(0.0505, 0.0013, 0.214, 0, -0.0116, 0.009));                              /* linha entre as metades */
+    mk(merged(m), GM.metal, gun); }
+  { const m = [boxG(0.048, 0.004, 0.006, 0, -0.088, -0.068), boxG(0.047, 0.008, 0.003, 0, -0.085, -0.102)];  /* boca do encaixe */
+    m.push(cylZG(0.0205, 0.008, 0, -0.003, 0.098), boxG(0.009, 0.006, 0.05, 0, -0.03, 0.24)); /* porca do tubo e trava da coronha */
+    m.push(cylXG(0.0055, 0.004, -0.0295, -0.01, -0.42, 12));                              /* soquete de bandoleira */
+    mk(merged(m), GM.dark, gun); }
   bx(0.016, 0.006, 0.12, GM.metal, 0, -0.031, -0.3);                                   /* trilho de baixo */
   bx(0.034, 0.008, 0.016, GM.body, 0, 0.026, 0.104); bx(0.012, 0.006, 0.01, GM.body, 0.018, 0.026, 0.108);
   cylZ(0.009, 0.03, GM.metal, 0, 0, -0.465);
@@ -575,11 +634,11 @@ function init(data) {
   const POLE_V = { ax: 0.015, azf: 0.026, azr: 0.021, cz: -0.003, y0: -0.019, f0: 3.85, t0: 4.95, yT: -0.009, k: 1.18, wt: 0.034, wy: -0.03 };
   const HANDS = {
     curva: buildHand(POLE_V),
-    angulada: buildHand({ ...POLE_V, azf: 0.022, azr: 0.02, y0: -0.012 })
+    angulada: buildHand(POLE_V)
   };
   const L_POSE = {
     curva: frame(FG_P[0], FG_P[1], FG_P[2] + 0.04, FG_R[0], FG_R[2]),
-    angulada: frame(0, -0.044, -0.262, -0.85),
+    angulada: frame(-0.012, -0.056, -0.27, -0.3, -0.5),
     mag: frame(0, -0.084, -0.074, 0.2)
   };
   const lHand = new THREE.Group(); gun.add(lHand);
@@ -597,6 +656,7 @@ function init(data) {
     cuffEnd.subVectors(elbow, wrist).normalize().multiplyScalar(0.05).add(wrist); seg(cuffEnd, wrist, 1, null, null, cuff);
   }
   rHand.updateMatrix(); rWrist.copy(rHandB.W).applyMatrix4(rHand.matrix); placeLimb(rArm, rCuff, rWrist, rElbow);
+  const R_ELB = rElbow.clone().sub(rWrist), rElbowN = new THREE.Vector3(), gunQi = new THREE.Quaternion();
   function applyGrip() { gripCurve.visible = S.grip !== 'angulada'; gripAngle.visible = S.grip === 'angulada'; }
   applyGrip();
 
@@ -927,22 +987,27 @@ function init(data) {
     const s = P.sprintT; gx -= 0.04 * s; gy -= 0.03 * s; gz += 0.03 * s; grx -= 0.5 * s; gry += 0.75 * s; grz += 0.2 * s;
     if (rl) {
       const e = ease(clamp(Math.min(rl.t / 0.3, (rl.dur - rl.t) / 0.3), 0, 1));
-      grz += 0.55 * e; grx += 0.15 * e; gy -= 0.04 * e;
-      my = rl.t < 0.3 ? 0 : rl.t < 0.45 ? (rl.t - 0.3) / 0.15 * 0.25 : rl.t < 1.05 ? 0.25 : rl.t < 1.3 ? (1.3 - rl.t) / 0.25 * 0.25 : 0;
+      /* a arma vem para a esquerda e gira mostrando o lado e o encaixe do carregador */
+      gx -= 0.06 * e; gy += 0.07 * e; gz -= 0.05 * e; gry += 0.14 * e; grz -= 0.55 * e; grx += 0.05 * e;
+      const t = rl.t;
+      my = t < 0.3 ? 0 : t < 0.55 ? ease((t - 0.3) / 0.25) * 0.26 : t < 0.95 ? 0.26 : t < 1.28 ? ease((1.28 - t) / 0.33) * 0.26 : 0;
+      if (t > 1.28 && t < 1.42) gy += Math.sin((t - 1.28) / 0.14 * Math.PI) * 0.008;   /* tranco do carregador entrando */
       toMag = ease(clamp(Math.min((rl.t - 0.05) / 0.25, (1.6 - rl.t) / 0.3), 0, 1));
       if (rl.t > 1.85 && rl.t < 2.15) gz += 0.015;
     }
     if (ck) { const e = ease(clamp(Math.min(ck.t / 0.3, (ck.dur - ck.t) / 0.3), 0, 1)); grz += 0.7 * e; gy += 0.02 * e; my = 0.04 * e; toMag = e; }
     gun.position.set(gx, gy, gz); gun.rotation.set(grx, gry, grz);
-    magP.position.y = -my; magP.visible = my < 0.2;
+    magP.position.set(0, -my, -my * 0.14); magP.visible = my < 0.235;
     /* mão esquerda vai da empunhadura até o carregador na troca */
     /* mão esquerda vai da empunhadura até o carregador na troca */
     const gk = S.grip === 'angulada' ? 'angulada' : 'curva', hk = toMag > 0.5 ? 'curva' : gk;
     HANDS.curva.H.visible = hk === 'curva'; HANDS.angulada.H.visible = hk === 'angulada';
-    lHand.position.lerpVectors(L_POSE[gk].p, L_POSE.mag.p, toMag); lHand.position.y -= my * toMag * 0.9;
+    lHand.position.lerpVectors(L_POSE[gk].p, L_POSE.mag.p, toMag); lHand.position.y -= my * toMag * 0.95; lHand.position.z -= my * toMag * 0.13;
     lHand.quaternion.copy(L_POSE[gk].q).slerp(L_POSE.mag.q, toMag);
     lHand.updateMatrix(); lWrist.copy(HANDS[hk].W).applyMatrix4(lHand.matrix);
-    lElbow.copy(lWrist).add(L_ELB); placeLimb(lArm, lCuff, lWrist, lElbow);
+    gunQi.copy(gun.quaternion).invert(); lElbow.copy(L_ELB).applyQuaternion(gunQi).add(lWrist);   /* o cotovelo fica preso ao corpo, não gira com a arma */
+    rElbowN.copy(R_ELB).applyQuaternion(gunQi).add(rWrist); placeLimb(rArm, rCuff, rWrist, rElbowN);
+    placeLimb(lArm, lCuff, lWrist, lElbow);
     wpn.visible = !scoped;
 
     /* campo de visão */
