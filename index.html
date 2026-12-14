@@ -999,7 +999,11 @@ function init(data) {
   prof([[0.026, -0.05], [0.026, -0.064], [0.025, -0.075, 0.012, -0.075], [-0.028, -0.073], [-0.04, -0.072, -0.043, -0.062], [-0.043, -0.056], [-0.036, -0.056], [-0.036, -0.061],
     [-0.034, -0.066, -0.026, -0.067], [0.012, -0.068], [0.019, -0.068, 0.019, -0.062], [0.019, -0.05]], 0.012, GM.body, gun, 0.0012);
   bx(0.004, 0.014, 0.005, GM.metal, 0, -0.058, -0.005);
-  prof([[-0.03, -0.044], [-0.066, -0.044], [-0.098, -0.142], [-0.074, -0.154], [-0.05, -0.136], [-0.055, -0.118], [-0.045, -0.1], [-0.05, -0.082], [-0.036, -0.062]], 0.032, GM.rubber);
+  /* empunhadura de trás de polímero: frente reta (sem ondas para os dedos), mais em pé, cauda de castor em cima,
+     costas com barriga para a palma e base alargada; laterais arredondadas */
+  const GB = [[-0.0952, -0.1415], [-0.0895, -0.1], [-0.0725, -0.062]];   /* curva das costas (de baixo para cima) */
+  prof([[-0.034, -0.044], [-0.04, -0.094, -0.0535, -0.138], [-0.0555, -0.1465], [-0.074, -0.151], [-0.093, -0.1515], [-0.097, -0.151, -0.0952, -0.1415],
+    [...GB[1], ...GB[2]], [-0.077, -0.0515, -0.0885, -0.0495], [-0.0975, -0.0485, -0.0965, -0.0425], [-0.066, -0.043]], 0.031, GM.rubber, gun, 0.0055, null, true);
   const magP = new THREE.Group(); gun.add(magP);
   prof([[0.037, -0.07], [0.098, -0.07], [0.103, -0.12, 0.114, -0.175], [0.126, -0.228, 0.142, -0.262], [0.146, -0.276], [0.082, -0.292], [0.072, -0.278], [0.058, -0.226, 0.049, -0.17], [0.041, -0.12, 0.037, -0.07]], 0.026, GM.dark, magP);
   prof([[0.146, -0.272], [0.153, -0.284], [0.084, -0.3], [0.078, -0.288]], 0.03, GM.body, magP, 0.001);
@@ -1122,15 +1126,28 @@ function init(data) {
     const cab = new THREE.CatmullRomCurve3([V3(cx + 0.002, cy, -0.188), V3(-0.029, 0.018, -0.18), V3(-0.0305, 0.004, -0.205), V3(-0.0305, 0.004, -0.33), V3(-0.022, -0.026, -0.39),
       V3(0.0, -0.0325, -0.405), V3(0.024, -0.026, -0.39), V3(0.036, -0.012, -0.366), V3(LX, LY - 0.002, -0.353)]);
     mk(new THREE.TubeGeometry(cab, 70, 0.0017, 6, false), GM.rubber, gun); }
-  /* textura de pegada nas laterais da empunhadura de trás */
-  { const sh = [], A = [-0.052, -0.066], B = [-0.074, -0.128], L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L;
-    for (let i = 0; i < 5; i++) for (let j = -1; j <= 1; j++) {
-      const cx = A[0] + ux * L * i / 8 + -uy * j * 0.0085, cy = A[1] + uy * L * i / 8 + ux * j * 0.0085, d = 0.0019;
-      sh.push(shape([[cx - d, cy], [cx, cy + d], [cx + d, cy], [cx, cy - d]]));
+  /* desenhos da empunhadura de trás: pontilhado de pegada nas laterais, frisos nas costas e a emenda da base */
+  sideDecal(gun, -0.1, -0.03, -0.153, -0.042, 0.0162, (g, X, Y) => {
+    const q = (a, c, b, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * c + t * t * b;
+    const bk = t => [q(GB[0][0], GB[1][0], GB[2][0], t), q(GB[0][1], GB[1][1], GB[2][1], t)];
+    g.save(); g.beginPath();                                                           /* área do pontilhado: entre a frente e os frisos */
+    g.moveTo(X(-0.0405), Y(-0.07)); g.quadraticCurveTo(X(-0.0455), Y(-0.1), X(-0.0545), Y(-0.131));
+    for (let i = 0; i <= 10; i++) { const [x, y] = bk(0.1 + 0.75 * i / 10); g.lineTo(X(x + 0.0135), Y(y)); }
+    g.closePath(); g.clip();
+    let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    for (let y = Y(-0.06); y < Y(-0.135); y += 8) for (let x = X(-0.1) - 8; x < X(-0.03) + 8; x += 8) {
+      const px = x + (rnd() - 0.5) * 6, py = y + (rnd() - 0.5) * 6, rr2 = 1.6 + rnd() * 1.2;
+      g.fillStyle = 'rgba(255,255,255,.09)'; g.beginPath(); g.arc(px - 0.8, py - 0.8, rr2, 0, 6.283); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.42)'; g.beginPath(); g.arc(px + 0.6, py + 0.6, rr2, 0, 6.283); g.fill(); }
+    g.restore();
+    for (let i = 0; i < 13; i++) {                                                      /* frisos nas costas, de través */
+      const t = 0.1 + 0.75 * i / 12, [x, y] = bk(t), [x2, y2] = bk(t + 0.01), dx = x2 - x, dy = y2 - y, l = Math.hypot(dx, dy), nx = dy / l, ny = -dx / l;
+      const ln = (o, c, w) => { g.beginPath(); g.moveTo(X(x + nx * 0.0035), Y(y + ny * 0.0035) + o); g.lineTo(X(x + nx * 0.0105), Y(y + ny * 0.0105) + o); g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.stroke(); };
+      ln(-1.6, 'rgba(0,0,0,.6)', 3.4); ln(1.4, 'rgba(255,255,255,.07)', 2);   /* sulco escuro com borda clara embaixo (borracha não brilha muito) */
     }
-    const P = (t, k) => [A[0] + ux * L * t - uy * k, A[1] + uy * L * t + ux * k];
-    sh.push(shape([P(0.6, -0.0075), P(0.6, 0.0075), P(0.8, -0.0075)]), shape([P(0.72, 0.0075), P(0.95, 0.0075), P(0.95, -0.0075)]));   /* recortes vazados */
-    mk(merged([-1, 1].map(sx => panelG(sh, V3(sx * 0.0162, 0, 0), V3(0, 0, -1), V3(0, 1, 0)))), GM.hole, gun); }
+    for (const [o, c, w] of [[-1.2, 'rgba(255,255,255,.08)', 2], [1.2, 'rgba(0,0,0,.55)', 2.4]]) {   /* emenda da base */
+      g.beginPath(); g.moveTo(X(-0.0535), Y(-0.1365) + o); g.lineTo(X(-0.0935), Y(-0.1395) + o); g.strokeStyle = c; g.lineWidth = w; g.stroke(); }
+  });
   /* coronha em "losango", como as de polímero de verdade: bloco de cima comprido em volta do tubo (com o painel texturizado),
      soleira alta atrás, e embaixo uma armação mais fina: a aba da frente (com o recorte triangular), a perna inclinada e a base quase reta.
      Os pontos foram tirados de uma foto de lado (em pixels) e convertidos para metros por SX/SY. */
