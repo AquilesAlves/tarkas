@@ -386,7 +386,7 @@ function init(data) {
   const STD = (c, r, mt, o = {}) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: mt, ...o }); m.color.convertSRGBToLinear(); return m; };
 
   /* luz */
-  const hemi = new THREE.HemisphereLight(0xa3acc4, 0x2b2824, 0.62); scene.add(hemi);
+  const hemi = new THREE.HemisphereLight(0xa3acc4, 0x7a766c, 0.62); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xd9dcff, 0.36);
   sun.position.set(6, 40, 30); sun.target.position.set(0, 0, -50); scene.add(sun, sun.target);
   sun.shadow.mapSize.set(2048, 2048);
@@ -396,7 +396,7 @@ function init(data) {
   /* galpão (estande de treino): tudo daqui até as placas vai para um grupo que sai da cena quando o mapa é o X1 */
   const trainN0 = scene.children.length;
   const HW = 8, Z0 = 8, Z1 = -122, HH = 6, PZ = 4, LAMPS = [2, -12, -26, -40, -54, -68, -82, -96];
-  const spots = LAMPS.map(z => { const s = new THREE.SpotLight(0xe4e8ff, 1.5, 24, 0.8, 0.75, 1.3); s.position.set(0, HH - 0.15, z); s.target.position.set(0, 0, z - 1); scene.add(s, s.target); return s; });
+  const spots = LAMPS.map(z => { const s = new THREE.SpotLight(0xe4e8ff, 1.7, 24, 0.8, 0.75, 1.3); s.position.set(0, HH - 0.15, z); s.target.position.set(0, 0, z - 1); scene.add(s, s.target); return s; });
   let boxes = [], solid = [];
   function canvasTex(draw, size = 256) { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }
   /* modo leve: a grade é feita de linhas de verdade sobre uma cor lisa. Textura grande no chão e nas paredes
@@ -497,7 +497,7 @@ function init(data) {
   function crates(list) {   /* todas as caixas de um mapa numa malha só, com as sombras macias embaixo */
     const gs = [], sh = [];
     for (const [x, z, w, y0 = 0] of list) { gs.push(boxG(w, w, w, x, y0 + w / 2, z)); boxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - w / 2, z1: z + w / 2, y0, y1: y0 + w }); if (!y0) sh.push(flatG(w + 0.6, w + 0.6, x, 0.008, z)); }
-    const m = mk(merged(gs), crateM, scene); m.castShadow = m.receiveShadow = true; solid.push(m);
+    const m = mk(merged(gs), crateM, scene); m.castShadow = m.receiveShadow = true; m.userData.pen = 1; solid.push(m);   /* bala atravessa madeira */
     scene.add(new THREE.Mesh(merged(sh), shMat(blobTex)));
   }
 
@@ -613,7 +613,7 @@ function init(data) {
     { const lm = new THREE.MeshBasicMaterial({ color: 0xdfe5f2 }), g = [];
       for (const x of [-5, 5]) for (const z of LZ) g.push(new THREE.BoxGeometry(0.3, 0.06, 3).translate(x, XH - 0.04, ZX + z));
       scene.add(new THREE.Mesh(merged(g), lm)); }
-    for (const z of [-10, 10]) { const s = new THREE.SpotLight(0xe4e8ff, 1.6, 26, 1.0, 0.75, 1.3); s.position.set(0, XH - 0.15, ZX + z); s.target.position.set(0, 0, ZX + z - 1); s.visible = S.quality === 'bonita'; scene.add(s, s.target); spots.push(s); }
+    for (const z of [-10, 10]) { const s = new THREE.SpotLight(0xe4e8ff, 1.9, 26, 1.0, 0.75, 1.3); s.position.set(0, XH - 0.15, ZX + z); s.target.position.set(0, 0, ZX + z - 1); s.visible = S.quality === 'bonita'; scene.add(s, s.target); spots.push(s); }
     { const gs = [], strip = (w, x, z, ry) => { const g = new THREE.PlaneGeometry(w, 0.9); g.rotateX(-Math.PI / 2); g.rotateY(ry); g.translate(x, 0.007, z); return g; };
       gs.push(strip(XL * 2, -XW + 0.45, ZX, -Math.PI / 2), strip(XL * 2, XW - 0.45, ZX, Math.PI / 2), strip(XW * 2, 0, ZX + XL - 0.45, Math.PI), strip(XW * 2, 0, ZX - XL + 0.45, 0));
       scene.add(new THREE.Mesh(merged(gs), shMat(edgeTex))); }
@@ -1056,7 +1056,7 @@ function init(data) {
     p.push(boxG(0.003, 0.007, 0.028, -0.0145, 0.04, ZR - 0.118, 0, -0.12, 0));
     mk(merged(p), GM.dark, scope); }
   /* vidro da frente: escuro, com reflexo do tratamento, sem brilho de espelho */
-  const lensTex = canvasTex((g, n) => { const h = n / 2, gr = g.createRadialGradient(h * 0.85, h * 0.8, 0, h, h, h);
+  const lensTex = canvasTex((g, n) => { const h = n / 2, gr = g.createRadialGradient(h, h, 0, h, h, h);
     gr.addColorStop(0, '#13232a'); gr.addColorStop(0.55, '#0b1519'); gr.addColorStop(0.85, '#170f22'); gr.addColorStop(1, '#050607'); g.fillStyle = gr; g.fillRect(0, 0, n, n); }, 64);
   { const fl = new THREE.Mesh(new THREE.CircleGeometry(0.0184, 28), new THREE.MeshBasicMaterial({ map: lensTex })); fl.position.set(0, SCY, ZR - 0.228); fl.rotation.y = Math.PI; scope.add(fl); }
   /* ocular: quando mira, mostra a imagem ampliada (desenhada por uma segunda câmera presa na luneta);
@@ -1072,7 +1072,7 @@ function init(data) {
   const ret3 = new THREE.Mesh(new THREE.CircleGeometry(OCU_R, 36), new THREE.MeshBasicMaterial({ map: retTex, transparent: true, depthWrite: false, toneMapped: false }));
   ret3.position.set(0, SCY, OCU_Z + 0.0003); scope.add(ret3);
   const vigTex = canvasTex((g, n) => { const h = n / 2; g.fillStyle = '#000'; g.fillRect(0, 0, n, n);
-    const gr = g.createRadialGradient(h, h, 0, h, h, h * 0.5); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.86, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    const gr = g.createRadialGradient(h, h, 0, h, h, h * 0.5); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.94, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.globalCompositeOperation = 'destination-out'; g.fillStyle = gr; g.fillRect(0, 0, n, n); }, 256);
   vigTex.wrapS = vigTex.wrapT = THREE.ClampToEdgeWrapping; vigTex.repeat.set(0.5, 0.5); vigTex.offset.set(0.25, 0.25);
   const vig = new THREE.Mesh(new THREE.CircleGeometry(OCU_R, 36), new THREE.MeshBasicMaterial({ map: vigTex, transparent: true, depthWrite: false, toneMapped: false }));
@@ -1259,7 +1259,7 @@ function init(data) {
     for (const m of QM) m.material = m.q[hq ? 1 : 0];
     for (const s of spots) s.visible = hq;
     for (const l of leveOnly) l.visible = !hq;
-    hemi.intensity = hq ? 0.22 : 0.62; sun.intensity = hq ? 0.3 : 0.36; glBase = gl.intensity = hq ? 0.35 : 0.5;
+    hemi.intensity = hq ? 0.3 : 0.74; sun.intensity = hq ? 0.36 : 0.42; glBase = gl.intensity = hq ? 0.35 : 0.5;
     scene.environment = hq ? envTex : null;
     pipRT.texture.encoding = hq ? THREE.sRGBEncoding : THREE.LinearEncoding; pipMat.needsUpdate = true;
     scene.fog.near = hq ? 14 : 18;
@@ -1348,17 +1348,18 @@ function init(data) {
       dir.addScaledVector(rW, Math.cos(an) * m).addScaledVector(uW, Math.sin(an) * m).normalize();
     }
     ray.set(sightW, dir);
-    let end = null;
+    let end = null, pk = 1;   /* pk: força que sobra depois de atravessar caixas de madeira (metade a cada caixa, no máximo duas) */
     for (const h of ray.intersectObjects(hitList, false)) {
       const u = h.object.userData;
       nW.copy(h.face.normal).transformDirection(h.object.matrixWorld);
-      if (u.t) { if (u.t.down) continue; hitTarget(u.t, u.head, h.distance); holeAt(u.t, h.point); impact(h.point, nW, h.distance, true); }
+      if (u.t) { if (u.t.down) continue; hitTarget(u.t, u.head, h.distance, pk); holeAt(u.t, h.point); impact(h.point, nW, h.distance, true); }
       else if (u.plate) { hitPlate(u.plate, h.distance); impact(h.point, nW, h.distance, false); }
-      else if (u.pl) { if (NET.rdead) continue; netHit(u.part === 'head' ? 100 : u.part === 'legs' ? 22 : 34, u.part); impact(h.point, nW, h.distance, true); }
+      else if (u.pl) { if (NET.rdead) continue; netHit(Math.round((u.part === 'head' ? 100 : u.part === 'legs' ? 22 : 34) * pk), u.part); impact(h.point, nW, h.distance, true); }
       else {
         const d = decals[dIdx++ % decals.length];
         d.position.copy(h.point).addScaledVector(nW, 0.004); d.lookAt(tmp.copy(h.point).add(nW)); d.visible = true;
         SND.impact(h.distance); impact(h.point, nW, h.distance, false);
+        if (u.pen && pk > 0.3) { pk *= 0.5; continue; }
       }
       end = h.point; break;
     }
@@ -1380,9 +1381,9 @@ function init(data) {
     camera.worldToLocal(gl.position.copy(muz));
     emit(smoke, tmp.copy(muz).addScaledVector(dir, 0.06), tmp2.copy(dir).multiplyScalar(0.9).addScaledVector(uW, 0.12), 0.8, 0.035, 0.24, (sup ? 0.14 : 0.1) * (1 - 0.5 * a), 0xb9bbbe, 0.25, 2.2);
   }
-  function hitTarget(t, headshot, dist) {
+  function hitTarget(t, headshot, dist, k = 1) {
     stats.hits++;
-    if (headshot) { stats.heads++; t.hp = 0; SND.hitHead(dist); } else { t.hp -= 26; SND.hitBody(dist); }
+    if (headshot) { stats.heads++; t.hp -= k < 1 ? 100 * k : 100; SND.hitHead(dist); } else { t.hp -= 26 * k; SND.hitBody(dist); }
     t.flash = 1;
     if (t.hp <= 0) {
       stats.kills++; msg('Abatido · ' + (headshot ? 'cabeça' : 'corpo') + ' · ' + Math.round(dist) + ' m', 2);
@@ -1482,22 +1483,40 @@ function init(data) {
   const NET = { peer: null, conn: null, host: false, on: false, sendT: 0, pingT: 0, ping: 0, score: [0, 0], hp: 100, dead: null, rdead: false, rs: null, hitT: 0, hitHead: false, dmgT: 0, waitT: 0 };
   const AVB = { x0: 0, x1: 0, z0: 0, z1: 0, y0: 0, y1: 0 };   /* o rival ocupa espaço: não dá para atravessar */
   const AV = (() => {
-    const C = { uni: [LAM(0x4a5040), STD(0x4a5040, 0.92, 0)], vest: [LAM(0x2f3329), STD(0x2f3329, 0.9, 0)], dark: [LAM(0x1e2023), STD(0x1e2023, 0.75, 0.2)], face: [LAM(0x9a7a62), STD(0x9a7a62, 0.8, 0)], steel: [LAM(0x9a9ea4), STD(0x9a9ea4, 0.4, 0.8)] };
+    const C = { uni: [LAM(0x7a6e55), STD(0x7a6e55, 0.92, 0)], vest: [LAM(0x454a37), STD(0x454a37, 0.9, 0)], dark: [LAM(0x1e2023), STD(0x1e2023, 0.75, 0.2)],
+                glove: [LAM(0x2a2b2d), STD(0x2a2b2d, 0.9, 0)], face: [LAM(0xa07e64), STD(0xa07e64, 0.8, 0)], steel: [LAM(0xb4b8bd), STD(0xb4b8bd, 0.35, 0.8)] };
     const root = new THREE.Group(); root.visible = false; scene.add(root);
     const pv = new THREE.Group(); root.add(pv);
-    const hits = [], tag = (m, part) => { m.userData = { pl: 1, part }; hits.push(m); return m; };
-    const legs = [-0.1, 0.1].map(x => { const h = new THREE.Group(); h.position.x = x; pv.add(h);
-      tag(mk(merged([boxG(0.16, 1, 0.18, 0, -0.5, 0), boxG(0.17, 0.1, 0.28, 0, -0.95, -0.05)]), C.uni, h), 'legs'); return h; });
+    const hits = [], tag = (m, part) => { m.userData = { pl: 1, part }; m.castShadow = true; hits.push(m); return m; };
+    const UP = new THREE.Vector3(0, 1, 0);
+    const limbG = (a, b, r0, r1, n = 8) => { const d = new THREE.Vector3().subVectors(b, a), g = new THREE.CylinderGeometry(r1, r0, d.length(), n);
+      g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize()))); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return g; };
+    const V = (x, y, z) => new THREE.Vector3(x, y, z), ballG = (r, x, y, z) => new THREE.SphereGeometry(r, 8, 6).translate(x, y, z);
+    /* pernas: coxa e canela com joelho que dobra */
+    const legs = [-0.1, 0.1].map(x => {
+      const hip = new THREE.Group(); hip.position.x = x; pv.add(hip);
+      tag(mk(merged([limbG(V(0, 0, 0), V(0, -0.45, 0), 0.085, 0.07), ballG(0.075, 0, -0.45, 0)]), C.uni, hip), 'legs');
+      const knee = new THREE.Group(); knee.position.y = -0.45; hip.add(knee);
+      tag(mk(merged([limbG(V(0, 0, 0), V(0, -0.4, 0), 0.068, 0.055), boxG(0.12, 0.1, 0.26, 0, -0.44, -0.05)]), C.uni, knee), 'legs');   /* canela e bota */
+      return { hip, knee };
+    });
     const torso = new THREE.Group(); pv.add(torso);
-    tag(mk(boxG(0.42, 0.62, 0.24, 0, 0.31, 0), C.uni, torso), 'body');
-    mk(merged([boxG(0.46, 0.4, 0.3, 0, 0.34, 0), boxG(0.3, 0.14, 0.06, 0, 0.24, -0.17)]), C.vest, torso);   /* colete e porta-carregadores */
+    const tg = rbox(0.4, 0.62, 0.22, 0.06); tg.translate(0, 0.31, 0);
+    tag(mk(tg, C.uni, torso), 'body');
+    const vg = rbox(0.44, 0.38, 0.29, 0.04); vg.translate(0, 0.36, 0);
+    mk(merged([vg, boxG(0.11, 0.12, 0.05, -0.12, 0.26, -0.165), boxG(0.11, 0.12, 0.05, 0, 0.26, -0.165), boxG(0.11, 0.12, 0.05, 0.12, 0.26, -0.165),   /* colete e porta-carregadores */
+               boxG(0.3, 0.34, 0.12, 0, 0.36, 0.2), boxG(0.36, 0.06, 0.24, 0, 0.0, 0)]), C.vest, torso);   /* mochila pequena e cinto */
     const head = new THREE.Group(); head.position.y = 0.66; torso.add(head);
-    tag(mk(new THREE.SphereGeometry(0.11, 12, 9).translate(0, 0.1, 0), C.face, head), 'head');
-    mk(merged([new THREE.SphereGeometry(0.128, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.55).translate(0, 0.12, 0.005), boxG(0.2, 0.05, 0.05, 0, 0.11, -0.1)]), C.dark, head);   /* capacete e óculos */
-    const arms = new THREE.Group(); arms.position.set(0, 0.52, 0); torso.add(arms);
-    mk(merged([boxG(0.09, 0.09, 0.36, 0.19, -0.08, -0.12, 0.25, 0, 0), boxG(0.09, 0.09, 0.46, -0.07, -0.1, -0.26, 0.2, -0.5, 0)]), C.uni, arms);
-    const gunM = mk(merged([boxG(0.05, 0.08, 0.46, 0.1, -0.12, -0.34), boxG(0.03, 0.03, 0.34, 0.1, -0.1, -0.73), boxG(0.04, 0.15, 0.06, 0.1, -0.21, -0.36), boxG(0.05, 0.07, 0.2, 0.1, -0.13, -0.04), boxG(0.04, 0.05, 0.08, 0.1, -0.05, -0.3)]), C.dark, arms);
-    const knifeM = mk(merged([boxG(0.025, 0.1, 0.03, 0.19, -0.12, -0.3), boxG(0.006, 0.03, 0.12, 0.19, -0.18, -0.36)]), C.steel, arms); knifeM.visible = false;
+    tag(mk(merged([new THREE.SphereGeometry(0.105, 12, 9).translate(0, 0.1, 0), limbG(V(0, -0.06, 0), V(0, 0.04, 0), 0.055, 0.05)]), C.face, head), 'head');
+    mk(merged([new THREE.SphereGeometry(0.125, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.55).translate(0, 0.12, 0.005), boxG(0.19, 0.045, 0.05, 0, 0.11, -0.095), boxG(0.25, 0.03, 0.03, 0, 0.13, 0)]), C.dark, head);   /* capacete, óculos e fones */
+    /* braços segurando a arma pela empunhadura e pelo guarda-mão (presos à mira) */
+    const arms = new THREE.Group(); arms.position.set(0, 0.56, 0); torso.add(arms);
+    const sR = V(0.2, 0, 0.02), eR = V(0.25, -0.24, -0.08), hR = V(0.1, -0.19, -0.3), sL = V(-0.2, 0, 0.02), eL = V(-0.15, -0.24, -0.3), hL = V(0.09, -0.15, -0.56);
+    mk(merged([limbG(sR, eR, 0.06, 0.05), limbG(eR, hR, 0.05, 0.042), limbG(sL, eL, 0.06, 0.05), limbG(eL, hL, 0.05, 0.042), ballG(0.065, sR.x, sR.y, sR.z), ballG(0.065, sL.x, sL.y, sL.z), ballG(0.05, eR.x, eR.y, eR.z), ballG(0.05, eL.x, eL.y, eL.z)]), C.uni, arms);
+    mk(merged([ballG(0.045, hR.x, hR.y, hR.z), ballG(0.045, hL.x, hL.y, hL.z)]), C.glove, arms);
+    const gunM = mk(merged([boxG(0.05, 0.08, 0.46, 0.1, -0.12, -0.4), boxG(0.03, 0.03, 0.34, 0.1, -0.1, -0.79), boxG(0.04, 0.15, 0.06, 0.1, -0.22, -0.4), boxG(0.05, 0.07, 0.22, 0.1, -0.13, -0.09), boxG(0.035, 0.06, 0.08, 0.1, -0.05, -0.36)]), C.dark, arms);
+    gunM.castShadow = true;
+    const knifeM = mk(merged([boxG(0.03, 0.11, 0.035, hR.x, hR.y - 0.02, hR.z), boxG(0.008, 0.045, 0.17, hR.x, hR.y - 0.08, hR.z - 0.08)]), C.steel, arms); knifeM.visible = false;
     const v = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, eye: 1.68, lean: 0, ph: 0, spd: 0, d: 0, dist: 0, atk: 0 };
     function pose(s, dt, rdead) {
       const k = 1 - Math.exp(-18 * dt), far = Math.hypot(s.x - v.x, s.z - v.z) > 3;
@@ -1507,13 +1526,17 @@ function init(data) {
       const moved = far ? 0 : Math.hypot(v.x - ox, v.z - oz); v.spd = damp(v.spd, moved / Math.max(dt, 1e-3), 8, dt);
       v.d = damp(v.d, rdead ? 1 : 0, rdead ? 6 : 10, dt); v.atk = Math.max(0, v.atk - dt * 3);
       root.position.set(v.x, v.y, v.z); root.rotation.y = v.yaw;
-      const p = clamp((1.0 - v.eye) / 0.6, 0, 1), hh = clamp(v.eye - 0.78, 0.4, 0.9);
-      pv.rotation.set(-p * Math.PI / 2, 0, v.d * Math.PI / 2); pv.position.set(0, 0.15 * Math.max(p, v.d), 1.08 * p);
-      for (const h of legs) { h.position.y = hh; h.scale.y = hh; }
-      v.ph += v.spd * dt / 1.15 * Math.PI; const sw = Math.sin(v.ph) * 0.45 * clamp(v.spd / 3, 0, 1.3) * (1 - p) * (1 - v.d);
-      legs[0].rotation.x = sw; legs[1].rotation.x = -sw;
-      torso.position.y = hh; torso.rotation.z = -v.lean * 0.42;
-      arms.rotation.x = v.pitch * (1 - p * 0.5) + (p ? p * 0.35 : 0) - v.atk * 0.8; arms.rotation.y = v.atk * 0.6; head.rotation.x = v.pitch * 0.6 * (1 - p) + p * 1.2;
+      /* agachado: tronco inclina para a frente e os joelhos dobram até o olho ficar na altura certa */
+      const p = clamp((1.0 - v.eye) / 0.6, 0, 1), cr = clamp((1.68 - v.eye) / 0.58, 0, 1) * (1 - p), tl = 0.3 * cr;
+      const hh = lerp(clamp(v.eye - 0.78 * Math.cos(tl), 0.3, 0.9), 0.9, p), th = Math.acos(clamp(hh / 0.9, 0, 1));
+      pv.rotation.set(-p * Math.PI / 2, 0, v.d * Math.PI / 2); pv.position.set(0, 0.12 * Math.max(p, v.d), (1.66 - 0.1) * p);
+      v.ph += v.spd * dt / 1.15 * Math.PI;
+      const wk = clamp(v.spd / 3, 0, 1.3) * (1 - p) * (1 - v.d);
+      legs.forEach((l, i) => { const ph = v.ph + i * Math.PI, sw = Math.sin(ph) * 0.42 * wk;
+        l.hip.position.y = hh; l.hip.rotation.x = th + sw; l.knee.rotation.x = -2 * th - Math.max(0, Math.cos(ph)) * 0.7 * wk; });
+      torso.position.y = hh; torso.rotation.set(-tl, 0, -v.lean * 0.42);
+      arms.rotation.x = v.pitch * (1 - p * 0.5) + tl + p * Math.PI / 2 * 0.92 - v.atk * 0.8; arms.rotation.y = v.atk * 0.6;
+      head.rotation.x = v.pitch * 0.6 * (1 - p) + tl + p * 1.25;
       gunM.visible = s.w !== 'k'; knifeM.visible = s.w === 'k';
       /* caixa de colisão do rival */
       const hb = rdead ? 0.01 : v.eye + 0.15;
@@ -1851,7 +1874,7 @@ function init(data) {
     const ads = sc.ads;
     const wb = bobA * (1 - a);   /* arma faz um "8" a cada dois passos */
     wpn.position.set(lerp(HIP[0], ads[0], a) + Math.sin(P.bob) * 0.013 * wb,
-                     lerp(HIP[1], ads[1], a) + Math.sin(P.bob * 2) * 0.006 * wb - 0.004 * wb + P.lnd * 0.5,
+                     lerp(HIP[1], ads[1], a) + Math.sin(P.bob * 2) * 0.006 * wb - 0.004 * wb + P.lnd * 0.5 * (1 - a),
                      lerp(HIP[2], ads[2], a));
     wpn.rotation.set(sw.x + bX + Math.sin(P.bob * 2) * 0.012 * wb, sw.y + bY + Math.sin(P.bob) * 0.02 * wb, P.roll * (1 - 0.6 * a) + Math.sin(P.bob) * 0.03 * wb);
     let gx = 0, gy = 0, gz = kick.z, grx = 0, gry = 0, grz = 0, my = 0, toMag = 0;
@@ -1942,7 +1965,7 @@ function init(data) {
      O campo dessa câmera é o tamanho aparente da ocular dividido pelo aumento, então em 1x a imagem casa com o resto da tela */
   const pv = new THREE.Vector3(), pcv = new THREE.Vector3();
   function renderPip() {
-    const on = G.started && S.sight === 'scope' && P.adsT > 0.3;
+    const on = G.started && S.sight === 'scope' && P.adsT > 0.7;
     ocu.material = on ? pipMat : ocuDark;
     if (!on) return;
     scene.updateMatrixWorld();
@@ -1950,10 +1973,10 @@ function init(data) {
     const d = Math.max(0.02, pv.distanceTo(pcv)), M = P.zoom4 ? 4 : 1;
     pipCam.fov = deg(2 * Math.atan(OCU_R / d / M)); pipCam.updateProjectionMatrix();
     scope.worldToLocal(pcv);   /* olho fora do eixo: a sombra entra pelo lado para onde o olho foi */
-    vigTex.offset.set(0.25 + clamp(pcv.x / 0.006, -3, 3) * 0.05, 0.25 + clamp((pcv.y - SCY) / 0.006, -3, 3) * 0.05);
+    vigTex.offset.set(0.25 + clamp(pcv.x / 0.006, -3, 3) * 0.03, 0.25 + clamp((pcv.y - SCY) / 0.006, -3, 3) * 0.03);
     const sz = clamp(Math.round(Hh * R.getPixelRatio() * 0.5 / 64) * 64, 256, 1024);
     if (pipRT.width !== sz) pipRT.setSize(sz, sz);
-    scope.visible = false; R.setRenderTarget(pipRT); R.render(scene, pipCam); R.setRenderTarget(null); scope.visible = true;
+    wpn.visible = false; R.setRenderTarget(pipRT); R.render(scene, pipCam); R.setRenderTarget(null); wpn.visible = true;   /* a arma e o trilho não aparecem dentro da luneta */
   }
   function loop(now) {
     requestAnimationFrame(loop);

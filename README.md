@@ -26,6 +26,7 @@ Abra o jogo em **https://aquilesalves.github.io/tarkas/** (dentro do Claude a p�
 - O rival aparece como um boneco que anda, corre, agacha, deita, faz lean e mira para onde está olhando, com arma ou faca na mão. Dá para ouvir os passos e os tiros dele, mais baixos de longe.
 - Vida 100: tiro na cabeça mata, no corpo tira 34, na perna 22. Faca: corte 55, estocada ou cabeça 100.
 - Quem morre fica 3 segundos no chão e volta no seu lado. O placar e o ping aparecem no alto da tela, a vida no canto de baixo.
+- As balas atravessam as caixas de madeira, perdendo metade do dano em cada uma (no máximo duas); paredes e concreto seguram o tiro.
 - Quem atira confere o acerto no próprio jogo e avisa o outro (como no CS: vale o que o atirador viu).
 - Em redes muito fechadas (algumas de empresa ou 4G) a ligação direta pode não abrir; o PeerJS tenta passar pelos servidores de repasse dele, mas pode falhar.
 
