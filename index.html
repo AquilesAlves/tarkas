@@ -1236,7 +1236,7 @@ function init(data) {
   /* luneta 1-4x: tubo de 30 mm, ocular grande com borracha, anel de aumento com alavanca, torres serrilhadas
      e objetiva com o vidro afundado ~1 cm dentro da boca, como numa luneta de verdade */
   const scope = new THREE.Group(); gun.add(scope);
-  const SCY = 0.082, ZR = 0.078, OCU_R = 0.0217, OCU_Z = ZR - 0.0015, EYE = 0.045;   /* EYE: distância do olho até a ocular */
+  const SCY = 0.082, ZR = 0.078, OCU_R = 0.0217, OCU_Z = ZR - 0.0015, EYE = 0.075;   /* EYE: distância do olho até a ocular */
   lathe([[OCU_R + 0.0002, 0.0015], [OCU_R + 0.0005, 0.0003], [0.0238, 0], [0.0242, 0.0005], [0.0242, 0.05], [0.0236, 0.052], [0.0174, 0.064], [0.0166, 0.067], [0.0166, 0.071],
          [0.0166, 0.168], [0.0178, 0.175], [0.0222, 0.195], [0.0228, 0.2], [0.0228, 0.236], [0.022, 0.2405], [0.0188, 0.2405], [0.0184, 0.237], [0.0182, 0.228]], GM.optic, ZR, SCY, scope, 32);
   { const g = new THREE.RingGeometry(OCU_R + 0.0006, 0.0237, 32); g.translate(0, SCY, ZR + 0.0001); mk(g, GM.metal, scope); }   /* aro claro e fino na ponta da ocular, como na foto */
