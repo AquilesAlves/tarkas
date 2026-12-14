@@ -887,10 +887,10 @@ function init(data) {
     for (let i = 1; i < cmds.length; i++) { const c = cmds[i]; if (c.length === 4) s.quadraticCurveTo(c[0], c[1], c[2], c[3]); else s.lineTo(c[0], c[1]); }
     return s;
   }
-  function prof(cmds, w, mat, parent = gun, bv = 0.0018, holes) {
+  function prof(cmds, w, mat, parent = gun, bv = 0.0018, holes, round) {
     const sh = shape(cmds);
     for (const h of holes || []) { const q = new THREE.Path(); q.moveTo(h[0][0], h[0][1]); for (let i = 1; i < h.length; i++) h[i].length === 4 ? q.quadraticCurveTo(...h[i]) : q.lineTo(...h[i]); sh.holes.push(q); }
-    const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.001, w - 2 * bv), bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelSegments: 2, curveSegments: 8 });
+    const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.001, w - 2 * bv), bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelOffset: round ? -bv : 0, bevelSegments: round ? 4 : 2, curveSegments: 8 });
     g.translate(0, 0, -(w - 2 * bv) / 2); g.rotateY(Math.PI / 2);
     return mk(g, mat, parent);
   }
@@ -978,24 +978,36 @@ function init(data) {
     const BK = curve([[[0.037, -0.07], [0.041, -0.12], [0.049, -0.17]], [[0.049, -0.17], [0.058, -0.226], [0.072, -0.278]]]);
     const at = (P, y) => { for (let i = 1; i < P.length; i++) if (P[i][1] <= y) { const a = P[i - 1], b = P[i], t = (y - a[1]) / (b[1] - a[1]); return a[0] + (b[0] - a[0]) * t; } return P[P.length - 1][0]; };
     const pt = (y, f) => { const b = at(BK, y), fr = at(FR, y); return [b + (fr - b) * f, y]; };
-    sideDecal(magP, 0.03, 0.152, -0.282, -0.066, 0.0134, (g, X, Y) => {
+    sideDecal(magP, 0.03, 0.152, -0.282, -0.066, 0.0143, (g, X, Y) => {
       const L = (a, b) => () => { g.beginPath(); g.moveTo(X(a[0]), Y(a[1])); g.lineTo(X(b[0]), Y(b[1])); };
       const col = (f, y0, y1) => () => { g.beginPath(); for (let i = 0; i <= 24; i++) { const [x, y] = pt(y0 + (y1 - y0) * i / 24, f); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); } };
-      const rows = [-0.128, -0.155, -0.182, -0.209, -0.236, -0.262];
-      for (const y of rows) groove(g, L(pt(y, 0.07), pt(y, 0.93)), true, 2.6);
-      for (const f of [0.07, 0.36, 0.64, 0.93]) groove(g, col(f, rows[0], rows[rows.length - 1]), true, 2.6);
       groove(g, L(pt(-0.112, 0.05), pt(-0.112, 0.95)), false, 2.4);                                                  /* friso abaixo do topo */
       g.save(); g.beginPath(); const [ax, ay] = pt(-0.078, 0.1), [bx2, by] = pt(-0.104, 0.62); g.rect(X(ax), Y(ay), X(bx2) - X(ax), Y(by) - Y(ay)); g.clip();   /* área de pegada pontilhada */
       for (let yy = Y(ay); yy < Y(by); yy += 7) for (let xx = Math.min(X(ax), X(bx2)) + ((yy / 7) % 2) * 3.5; xx < Math.max(X(ax), X(bx2)); xx += 7) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(xx, yy, 3, 3); g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(xx, yy - 1.5, 3, 1.2); }
       g.restore();
+      const rows = [-0.128, -0.155, -0.182, -0.209, -0.236, -0.262];   /* sombreado dos frisos em 3D, para lerem também de frente */
+      for (const y of rows) groove(g, L(pt(y, 0.07), pt(y, 0.93)), true, 2.4);
+      for (const f of [0.07, 0.36, 0.64, 0.93]) groove(g, col(f, rows[0], rows[rows.length - 1]), true, 2.4);
       const [wx, wy] = pt(-0.08, 0.74), [wx2, wy2] = pt(-0.1, 0.92); groove(g, () => { g.beginPath(); g.rect(Math.min(X(wx), X(wx2)), Y(wy), Math.abs(X(wx2) - X(wx)), Y(wy2) - Y(wy)); }, false, 2.4);   /* janelinha */
-    }); }
+    });
+    /* grade em relevo de verdade: frisos finos seguindo a curva do carregador (vão para a mesma malha do carregador) */
+    const rows = [-0.128, -0.155, -0.182, -0.209, -0.236, -0.262], ribs = [];
+    const rib = (a, b) => { const dz = -(b[0] - a[0]), dy = b[1] - a[1], L = Math.hypot(dz, dy) + 0.0014;
+      for (const sx of [-1, 1]) ribs.push(boxG(0.0014, 0.0018, L, sx * 0.0134, (a[1] + b[1]) / 2, -(a[0] + b[0]) / 2, Math.atan2(-dy, dz))); };
+    for (const y of rows) rib(pt(y, 0.07), pt(y, 0.93));
+    for (const f of [0.07, 0.36, 0.64, 0.93]) for (let i = 1; i < rows.length; i++) rib(pt(rows[i - 1], f), pt(rows[i], f));
+    mk(merged(ribs), GM.dark, magP); }
   cylZ(0.0155, 0.2, GM.body, 0, -0.003, 0.19);
   /* coronha: bloco de cima comprido em volta do tubo, soleira alta atrás, e uma perna reta ligando a frente direto ao pé da soleira, com o vão aberto no meio */
   /* a coronha entra quase toda no tubo: só aparecem a porca e a plaquinha atrás do corpo. Na frente, um "nariz" desce inclinado e a perna sai dele */
   prof([[-0.125, 0.012], [-0.126, 0.019, -0.134, 0.0195], [-0.2, 0.024], [-0.338, 0.027], [-0.35, 0.027, -0.351, 0.018], [-0.352, -0.1], [-0.351, -0.108, -0.342, -0.109],
     [-0.162, -0.039], [-0.146, -0.033, -0.136, -0.024], [-0.127, -0.016, -0.125, -0.006]],
-    0.044, GM.body, gun, 0.0022, [[[-0.2, -0.03], [-0.326, -0.03], [-0.329, -0.03, -0.329, -0.034], [-0.329, -0.085], [-0.329, -0.09, -0.323, -0.088], [-0.206, -0.042], [-0.199, -0.039, -0.2, -0.03]]]);
+    0.044, GM.body, gun, 0.0065, [[[-0.2, -0.03], [-0.326, -0.03], [-0.329, -0.03, -0.329, -0.034], [-0.329, -0.085], [-0.329, -0.09, -0.323, -0.088], [-0.206, -0.042], [-0.199, -0.039, -0.2, -0.03]]], true);
+  /* relevos da coronha em 3D (poucos triângulos, juntados na mesma malha): borda do painel, alavanca e encaixe de bandoleira */
+  { const rim = shape([[-0.211, 0.0175], [-0.335, 0.0175], [-0.335, -0.0225], [-0.211, -0.0225]]), hole = new THREE.Path(); hole.moveTo(-0.2128, 0.0157); hole.lineTo(-0.2128, -0.0207); hole.lineTo(-0.3332, -0.0207); hole.lineTo(-0.3332, 0.0157); rim.holes.push(hole);
+    const side = (sh, d) => { const out = []; for (const sx of [-1, 1]) { const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 4 }); g.rotateY(Math.PI / 2); g.translate(sx > 0 ? 0.0218 : -0.0218 - d, 0, 0); out.push(g); } return out; };
+    mk(merged([...side(rim, 0.0012), ...side(rr(0.02, 0.0095, 0.003, 0.003, -0.1475, -0.017), 0.0016), cylXG(0.0058, 0.047, 0, -0.046, 0.3405, 14)]), GM.body, gun);
+    mk(merged([cylXG(0.0036, 0.0475, 0, -0.046, 0.3405, 12)]), GM.hole, gun); }
   prof([[-0.35, 0.027], [-0.366, 0.027], [-0.367, -0.11], [-0.35, -0.111]], 0.046, GM.rubber, gun, 0.002);
   /* guarda-mão chanfrado, com fendas M-LOK nas laterais e recortes vazados nos chanfros */
   const GW = 0.028, GH = 0.029, GC = 0.011, oct = (w, h, c) => shape([[-w + c, h], [w - c, h], [w, h - c], [w, -h + c], [w - c, -h], [-w + c, -h], [-w, -h + c], [-w, h - c]]);
@@ -1105,16 +1117,14 @@ function init(data) {
   /* desenhos da coronha: painel texturizado no bloco de cima, alavanca de ajuste, encaixe de bandoleira e frisos da soleira */
   sideDecal(gun, -0.368, -0.123, -0.112, 0.03, 0.0235, (g, X, Y) => {
     const RR = (x0, x1, y0, y1, r) => () => { const a = Math.min(X(x0), X(x1)), b = Math.max(X(x0), X(x1)); g.beginPath(); g.roundRect ? g.roundRect(a, Y(y0), b - a, Y(y1) - Y(y0), r) : g.rect(a, Y(y0), b - a, Y(y1) - Y(y0)); };
-    groove(g, RR(-0.212, -0.334, 0.017, -0.022, 14), false, 2.6);
+    groove(g, RR(-0.2115, -0.3345, 0.0172, -0.0222, 4), true, 2.4);                  /* sombreado da borda do painel e da alavanca (que são 3D) */
+    groove(g, RR(-0.1375, -0.1575, -0.0123, -0.0217, 10), true, 2.2);
     g.save(); RR(-0.214, -0.332, 0.015, -0.02, 12)(); g.clip();                       /* textura em escamas dentro do painel */
     for (let y = Y(0.015) - 6; y < Y(-0.02) + 12; y += 11) for (let x = Math.min(X(-0.214), X(-0.332)) - 12 + ((y / 11) % 2) * 9; x < Math.max(X(-0.214), X(-0.332)) + 12; x += 18) {
       g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 9, y + 7, x + 18, y); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 2; g.stroke();
       g.beginPath(); g.moveTo(x, y - 2); g.quadraticCurveTo(x + 9, y + 5, x + 18, y - 2); g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 1.2; g.stroke(); }
     g.restore();
-    groove(g, RR(-0.137, -0.158, -0.012, -0.022, 6), true, 2.2);                     /* alavanca de ajuste no nariz da frente */
     groove(g, () => { g.beginPath(); g.moveTo(X(-0.13), Y(0.014)); g.quadraticCurveTo(X(-0.15), Y(0.004), X(-0.152), Y(-0.008)); }, false, 2.2);   /* friso do nariz */
-    const cx = X(-0.3405), cy = Y(-0.046);                                           /* encaixe de bandoleira na soleira */
-    g.fillStyle = 'rgba(0,0,0,.7)'; g.beginPath(); g.arc(cx, cy, 15, 0, 6.283); g.fill(); groove(g, () => { g.beginPath(); g.arc(cx, cy, 22, 0, 6.283); }, true, 2.4);
     for (let i = 0; i < 9; i++) { const y = 0.018 - i * 0.0136; groove(g, () => { g.beginPath(); g.moveTo(X(-0.3535), Y(y)); g.lineTo(X(-0.3645), Y(y)); }, false, 3); }   /* frisos da soleira */
   });
   { const pk = [], fl = [];
