@@ -71,6 +71,15 @@ output{font-variant-numeric:tabular-nums;color:#f6f2e4;font-weight:600}
 #hp.low i{background:#ff4636}
 #hitm{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0}
 #dmg{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,rgba(150,0,0,0) 40%,rgba(170,12,0,.8) 100%)}
+.txt{display:grid;gap:6px;font-size:15px;color:var(--mute)}
+#nick{min-height:44px;border-radius:6px;background:#26282a;color:#f6f2e4;border:1px solid rgba(255,255,255,.22);font:600 18px/1 Barlow,sans-serif;padding:0 12px;max-width:320px}
+#nick:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#feed{position:absolute;top:12px;right:14px;display:grid;gap:5px;justify-items:end;font:600 17px/1.2 'Barlow Condensed',Barlow,sans-serif;color:#f3efe2}
+#feed div{background:rgba(10,11,12,.6);padding:5px 10px;border-radius:4px;transition:opacity .5s;white-space:nowrap}
+#feed i{font-style:normal;color:#aeab96;margin:0 6px}
+.en{color:#ff4a3a}
+#score .en{font-weight:700}
+#tag{position:absolute;left:0;top:0;display:none;font:700 17px/1 'Barlow Condensed',Barlow,sans-serif;color:#ff4a3a;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;will-change:transform}
 .netrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #netCode{min-height:44px;width:9em;border-radius:6px;background:#26282a;color:#f6f2e4;border:1px solid rgba(255,255,255,.22);font:700 20px/1 'Barlow Condensed',Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:0 12px}
 #netCode:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -97,6 +106,8 @@ button:disabled{opacity:.5;cursor:default}
     <div id="dmg"></div>
     <svg id="hitm" viewBox="-13 -13 26 26" aria-hidden="true"><path d="M-11-11L-5-5M11-11L5-5M-11 11L-5 5M11 11L5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
     <div id="score" role="status"></div>
+    <div id="feed" aria-live="polite"></div>
+    <div id="tag"></div>
     <div id="hp" aria-label="Vida"><div class="bar"><i></i></div><span>100</span></div>
     <div id="ammo" aria-label="Carregadores"></div>
     <div id="msg" role="status"></div>
@@ -114,6 +125,11 @@ button:disabled{opacity:.5;cursor:default}
       <section class="card" aria-labelledby="hNet">
         <h2 id="hNet">Online: X1 contra um amigo</h2>
         <p class="hint">Um cria a sala e passa o código; o outro digita o código e entra. Os dois jogos se ligam direto, sem servidor. O mapa é o X1: quem cria nasce no lado A, quem entra no B, e quem morre volta em 3 segundos. Funciona em <a href="https://aquilesalves.github.io/tarkas/" target="_blank" rel="noopener" style="color:var(--acc)">aquilesalves.github.io/tarkas</a> (dentro do Claude a página bloqueia conexões).</p>
+        <label class="txt" for="nick">Seu nome no jogo<input id="nick" maxlength="16" placeholder="Jogador" autocomplete="nickname" spellcheck="false"></label>
+        <fieldset class="seg"><legend>Modo (vale o de quem cria a sala)</legend><div>
+          <label><input type="radio" name="netMode" value="rodadas"><span>Rodadas: matou ou morreu, os dois voltam ao início</span></label>
+          <label><input type="radio" name="netMode" value="livre"><span>Livre: só quem morre volta, em 3 s</span></label>
+        </div></fieldset>
         <div class="netrow"><button id="netHost" class="ghost" type="button">Criar sala</button></div>
         <div class="netrow"><input id="netCode" maxlength="6" placeholder="CÓDIGO" autocomplete="off" spellcheck="false" aria-label="Código da sala"><button id="netJoin" class="ghost" type="button">Entrar na sala</button></div>
         <p id="netStatus" role="status"></p>
@@ -228,7 +244,7 @@ const DMODE = { sprint: 'hold', crouch: 'toggle', prone: 'toggle', leanL: 'toggl
 const KN = { Space: 'Espaço', ShiftLeft: 'Shift esq.', ShiftRight: 'Shift dir.', ControlLeft: 'Ctrl esq.', ControlRight: 'Ctrl dir.', AltLeft: 'Alt esq.', AltRight: 'Alt dir.', Tab: 'Tab', CapsLock: 'Caps Lock', Enter: 'Enter', Backspace: 'Backspace', Backquote: "'", Mouse0: 'Botão esquerdo', Mouse1: 'Botão do meio', Mouse2: 'Botão direito', Mouse3: 'Lateral de trás', Mouse4: 'Lateral da frente', WheelUp: 'Rodinha p/ cima', WheelDown: 'Rodinha p/ baixo', ArrowUp: 'Seta cima', ArrowDown: 'Seta baixo', ArrowLeft: 'Seta esq.', ArrowRight: 'Seta dir.' };
 const keyName = c => !c ? '—' : KN[c] || (c.startsWith('Key') ? c.slice(3) : c.startsWith('Digit') ? c.slice(5) : c.startsWith('Numpad') ? 'Num ' + c.slice(6) : c);
 
-const DEF = { sight: 'holo', sensHip: 1, sensAds: 0.8, sensZoom: 0.3, fov: 70, vol: 0.7, quality: 'leve', dot: false, fps: false, ammo: 'infinita', grip: 'curva', color: 'preta', tracers: true, muzzle: 'sup', targets: 'caem', res: 'auto', aa: 'normal', fs: true, map: 'treino', binds: { ...DBIND }, modes: { ...DMODE } };
+const DEF = { sight: 'holo', sensHip: 1, sensAds: 0.8, sensZoom: 0.3, fov: 70, vol: 0.7, quality: 'leve', dot: false, fps: false, ammo: 'infinita', grip: 'curva', color: 'preta', tracers: true, muzzle: 'sup', targets: 'caem', res: 'auto', aa: 'normal', fs: true, map: 'treino', nick: '', netMode: 'rodadas', binds: { ...DBIND }, modes: { ...DMODE } };
 const S = JSON.parse(JSON.stringify(DEF));
 const stats = { shots: 0, hits: 0, heads: 0, kills: 0 };
 function loadCfg(s) {
@@ -1354,7 +1370,7 @@ function init(data) {
       nW.copy(h.face.normal).transformDirection(h.object.matrixWorld);
       if (u.t) { if (u.t.down) continue; hitTarget(u.t, u.head, h.distance, pk); holeAt(u.t, h.point); impact(h.point, nW, h.distance, true); }
       else if (u.plate) { hitPlate(u.plate, h.distance); impact(h.point, nW, h.distance, false); }
-      else if (u.pl) { if (NET.rdead) continue; netHit(Math.round((u.part === 'head' ? 100 : u.part === 'legs' ? 22 : 34) * pk), u.part); impact(h.point, nW, h.distance, true); }
+      else if (u.pl) { if (NET.rdead) continue; netHit(Math.round((u.part === 'head' ? 100 : u.part === 'legs' ? 22 : 34) * pk), u.part, 'g'); impact(h.point, nW, h.distance, true); }
       else {
         const d = decals[dIdx++ % decals.length];
         d.position.copy(h.point).addScaledVector(nW, 0.004); d.lookAt(tmp.copy(h.point).add(nW)); d.visible = true;
@@ -1416,7 +1432,7 @@ function init(data) {
     if (u.t) {
       const t = u.t; t.flash = 1; t.hp -= kind === 'stab' || u.head ? 100 : 55; slashAt(t, best.point, kind === 'stab'); SND.stab();
       if (t.hp <= 0) { stats.kills++; msg('Abatido · faca', 2); if (S.targets === 'tracking') t.hp = 100; else { t.down = true; t.timer = 3; SND.fall(1); } }
-    } else if (u.pl) { netHit(kind === 'stab' || u.part === 'head' ? 100 : 55, u.part); SND.stab(); }
+    } else if (u.pl) { netHit(kind === 'stab' || u.part === 'head' ? 100 : 55, u.part, 'k'); SND.stab(); }
     else if (u.plate) { u.plate.w += 1.2; SND.steel(1050, 0.22, 1); }
     else { SND.scrape(); impact(best.point, nW, best.distance, false); }
   }
@@ -1480,7 +1496,7 @@ function init(data) {
      Um cria a sala e recebe um código; o outro digita o código. O servidor público do PeerJS só apresenta
      um navegador ao outro; depois os dois trocam posição, mira e tiros direto, umas 30 vezes por segundo.
      Quem atira confere o acerto e avisa o outro, que desconta a própria vida */
-  const NET = { peer: null, conn: null, host: false, on: false, sendT: 0, pingT: 0, ping: 0, score: [0, 0], hp: 100, dead: null, rdead: false, rs: null, hitT: 0, hitHead: false, dmgT: 0, waitT: 0 };
+  const NET = { rname: 'Rival', mode: 'rodadas', round: 1, roundT: null, tagT: 0, tagOn: false, peer: null, conn: null, host: false, on: false, sendT: 0, pingT: 0, ping: 0, score: [0, 0], hp: 100, dead: null, rdead: false, rs: null, hitT: 0, hitHead: false, dmgT: 0, waitT: 0 };
   const AVB = { x0: 0, x1: 0, z0: 0, z1: 0, y0: 0, y1: 0 };   /* o rival ocupa espaço: não dá para atravessar */
   const AV = (() => {
     const C = { uni: [LAM(0x7a6e55), STD(0x7a6e55, 0.92, 0)], vest: [LAM(0x454a37), STD(0x454a37, 0.9, 0)], dark: [LAM(0x1e2023), STD(0x1e2023, 0.75, 0.2)],
@@ -1545,7 +1561,7 @@ function init(data) {
       if (s.gr && !rdead) { v.dist += moved; const st = s.spr ? 1.75 : [1.15, 0.75, 0.55][s.st] || 1.15;
         if (v.dist >= st) { v.dist -= st; const d = Math.hypot(v.x - P.x, v.z - P.z); SND.stepFar(s.spr ? 1 : s.st === 1 ? 0.35 : s.st === 2 ? 0.3 : 0.65, d); } }
     }
-    return { root, hits, pose, v };
+    return { root, hits, pose, v, head };
   })();
   const scoreEl = $('#score'), hpEl = $('#hp'), hitmEl = $('#hitm'), dmgEl = $('#dmg'), netStatus = $('#netStatus');
   const r3 = n => Math.round(n * 1000) / 1000;
@@ -1568,7 +1584,7 @@ function init(data) {
     NET.conn = NET.peer = null;
   }
   async function netHost() {
-    netEnd(''); setStatus('Abrindo a sala…'); netButtons(true);
+    netEnd(''); NET.rname = 'Rival'; NET.mode = S.netMode; setStatus('Abrindo a sala…'); netButtons(true);
     try { await loadPeer(); } catch (e) { setStatus(BLOCKED); netButtons(false); return; }
     const code = Array.from({ length: 5 }, () => CODE_CH[Math.random() * CODE_CH.length | 0]).join('');
     const peer = new Peer(peerId(code), peerOpts()); NET.peer = peer; NET.host = true; peerWait(peer);
@@ -1582,7 +1598,7 @@ function init(data) {
   async function netJoin(code) {
     code = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (code.length !== 5) { setStatus('O código tem 5 letras e números.'); return; }
-    netEnd(''); setStatus('Procurando a sala…'); netButtons(true);
+    netEnd(''); NET.rname = 'Rival'; NET.mode = 'rodadas'; setStatus('Procurando a sala…'); netButtons(true);
     try { await loadPeer(); } catch (e) { setStatus(BLOCKED); netButtons(false); return; }
     const peer = new Peer(peerOpts()); NET.peer = peer; NET.host = false; peerWait(peer);
     peer.on('open', () => { bindConn(peer.connect(peerId(code), { reliable: true, serialization: 'json' })); setStatus('Conectando…'); });
@@ -1601,7 +1617,8 @@ function init(data) {
   function netButtons(busy) { $('#netHost').disabled = $('#netJoin').disabled = busy; $('#netLeave').hidden = !busy; }
   function startOnline() {
     clearTimeout(NET.waitT);
-    Object.assign(NET, { on: true, score: [0, 0], hp: 100, dead: null, rdead: false, rs: null, ping: 0, sendT: 0, pingT: 0 });
+    Object.assign(NET, { on: true, score: [0, 0], hp: 100, dead: null, rdead: false, rs: null, ping: 0, sendT: 0, pingT: 0, round: 1, roundT: null });
+    if (NET.host) NET.mode = S.netMode; sayHi(); feedEl.textContent = '';
     setMap('x1');
     const m = MAPS.x1;
     for (const t of m.targets) t.g.visible = false;   /* no online os alvos saem */
@@ -1610,13 +1627,13 @@ function init(data) {
     for (const el of document.querySelectorAll('input[name=map]')) el.disabled = true;
     netButtons(true); hud();
     setStatus(`Conectado com o rival. Você começa no lado <b>${NET.host ? 'A' : 'B'}</b>. ${G.started ? 'Clique em Continuar.' : 'Clique em Começar.'}`);
-    msg('Rival conectado', 2.5);
+    msg('Rival conectado' + (NET.mode === 'rodadas' ? ' · rodada 1' : ''), 2.5);
   }
   function netEnd(text) {
     const was = NET.on; NET.on = false; netClose();
     if (was) {
       AV.root.visible = false; for (const t of MAPS.x1.targets) t.g.visible = true;
-      NET.dead = null; wpn.visible = G.wpn === 'gun'; knf.visible = !wpn.visible;
+      NET.dead = null; NET.roundT = null; wpn.visible = G.wpn === 'gun'; knf.visible = !wpn.visible; tagEl.style.display = 'none';
       for (const el of document.querySelectorAll('input[name=map]')) el.disabled = false;
       setMap(S.map); if (text) msg(text, 3);
     }
@@ -1624,7 +1641,7 @@ function init(data) {
   }
   function spawnSide() {
     const m = MAPS.x1, s = NET.host ? m.spawn : m.spawnB;
-    Object.assign(P, { x: s[0] + (Math.random() - 0.5) * 4, z: s[1], y: 0, vx: 0, vz: 0, vy: 0, yaw: s[2], pitch: 0, stance: 0, eye: 1.68, dive: null, lean: 0 });
+    Object.assign(P, { x: s[0] + (NET.mode === 'rodadas' ? 0 : (Math.random() - 0.5) * 4), z: s[1], y: 0, vx: 0, vz: 0, vy: 0, yaw: s[2], pitch: 0, stance: 0, eye: 1.68, dive: null, lean: 0 });
     G.mag = 30; G.inv = [30, 30]; G.reload = G.check = null; NET.hp = 100;
   }
   function onNet(m) {
@@ -1633,37 +1650,52 @@ function init(data) {
       case 's': NET.rs = { x: m[1], y: m[2], z: m[3], yaw: m[4], pitch: m[5], eye: m[6], lean: m[7], w: m[8], spr: m[9], gr: m[10], st: m[11] }; break;
       case 'f': { tmp.set(m[1], m[2], m[3]); tmp2.set(m[4], m[5], m[6]); tracer(tmp, tmp2); const d = camera.getWorldPosition(kp).distanceTo(tmp); SND.rshot(d, m[7]); if (m[8]) SND.impact(kp.distanceTo(tmp2)); break; }
       case 'a': AV.v.atk = 1; SND.swish(0.9); break;
-      case 'h': hurt(m[1], m[2]); break;
-      case 'k': NET.score[0]++; NET.rdead = true; stats.kills++; msg('Rival abatido · ' + NET.score[0] + ' × ' + NET.score[1], 2.5); hud(); break;
+      case 'h': hurt(m[1], m[2], m[3]); break;
+      case 'k': NET.score[0]++; NET.rdead = true; stats.kills++; feed(true, m[1], m[2]); roundOver(); msg('Você abateu ' + NET.rname + ' · ' + NET.score[0] + ' × ' + NET.score[1], 2.5); hud(); break;
+      case 'hi': NET.rname = cleanName(m[1]) || 'Rival'; if (!NET.host && (m[2] === 'rodadas' || m[2] === 'livre')) NET.mode = m[2]; tagEl.textContent = NET.rname; hud(); break;
       case 'r': NET.rdead = false; break;
       case 'p': netSend(['q', m[1]]); break;
       case 'q': NET.ping = Math.round(performance.now() - m[1]); hud(); break;
       case 'full': setStatus('Essa sala já tem dois jogadores.'); netEnd(''); break;
     }
   }
+  const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const cleanName = t => String(t || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 16);
+  const myName = () => cleanName(S.nick) || 'Jogador';
+  const feedEl = $('#feed'), tagEl = $('#tag');
+  const sayHi = () => netSend(['hi', myName(), S.netMode]);
+  /* canto de cima: quem matou quem (o rival em vermelho) */
+  function feed(meKilled, part, w) {
+    const k = meKilled ? myName() : NET.rname, v = meKilled ? NET.rname : myName(), el = document.createElement('div');
+    el.innerHTML = `<span class="${meKilled ? '' : 'en'}">${esc(k)}</span><i>${w === 'k' ? 'faca' : 'fuzil'}${part === 'head' ? ' · cabeça' : ''}</i><span class="${meKilled ? 'en' : ''}">${esc(v)}</span>`;
+    feedEl.prepend(el); while (feedEl.children.length > 5) feedEl.lastChild.remove();
+    setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.remove(), 600); }, 6000);
+  }
+  /* fim da rodada: em 3 s os dois voltam ao ponto inicial */
+  function roundOver() { if (NET.mode === 'rodadas' && NET.roundT === null) NET.roundT = 0; }
   /* você acertou o rival: avisa quanto tirou */
-  function netHit(dmg, part) {
+  function netHit(dmg, part, w = 'g') {
     if (NET.rdead) return;
     stats.hits++; if (part === 'head') stats.heads++;
-    netSend(['h', dmg, part]); NET.hitT = 1; NET.hitHead = part === 'head';
+    netSend(['h', dmg, part, w]); NET.hitT = 1; NET.hitHead = part === 'head';
     tone(part === 'head' ? 2400 : 1600, 0.05, 'square', 0.05, 0, 0, B.dry);
   }
   /* o rival acertou você */
-  function hurt(dmg, part) {
+  function hurt(dmg, part, w) {
     if (NET.dead) return;
     NET.hp = Math.max(0, NET.hp - dmg); NET.dmgT = Math.min(1, 0.45 + dmg / 120);
     noise(0.09, 'lowpass', 420, 0.8, 0.6, 0, 0.002, B.dry); P.lndV -= 0.15; sw.vx += (Math.random() - 0.5) * 0.6;
     if (NET.hp <= 0) {
-      NET.dead = { t: 0 }; NET.score[1]++; netSend(['k']);
+      NET.dead = { t: 0 }; NET.score[1]++; netSend(['k', part, w]); feed(false, part, w); roundOver();
       G.trigger = false; P.ads = false; G.reload = G.check = G.inspect = G.kins = G.atk = null; wpn.visible = knf.visible = false;
-      msg((part === 'head' ? 'Abatido na cabeça · ' : 'Você foi abatido · ') + NET.score[0] + ' × ' + NET.score[1], 3);
+      msg(NET.rname + ' te abateu' + (part === 'head' ? ' na cabeça' : '') + ' · ' + NET.score[0] + ' × ' + NET.score[1], 3);
     }
     hud();
   }
   function hud() {
     scoreEl.style.display = NET.on ? 'block' : 'none'; hpEl.style.display = NET.on ? 'flex' : 'none';
     if (!NET.on) return;
-    scoreEl.innerHTML = `<b>Você ${NET.score[0]}</b> × <b>${NET.score[1]} Rival</b>${NET.ping ? ` · ${NET.ping} ms` : ''}`;
+    scoreEl.innerHTML = `${esc(myName())} <b>${NET.score[0]}</b> × <b>${NET.score[1]}</b> <span class="en">${esc(NET.rname)}</span>${NET.mode === 'rodadas' ? ` · rodada ${NET.round}` : ''}${NET.ping ? ` · ${NET.ping} ms` : ''}`;
     hpEl.querySelector('i').style.width = NET.hp + '%'; hpEl.querySelector('span').textContent = NET.hp;
     hpEl.classList.toggle('low', NET.hp <= 30);
   }
@@ -1674,14 +1706,27 @@ function init(data) {
     if (NET.sendT >= 1 / 30) { NET.sendT = 0;
       netSend(['s', r3(P.x), r3(P.y), r3(P.z), r3(P.yaw), r3(P.pitch), r3(P.eye), r3(P.leanT), G.wpn === 'knife' ? 'k' : 'g', P.sprint ? 1 : 0, P.ground ? 1 : 0, P.stance]); }
     if (NET.pingT >= 1) { NET.pingT = 0; netSend(['p', performance.now()]); }
-    if (NET.dead) {   /* morto: 3 s caído, depois volta no seu lado */
-      NET.dead.t += dt;
-      if (NET.dead.t >= 3) { NET.dead = null; spawnSide(); netSend(['r']); wpn.visible = G.wpn === 'gun'; knf.visible = !wpn.visible; hud(); }
+    if (NET.dead) NET.dead.t += dt;
+    if (NET.roundT !== null) {   /* rodadas: 3 s depois do abate, os dois voltam ao ponto inicial com vida e munição cheias */
+      NET.roundT += dt;
+      if (NET.roundT >= 3) { NET.roundT = null; NET.round++; NET.dead = null; NET.rdead = false; spawnSide(); wpn.visible = G.wpn === 'gun'; knf.visible = !wpn.visible; msg('Rodada ' + NET.round, 1.6); hud(); }
+    } else if (NET.dead && NET.dead.t >= 3) { NET.dead = null; spawnSide(); netSend(['r']); wpn.visible = G.wpn === 'gun'; knf.visible = !wpn.visible; hud(); }   /* livre: só quem morreu volta */
+    /* nome do rival em vermelho em cima da cabeça, só quando dá para ver ele (nada de enxergar através da parede) */
+    NET.tagT -= dt;
+    if (NET.tagT <= 0 && NET.rs) {
+      NET.tagT = 0.15; NET.tagOn = false;
+      if (!NET.rdead) { body.updateMatrixWorld(true); AV.root.updateMatrixWorld(true); AV.head.getWorldPosition(kd); camera.getWorldPosition(kp); kd.y += 0.1;
+        const L = kp.distanceTo(kd); if (L < 70) { ray.set(kp, kd2.subVectors(kd, kp).normalize()); ray.far = L + 0.3; const h = ray.intersectObjects(hitList, false)[0]; ray.far = 300; NET.tagOn = !!(h && h.object.userData.pl); } }
     }
+    if (NET.tagOn && !NET.rdead) {
+      AV.head.getWorldPosition(kd); kd.y += 0.42; kd.project(camera);
+      if (kd.z < 1) { tagEl.style.display = 'block'; tagEl.style.transform = `translate(${(kd.x + 1) / 2 * W}px,${(1 - kd.y) / 2 * Hh}px) translate(-50%,-100%)`; } else tagEl.style.display = 'none';
+    } else tagEl.style.display = 'none';
     NET.hitT = Math.max(0, NET.hitT - dt * 5); NET.dmgT = Math.max(0, NET.dmgT - dt * 1.6);
     hitmEl.style.opacity = NET.hitT; hitmEl.style.color = NET.hitHead ? '#ff4636' : '#fff';
     dmgEl.style.opacity = NET.dead ? 0.55 : NET.dmgT;
   }
+  { const el = $('#nick'); el.value = S.nick; el.addEventListener('input', () => { S.nick = cleanName(el.value); save(); }); el.addEventListener('change', () => { if (NET.on) { sayHi(); hud(); } }); }
   $('#netHost').addEventListener('click', netHost);
   $('#netJoin').addEventListener('click', () => netJoin($('#netCode').value));
   $('#netCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); netJoin(e.target.value); } });
@@ -2057,6 +2102,7 @@ function init(data) {
   radios('aa', makeRenderer);
   radios('muzzle', applyMuzzle);
   radios('map', () => setMap(S.map));
+  radios('netMode');
   if (S.map !== 'treino') setMap(S.map);
   radios('targets', () => { for (const t of targets) { t.down = false; t.hp = 100; } });
   radios('ammo', () => { if (S.ammo !== 'normal') { G.inv = G.inv.map(() => 30); if (G.mag === 0) G.mag = 30; } });

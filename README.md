@@ -23,9 +23,11 @@ Movimentação estilo Tarkov: arranque rápido e parada na hora. A arma faz um "
 Abra o jogo em **https://aquilesalves.github.io/tarkas/** (dentro do Claude a página bloqueia conexões). No quadro **Online**, um jogador clica em **Criar sala** e recebe um código de 5 letras; o outro digita o código e clica em **Entrar na sala**. Os dois jogos se ligam direto um no outro (WebRTC, pela biblioteca [PeerJS](https://peerjs.com/)); o servidor público e gratuito do PeerJS só apresenta um navegador ao outro.
 
 - O mapa é o X1: quem cria nasce no lado A, quem entra no B.
+- Cada um põe o seu nome no quadro Online. O nome do rival aparece em vermelho em cima da cabeça dele (só quando dá para ver ele, não através das paredes), no placar e no aviso de abates no canto de cima à direita (quem matou quem, com fuzil ou faca, e se foi na cabeça).
+- Dois modos, escolhidos por quem cria a sala: **Rodadas** (matou ou morreu, depois de 3 segundos os dois voltam ao ponto inicial com vida e munição cheias) e **Livre** (só quem morreu volta).
 - O rival aparece como um boneco que anda, corre, agacha, deita, faz lean e mira para onde está olhando, com arma ou faca na mão. Dá para ouvir os passos e os tiros dele, mais baixos de longe.
 - Vida 100: tiro na cabeça mata, no corpo tira 34, na perna 22. Faca: corte 55, estocada ou cabeça 100.
-- Quem morre fica 3 segundos no chão e volta no seu lado. O placar e o ping aparecem no alto da tela, a vida no canto de baixo.
+- O placar, a rodada e o ping aparecem no alto da tela, a vida no canto de baixo.
 - As balas atravessam as caixas de madeira, perdendo metade do dano em cada uma (no máximo duas); paredes e concreto seguram o tiro.
 - Quem atira confere o acerto no próprio jogo e avisa o outro (como no CS: vale o que o atirador viu).
 - Em redes muito fechadas (algumas de empresa ou 4G) a ligação direta pode não abrir; o PeerJS tenta passar pelos servidores de repasse dele, mas pode falhar.
