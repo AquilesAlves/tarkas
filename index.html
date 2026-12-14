@@ -911,7 +911,7 @@ function init(data) {
   }
   /* afina a largura (eixo x) conforme a altura: x vira x*f(y); as normais acompanham a deformação */
   function taperX(geo, f, levels) {
-    const g = sliceY(geo, levels), p = g.attributes.position, n = g.attributes.normal, e = 1e-4;
+    const g = sliceY(geo.index ? geo.toNonIndexed() : geo, levels), p = g.attributes.position, n = g.attributes.normal, e = 1e-4;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), k = f(y), d = (f(y + e) - f(y - e)) / (2 * e);
       p.setX(i, x * k);
@@ -965,7 +965,7 @@ function init(data) {
   /* desenhos nas laterais (linhas, frisos, rebaixos), numa textura só por peça: metade de cima é o lado esquerdo, a de baixo o direito.
      x0..x1 e y0..y1 em coordenadas de perfil (x para a frente); xs = distância da lateral até o centro */
   const DK = 4200;
-  function sideDecal(parent, x0, x1, y0, y1, xs, draw) {
+  function sideDecal(parent, x0, x1, y0, y1, xs, draw, def) {
     const W = Math.ceil((x1 - x0) * DK), H = Math.ceil((y1 - y0) * DK);
     const c = paint(W, H * 2, g => { for (const side of [0, 1]) { g.save(); g.beginPath(); g.rect(0, side * H, W, H); g.clip(); g.translate(0, side * H);
       draw(g, side ? (x => (x - x0) * DK) : (x => (x1 - x) * DK), y => (y1 - y) * DK, side); g.restore(); } });
@@ -978,7 +978,7 @@ function init(data) {
       for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 0.5 + (side === 0 ? 0.5 : 0));
       g.rotateY(side === 0 ? -Math.PI / 2 : Math.PI / 2); g.translate(side === 0 ? -xs : xs, (y0 + y1) / 2, -(x0 + x1) / 2); geos.push(g);
     }
-    return mk(merged(geos), pair, parent);
+    return mk(def ? def(merged(geos)) : merged(geos), pair, parent);
   }
   /* traço de friso: escuro de um lado e claro do outro (rebaixo = escuro em cima; relevo = claro em cima) */
   function groove(g, path, raised, w = 2.2) {
@@ -1029,7 +1029,6 @@ function init(data) {
     for (const y of rows) rib(pt(y, 0.07), pt(y, 0.93));
     for (const f of [0.07, 0.36, 0.64, 0.93]) for (let i = 1; i < rows.length; i++) rib(pt(rows[i - 1], f), pt(rows[i], f));
     mk(merged(ribs), GM.dark, magP); }
-  cylZ(0.0155, 0.2, GM.body, 0, -0.003, 0.19);
   /* guarda-mão chanfrado, com fendas M-LOK nas laterais e recortes vazados nos chanfros */
   const GW = 0.028, GH = 0.029, GC = 0.011, oct = (w, h, c) => shape([[-w + c, h], [w - c, h], [w, h - c], [w, -h + c], [w - c, -h], [-w + c, -h], [-w, -h + c], [-w, h - c]]);
   along(oct(GW, GH, GC), 0.33, GM.body, 0.12);
@@ -1068,7 +1067,7 @@ function init(data) {
     m.push(cylXG(0.005, 0.004, 0.0245, -0.056, -0.024, 12));                             /* botão do carregador */
     m.push(boxG(0.006, 0.013, 0.016, 0.026, 0.021, 0.036));                      /* defletor */
     m.push(cylXG(0.0018, 0.004, 0.027, 0.0, -0.036));                                    /* dobradiça da tampa */
-    m.push(boxG(0.0505, 0.0013, 0.214, 0, -0.0116, 0.009));                              /* linha entre as metades */
+    m.push(boxG(0.0505, 0.0013, 0.196, 0, -0.0116, 0.0005));                             /* linha entre as metades (termina no fim do receptor) */
     mk(merged(m), GM.metal, gun); }
   /* desenhos do receptor de baixo: rebaixo da boca do carregador, ressalto do retém, cerca do botão do carregador, anéis dos pinos e frisos */
   sideDecal(gun, -0.102, 0.128, -0.07, -0.012, 0.0234, (g, X, Y, side) => {
@@ -1083,12 +1082,9 @@ function init(data) {
       groove(g, P([[0.012, -0.05], [0.014, -0.042, 0.024, -0.041], [0.034, -0.042, 0.036, -0.05]]), true, 2.6); }           /* cerca do botão do carregador */
   });
   { const m = [boxG(0.03, 0.0016, 0.068, 0, -0.0945, -0.068)];  /* boca do encaixe, por baixo */
-    m.push(cylZG(0.021, 0.003, 0, -0.005, 0.1015), cylZG(0.0195, 0.009, 0, -0.003, 0.1075));   /* plaquinha e porca do tubo */
-    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; m.push(boxG(0.004, 0.0024, 0.009, Math.sin(a) * 0.0196, -0.003 + Math.cos(a) * 0.0196, 0.1075, 0, 0, -a)); }   /* dentes da porca */
     m.push(cylXG(0.0055, 0.004, -0.0295, -0.01, -0.42, 12));                              /* soquete de bandoleira */
     mk(merged(m), GM.dark, gun); }
   bx(0.016, 0.006, 0.12, GM.metal, 0, -0.031, -0.3);                                   /* trilho de baixo */
-  bx(0.034, 0.008, 0.016, GM.body, 0, 0.026, 0.104); bx(0.012, 0.006, 0.01, GM.body, 0.018, 0.026, 0.108);
   /* cano exposto e quebra-chamas com fendas em cima e dos lados (embaixo é fechado, para não levantar poeira) */
   const extraBake = [];
   cylZ(0.0092, 0.13, GM.metal, 0, 0, -0.505, gun, 14);
@@ -1143,26 +1139,26 @@ function init(data) {
     /* vista de trás é um losango torto: mais larga na altura do painel, fecha rápido em cima e afina devagar até o pé.
        ramp() é uma rampa com a quina suavizada; as fatias de sliceY ficam nas quinas para o formato sair certo */
     const ramp = (d, k = 0.004) => d > k ? d : d > -k ? (d + k) * (d + k) / (4 * k) : 0;
-    const fW = y => 1 - 0.5 * ramp(y - 0.016) / 0.015 - 0.58 * ramp(-0.024 - y) / 0.111;
-    const LV = [0.012, 0.0145, 0.016, 0.0175, 0.02, -0.02, -0.0225, -0.024, -0.0255, -0.028];
+    const RG = -0.004, fW = y => 1 - 0.5 * ramp(y - RG, 0.0015) / 0.035 - 0.58 * ramp(RG - y, 0.0015) / 0.131;   /* RG: altura da linha mais larga */
+    const LV = [RG - 0.0015, RG - 0.00075, RG, RG + 0.00075, RG + 0.0015], W = 0.05;
     const TP = g => taperX(g, fW, LV);
     /* bloco de cima + coluna de trás (com o reforço triangular onde fica o encaixe da bandoleira) */
-    prof(C([[20, 62], [21, 40, 44, 37], [340, 33], [379, 32, 381, 56], [381, 338], [381, 348, 371, 348], [330, 348], [318, 348, 317, 336], [314, 222],
-      [312, 212, 305, 206], [260, 151], [255, 145, 246, 145], [64, 145], [40, 145, 30, 132], [22, 100], [20, 90, 20, 62]]), 0.044, GM.body, gun, 0.0065, null, true, TP);
+    prof(C([[-23, 52], [-22, 38, 0, 37], [340, 33], [379, 32, 381, 56], [381, 338], [381, 348, 371, 348], [330, 348], [318, 348, 317, 336], [314, 222],
+      [312, 212, 305, 206], [260, 151], [255, 145, 246, 145], [-12, 146], [-23, 146, -23, 136]]), W, GM.body, gun, 0.0065, null, true, TP);
     /* armação de baixo, mais fina: aba da frente, perna inclinada e base até a coluna de trás */
     prof(C([[60, 125], [176, 125], [233, 316], [237, 323, 246, 323], [330, 323], [330, 346], [234, 346], [214, 346, 209, 332], [153, 206], [146, 214, 131, 210], [44, 128], [38, 121, 46, 118]]),
-      0.034, GM.body, gun, 0.004, [C([[100, 152], [118, 157], [122, 159, 119, 164], [111, 178], [108, 183, 105, 178], [97, 158], [95, 152, 100, 152]])], true, TP);
+      W - 0.012, GM.body, gun, 0.004, [C([[100, 152], [118, 157], [122, 159, 119, 164], [111, 178], [108, 183, 105, 178], [97, 158], [95, 152, 100, 152]])], true, TP);
     /* soleira de borracha */
-    prof(C([[378, 36], [414, 35, 424, 56], [425, 330], [424, 347, 408, 348], [378, 348]]), 0.046, GM.rubber, gun, 0.0016, null, true, TP);
+    prof(C([[378, 36], [414, 35, 424, 56], [425, 330], [424, 347, 408, 348], [378, 348]]), W + 0.002, GM.rubber, gun, 0.0016, null, true, TP);
     /* relevos em 3D (juntados na mesma malha): borda do painel e encaixe de bandoleira no reforço triangular */
     const PX = -0.2291, PW = 0.1536, PH = 0.039, qx = SX(293), qy = SY(166);
     const rim = rr(PW, PH, 0.013, 0.013, PX, 0); rim.holes.push(rr(PW - 0.0036, PH - 0.0036, 0.0112, 0.0112, PX, 0, new THREE.Path()));
-    const side = (sh, d) => { const out = []; for (const sx of [-1, 1]) { const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 6 }); g.rotateY(Math.PI / 2); g.translate(sx > 0 ? 0.0218 : -0.0218 - d, 0, 0); out.push(g); } return out; };
-    const qw = 0.044 * fW(qy) + 0.0022;
+    const side = (sh, d) => { const out = []; for (const sx of [-1, 1]) { const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 6 }); g.rotateY(Math.PI / 2); g.translate(sx > 0 ? W / 2 - 0.0002 : -W / 2 + 0.0002 - d, 0, 0); out.push(TP(g)); } return out; };
+    const qw = W * fW(qy) + 0.0022;
     mk(merged([...side(rim, 0.0012), cylXG(0.0058, qw, 0, qy, -qx, 14)]), GM.body, gun);
-    mk(merged([cylXG(0.0036, qw + 0.0005, 0, qy, -qx, 12), cylXG(0.0022, 0.034 * fW(SY(193)) + 0.0005, 0, SY(193), -SX(131), 10)]), GM.hole, gun);
-    /* desenhos: textura em escamas no painel, emenda do nariz e o reforço triangular */
-    sideDecal(gun, -0.374, -0.123, -0.137, 0.032, 0.0235, (g, X, Y) => {
+    mk(merged([cylXG(0.0036, qw + 0.0005, 0, qy, -qx, 12), cylXG(0.0022, (W - 0.012) * fW(SY(193)) + 0.0005, 0, SY(193), -SX(131), 10)]), GM.hole, gun);
+    /* desenhos: textura em escamas no painel (o desenho acompanha o losango) */
+    sideDecal(gun, -0.374, -0.123, -0.137, 0.032, W / 2 + 0.0015, (g, X, Y) => {
       const RR = (x0, x1, y0, y1, r) => () => { const a = Math.min(X(x0), X(x1)), b = Math.max(X(x0), X(x1)); g.beginPath(); g.roundRect ? g.roundRect(a, Y(y0), b - a, Y(y1) - Y(y0), r) : g.rect(a, Y(y0), b - a, Y(y1) - Y(y0)); };
       const x0 = PX + PW / 2, x1 = PX - PW / 2;
       groove(g, RR(x0 + 0.0003, x1 - 0.0003, PH / 2 - 0.0003, -PH / 2 + 0.0003, 52), true, 2.4);   /* sombreado da borda (que é 3D) */
@@ -1172,8 +1168,7 @@ function init(data) {
         g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 9, y + 7, x + 18, y); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 2; g.stroke();
         g.beginPath(); g.moveTo(x, y - 2); g.quadraticCurveTo(x + 9, y + 5, x + 18, y - 2); g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 1.2; g.stroke(); }
       g.restore();
-      groove(g, () => { g.beginPath(); g.moveTo(X(SX(40)), Y(0.014)); g.quadraticCurveTo(X(SX(34)), Y(-0.003), X(SX(40)), Y(-0.02)); }, false, 2.2);   /* emenda do nariz (só na parte reta da lateral) */
-    }); }
+    }, TP); }
   { const fl = [];
     for (const sx of [-1, 1]) fl.push(panelG([slot(0.15, 0.0016, 0.005, 0.008)], V3(sx * 0.0253, 0, 0), V3(0, 0, -1), V3(0, 1, 0)));
     mk(merged(fl), GM.hole, gun); }
