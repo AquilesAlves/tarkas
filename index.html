@@ -1479,7 +1479,7 @@ function init(data) {
     /* cada tiro também sacode a arma: tremida para os lados (desvia a mira um pouco) e vai e volta para trás */
     const sk = S.sight === 'scope' ? 1 - 0.8 * a : 1;   /* com a luneta a arma fica bem mais firme */
     sw.vy += (Math.random() - 0.5) * 0.34 * m * sk; sw.vx += (Math.random() - 0.3) * 0.06 * m * sk;
-    kick.vz += 0.78 * m * (1 - 0.35 * a) * (S.sight === 'scope' ? 1 - 0.6 * a : 1);
+    kick.vz += 0.78 * m * (1 - 0.35 * a) * (S.sight === 'scope' ? 1 - 0.85 * a : 1);   /* luneta mirando: o coice para trás é bem curto */
     /* clarão, luz rápida e um fiapo de fumaça */
     flashT = 0.05; flashNew = true; mf.visible = true; mf.rotation.z = Math.random() * 6.28;
     const sup = S.muzzle === 'sup', fs = (0.75 + Math.random() * 0.5) * (1 - 0.35 * a) * (sup ? 0.32 : 1); mf.scale.set(0.085 * fs, 0.085 * fs, 0.1 * fs); flashK = sup ? 0.3 : 1;   /* silenciador: só um brilhinho */
