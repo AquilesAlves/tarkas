@@ -467,7 +467,14 @@ function init(data) {
 
   /* materiais em par: [leve, bonita] — a qualidade troca o par inteiro */
   const QM = [];
-  function mk(geo, pair, parent) { const m = new THREE.Mesh(geo, pair[S.quality === 'bonita' ? 1 : 0]); m.q = pair; QM.push(m); parent.add(m); return m; }
+  /* coordenadas de textura em milímetros reais, projetadas pela face (cada peça recebe o grão no mesmo tamanho, seja caixa, cilindro ou perfil) */
+  function triUV(g, k = 13) {
+    const p = g.attributes.position, nr = g.attributes.normal; if (!nr) return; const uv = new Float32Array(p.count * 2);
+    for (let i = 0; i < p.count; i++) { const ax = Math.abs(nr.getX(i)), ay = Math.abs(nr.getY(i)), az = Math.abs(nr.getZ(i));
+      const u = ax >= ay && ax >= az ? p.getZ(i) : p.getX(i), v = ay > ax && ay >= az ? p.getZ(i) : p.getY(i); uv[i * 2] = u * k; uv[i * 2 + 1] = v * k; }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  }
+  function mk(geo, pair, parent) { if (pair.tri) triUV(geo); const m = new THREE.Mesh(geo, pair[S.quality === 'bonita' ? 1 : 0]); m.q = pair; QM.push(m); parent.add(m); return m; }
   const LAM = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
   const STD = (c, r, mt, o = {}) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: mt, ...o }); m.color.convertSRGBToLinear(); return m; };
 
@@ -498,27 +505,26 @@ function init(data) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
     const l = new THREE.LineSegments(g, lineMat); leveOnly.push(l); return l;
   }
-  /* concreto procedural para o modo bonito */
-  function concreteDraw(base, spread, line, seams) {
+  /* modo bonito: mesma cara do leve (cor lisa e grade de 1 m, mais clara a cada 4 m), só com um granulado fino de concreto.
+     As manchas grandes de antes se repetiam a cada 4 m e deixavam o chão e as paredes sujos */
+  function concreteDraw(base, grain, line, line4) {
     return (g, n) => {
       g.fillStyle = base; g.fillRect(0, 0, n, n);
-      for (let i = 0; i < 26; i++) { const x = Math.random() * n, y = Math.random() * n, r = n * (0.08 + Math.random() * 0.2), gr = g.createRadialGradient(x, y, 0, x, y, r), v = Math.random() < 0.5 ? 0 : 255;
-        gr.addColorStop(0, `rgba(${v},${v},${v},.07)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, n, n); }
-      for (let i = 0; i < n * n / 18; i++) { const v = Math.random() < 0.5 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},${Math.random() * spread})`; g.fillRect(Math.random() * n, Math.random() * n, 1 + Math.random() * 1.5, 1 + Math.random() * 1.5); }
-      g.strokeStyle = line; g.lineWidth = n / 300; g.beginPath();
-      for (let i = 1; i < 4; i++) { g.moveTo(i * n / 4, 0); g.lineTo(i * n / 4, n); g.moveTo(0, i * n / 4); g.lineTo(n, i * n / 4); } g.stroke();
-      g.strokeStyle = seams; g.lineWidth = n / 120; g.strokeRect(0, 0, n, n);
+      for (let i = 0; i < n * n / 6; i++) { const v = Math.random() < 0.5 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},${Math.random() * grain})`; g.fillRect(Math.random() * n, Math.random() * n, 1, 1); }
+      const lw = Math.max(2, n / 256);
+      g.fillStyle = line; for (let i = 1; i < 4; i++) { g.fillRect(i * n / 4 - lw / 2, 0, lw, n); g.fillRect(0, i * n / 4 - lw / 2, n, lw); }
+      g.fillStyle = line4; g.fillRect(0, 0, lw / 2, n); g.fillRect(n - lw / 2, 0, lw / 2, n); g.fillRect(0, 0, n, lw / 2); g.fillRect(0, n - lw / 2, n, lw / 2);
     };
   }
   const TX = {
-    cFloor: canvasTex(concreteDraw('#6d6c68', 0.12, 'rgba(225,225,215,.16)', 'rgba(20,20,20,.55)'), 512),
-    cWall: canvasTex(concreteDraw('#7c7d7c', 0.1, 'rgba(230,230,225,.08)', 'rgba(25,25,25,.45)'), 512)
+    cFloor: canvasTex(concreteDraw('#4a4c50', 0.07, '#6c7076', '#8e939a'), 512),
+    cWall: canvasTex(concreteDraw('#55585e', 0.05, '#6a6e74', '#82868c'), 512)
   };
   TX.cFloor.encoding = TX.cWall.encoding = THREE.sRGBEncoding;
   const rep = (t, x, y) => { const c = t.clone(); c.needsUpdate = true; c.repeat.set(x, y); return c; };
   function surf(kind, w, h, x, y, z, rx, ry) {
     const fl = kind === 'floor', cm = rep(TX[fl ? 'cFloor' : 'cWall'], w / 4, h / 4);
-    const pair = [LAM(fl ? 0x4a4c50 : 0x55585e), STD(0xffffff, fl ? 0.82 : 0.92, 0, { map: cm, bumpMap: cm, bumpScale: 0.012 })];
+    const pair = [LAM(fl ? 0x4a4c50 : 0x55585e), STD(0xffffff, fl ? 0.8 : 0.92, 0, { map: cm })];
     const m = mk(new THREE.PlaneGeometry(w, h), pair, scene); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); m.receiveShadow = true; solid.push(m);
     m.add(fl ? gridLines(w, h, 0x6c7076, 0x8e939a) : gridLines(w, h, 0x72767c, 0x8e9299)); return m;
   }
@@ -823,20 +829,33 @@ function init(data) {
 
   /* matcap: no modo leve a arma não calcula luz nenhuma, só lê uma esfera já pintada com brilhos.
      É bem mais barato que iluminar cada pixel e dá cara de metal e polímero */
-  /* matcap fosco: luz difusa vinda de cima e da frente, sem brilho nenhum (o brilho é que dava cara de massinha) */
-  function matcapDraw(hex) {
+  /* matcap: luz difusa de cima e da frente, um brilho estreito (só nas peças de metal) e uma luz fina na borda,
+     que marca as quinas como em peça usinada. Brilho largo e mole é que dá cara de massinha; estreito e fraco dá cara de metal */
+  function matcapDraw(hex, spec = 0, rim = 0) {
     const c = new THREE.Color(hex);
     return (g, n) => {
-      const im = g.createImageData(n, n), L = [0.25, 0.75, 0.6], ll = Math.hypot(...L);
+      const im = g.createImageData(n, n), L = [0.25, 0.75, 0.6], ll = Math.hypot(...L), Hv = [0.25 / ll, 0.75 / ll, 0.6 / ll + 1], hl = Math.hypot(...Hv);
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
         const x = (i + 0.5) / n * 2 - 1, y = 1 - (j + 0.5) / n * 2, r2 = x * x + y * y, z = Math.sqrt(Math.max(0, 1 - r2));
-        const k = 0.42 + 0.7 * Math.max(0, (x * L[0] + y * L[1] + z * L[2]) / ll), o = (j * n + i) * 4;
-        im.data[o] = Math.min(255, c.r * 255 * k); im.data[o + 1] = Math.min(255, c.g * 255 * k); im.data[o + 2] = Math.min(255, c.b * 255 * k); im.data[o + 3] = 255;
+        const dif = Math.max(0, (x * L[0] + y * L[1] + z * L[2]) / ll), nh = Math.max(0, (x * Hv[0] + y * Hv[1] + z * Hv[2]) / hl);
+        const k = 0.36 + 0.72 * dif - 0.12 * Math.max(0, -y) * (1 - z), sp = spec * (Math.pow(nh, 46) * 1.1 + Math.pow(nh, 8) * 0.12), rm = rim * Math.pow(1 - z, 3) * (0.5 + 0.5 * Math.max(0, y)), o = (j * n + i) * 4;
+        for (let ch = 0; ch < 3; ch++) im.data[o + ch] = Math.min(255, (([c.r, c.g, c.b][ch]) * k + sp * 0.62 + rm * 0.32) * 255);
+        im.data[o + 3] = 255;
       }
       g.putImageData(im, 0, 0);
     };
   }
-  function MC(hex, spec, rim = 0.12) { const t = canvasTex(matcapDraw(hex), 64); t.anisotropy = 1; const m = new THREE.MeshMatcapMaterial({ matcap: t }); m.userData.mc = [spec, rim]; return m; }
+  /* granulado das superfícies: anodizado e pintura têm um grão fino; polímero tem textura mais grossa.
+     A mesma textura escurece/clareia a cor (leve e bonita) e varia o fosco e o relevo (bonita) */
+  const grainDraw = (lo, hi, cell) => (g, n) => {
+    const im = g.createImageData(n, n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = (j * n + i) * 4, v = lo + (hi - lo) * Math.random(); im.data[o] = im.data[o + 1] = im.data[o + 2] = v; im.data[o + 3] = 255; }
+    g.putImageData(im, 0, 0);
+    if (cell) for (let k = 0; k < n * n / (cell * cell) * 1.4; k++) { const v = Math.random() < 0.5 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},${0.05 + Math.random() * 0.07})`; g.beginPath(); g.arc(Math.random() * n, Math.random() * n, cell * (0.4 + Math.random() * 0.6), 0, 6.283); g.fill(); }
+  };
+  const grainTex = (lo, hi, cell, n = 128) => canvasTex(grainDraw(lo, hi, cell), n);
+  const GT = { fine: grainTex(214, 255, 0), poly: grainTex(196, 255, 3), rough: grainTex(205, 255, 3), bump: grainTex(110, 150, 3), soft: grainTex(238, 255, 0) };
+  function MC(hex, spec, rim = 0.12, map) { const t = canvasTex(matcapDraw(hex, spec, rim), 128); t.anisotropy = 1; const m = new THREE.MeshMatcapMaterial({ matcap: t, map: map || null }); m.userData.mc = [spec, rim]; return m; }
 
   /* ---------- fuzil estilo M4, todo preto ---------- */
   /* tecido das luvas (trama fina) e da manga (trama mais aberta), com leves variações */
@@ -845,18 +864,21 @@ function init(data) {
     for (let i = 0; i < n * 2; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.1})`; g.fillRect(Math.random() * n, Math.random() * n, 1, 1); } });
   const gloveC = weave(64, 2, 0.13), sleeveC = weave(64, 4, 0.1);
   const GM = {
-    body: [MC(0x2a2b2f, 0.3), STD(0x1c1d20, 0.82, 0.2)], dark: [MC(0x1d1e21, 0.16, 0.08), STD(0x141517, 0.88, 0.1)],
-    metal: [MC(0x34363b, 0.55, 0.16), STD(0x2a2c30, 0.62, 0.55)], rubber: [MC(0x18181a, 0.08, 0.06), STD(0x131313, 0.92, 0)],
+    body: [MC(0x2a2b2f, 0.22, 0.42), STD(0x1d1e21, 0.6, 0.3, { map: GT.soft })],
+    dark: [MC(0x1f2023, 0.06, 0.3), STD(0x16171a, 0.8, 0, { map: GT.soft, roughnessMap: GT.rough, bumpMap: GT.bump, bumpScale: 0.0003 })],
+    metal: [MC(0x34363b, 0.55, 0.5), STD(0x26282c, 0.45, 0.75, { map: GT.soft })],
+    rubber: [MC(0x18181a, 0.02, 0.22), STD(0x141414, 0.95, 0, { map: GT.soft, bumpMap: GT.bump, bumpScale: 0.0004 })],
     glove: [LAM(0x222326, { map: texOf(gloveC, 4, 4) }), STD(0x242528, 0.9, 0, { map: texOf(gloveC, 4, 4, true) })], sleeve: [LAM(0x404246, { map: texOf(sleeveC, 3, 6) }), STD(0x37393c, 1, 0, { map: texOf(sleeveC, 3, 6, true) })],
     hole: (m => [m, m])(new THREE.MeshBasicMaterial({ color: 0x050506, side: THREE.DoubleSide })),
-    lens: [MC(0x0e1a2c, 0.9, 0.3), STD(0x0a1424, 0.08, 0.6)], optic: [MC(0x26272b, 0.2, 0.1), STD(0x1a1b1e, 0.82, 0.15)],
-    alu: [MC(0x3a3c40, 0.6, 0.18), STD(0x2e3034, 0.55, 0.6)], reflector: [MC(0xb4bcc6, 0.9, 0.3), STD(0xc0c8d2, 0.12, 1)], pad: [LAM(0x3b3e42), STD(0x36393d, 0.75, 0)],
+    lens: [MC(0x0e1a2c, 0.9, 0.3), STD(0x0a1424, 0.08, 0.6)], optic: [MC(0x26272b, 0.16, 0.4), STD(0x1a1b1e, 0.62, 0.25, { map: GT.soft })],
+    alu: [MC(0x3a3c40, 0.6, 0.45), STD(0x2e3034, 0.45, 0.7, { map: GT.soft })], reflector: [MC(0xb4bcc6, 0.9, 0.3), STD(0xc0c8d2, 0.12, 1)], pad: [LAM(0x3b3e42), STD(0x36393d, 0.75, 0)],
     paint: (m => [m, m])(new THREE.MeshBasicMaterial({ color: 0xb9b6a8 }))
   };
+  for (const k of ['body', 'dark', 'metal', 'rubber', 'optic', 'alu']) GM[k].tri = true;
   const COLORS = { preta: 0x202124, areia: 0x9a8461, oliva: 0x50553f }, MC_BODY = { preta: 0x2a2b2f, areia: 0x9a8461, oliva: 0x565b44 };
   function applyColor() {
     const c = COLORS[S.color] || COLORS.preta, m = GM.body[0];
-    if (m.matcap) m.matcap.dispose(); m.matcap = canvasTex(matcapDraw(MC_BODY[S.color] || MC_BODY.preta), 64); m.needsUpdate = true;
+    if (m.matcap) m.matcap.dispose(); m.matcap = canvasTex(matcapDraw(MC_BODY[S.color] || MC_BODY.preta, ...m.userData.mc), 128); m.matcap.anisotropy = 1; m.needsUpdate = true;
     GM.body[1].color.setHex(c).convertSRGBToLinear();
   }
   applyColor();
@@ -963,6 +985,41 @@ function init(data) {
     m.push(cylXG(0.0018, 0.004, 0.027, 0.0, -0.036));                                    /* dobradiça da tampa */
     m.push(boxG(0.0505, 0.0013, 0.214, 0, -0.0116, 0.009));                              /* linha entre as metades */
     mk(merged(m), GM.metal, gun); }
+  /* gravações usinadas nas laterais do receptor de baixo (contorno do encaixe do carregador, marcas do seletor, modelo e número de série genéricos).
+     Uma textura só para os dois lados: metade de cima é o lado esquerdo, a de baixo o direito */
+  { const Z0r = -0.118, Z1r = 0.1, Y0r = -0.088, Y1r = -0.012, W = 1024, H = 384, k = W / (Z1r - Z0r);
+    const c = paint(W, H * 2, g => {
+      for (const side of [0, 1]) {
+        g.save(); g.translate(0, side * H);
+        const X = z => side === 0 ? (z - Z0r) * k : (Z1r - z) * k, Yp = y => (Y1r - y) * k;   /* esquerdo: traseira à direita; direito: traseira à esquerda */
+        g.strokeStyle = 'rgba(175,178,182,.75)'; g.fillStyle = 'rgba(190,192,196,.85)'; g.lineWidth = 3.2; g.lineJoin = 'round';
+        const rect = (za, zb, ya, yb, r) => { const x0 = Math.min(X(za), X(zb)), x1 = Math.max(X(za), X(zb)), y0 = Yp(ya), y1 = Yp(yb); g.beginPath(); g.roundRect ? g.roundRect(x0, y0, x1 - x0, y1 - y0, r) : g.rect(x0, y0, x1 - x0, y1 - y0); g.stroke(); };
+        rect(-0.098, -0.04, -0.02, -0.078, 10);                                 /* rebaixo do encaixe do carregador */
+        rect(-0.093, -0.045, -0.024, -0.074, 7);
+        g.beginPath(); g.moveTo(X(-0.03), Yp(-0.046)); g.lineTo(X(0.09), Yp(-0.046)); g.stroke();   /* friso acima do guarda-mato */
+        for (const z of [-0.108, 0.086, 0.002, 0.022]) { g.beginPath(); g.arc(X(z), Yp(z === -0.108 ? -0.019 : z === 0.086 ? -0.02 : z === 0.002 ? -0.042 : -0.04), 26, 0, 6.283); g.stroke(); }   /* anéis em volta dos pinos */
+        g.font = '700 30px Barlow, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        const mid = X(-0.069);
+        if (side === 0) {
+          g.fillText('TK-15', mid, Yp(-0.034)); g.font = '600 20px Barlow, sans-serif'; g.fillText('CAL 5,56 mm', mid, Yp(-0.047)); g.fillText('Nº 041723', mid, Yp(-0.059));
+          const sx = X(0.046), sy = Yp(-0.03); g.font = '700 17px Barlow, sans-serif';                     /* seletor: seguro, semi, auto */
+          [['SEG', -2.2], ['SEMI', -0.9], ['AUTO', 0.4]].forEach(([t, a]) => { g.fillText(t, sx + Math.cos(a) * 82, sy + Math.sin(a) * 66);
+            g.beginPath(); g.moveTo(sx + Math.cos(a) * 42, sy + Math.sin(a) * 42); g.lineTo(sx + Math.cos(a) * 54, sy + Math.sin(a) * 54); g.stroke(); });
+        } else { g.fillText('TK-15', mid, Yp(-0.04)); g.font = '600 20px Barlow, sans-serif'; g.fillText('MADE IN TARKAS', mid, Yp(-0.054)); }
+        g.restore();
+      }
+    });
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 8;
+    const pair = [MC(0xd6d8dc, 0.2, 0, t), STD(0xb4b7bb, 0.45, 0.8, { map: t })];
+    for (const m of pair) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; }
+    t.encoding = THREE.LinearEncoding;
+    const geos = [];
+    for (const side of [0, 1]) {
+      const g = new THREE.PlaneGeometry(Z1r - Z0r, Y1r - Y0r), uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 0.5 + (side === 0 ? 0.5 : 0));
+      g.rotateY(side === 0 ? -Math.PI / 2 : Math.PI / 2); g.translate(side === 0 ? -0.0234 : 0.0234, (Y0r + Y1r) / 2, (Z0r + Z1r) / 2); geos.push(g);
+    }
+    mk(merged(geos), pair, gun); }
   { const m = [boxG(0.048, 0.004, 0.006, 0, -0.088, -0.068), boxG(0.047, 0.008, 0.003, 0, -0.085, -0.102)];  /* boca do encaixe */
     m.push(cylZG(0.0205, 0.008, 0, -0.003, 0.098), boxG(0.009, 0.006, 0.05, 0, -0.03, 0.24)); /* porca do tubo e trava da coronha */
     m.push(cylXG(0.0055, 0.004, -0.0295, -0.01, -0.42, 12));                              /* soquete de bandoleira */
