@@ -342,6 +342,8 @@ function initAudio() {
     for (let i = 0; i < 2048; i++) { const x = i / 2047 * 2 - 1; cv[i] = Math.tanh(x * 2.6) / Math.tanh(2.6); }
     shaper.curve = cv; shaper.oversample = '2x';
     B.shot = AC.createGain(); B.shot.gain.value = 1; B.shot.connect(shaper);
+    /* silenciador: o mesmo tiro passando por um filtro que corta o agudo (fica abafado) */
+    B.muff = AC.createBiquadFilter(); B.muff.type = 'lowpass'; B.muff.frequency.value = 1000; B.muff.Q.value = 0.6; B.muff.connect(B.shot);
     const post = AC.createGain(); post.gain.value = 1; shaper.connect(post); post.connect(master);
     const rs = AC.createGain(); rs.gain.value = 1.4; post.connect(rs); rs.connect(conv);
     for (const [dt, g, fq] of [[0.019, 0.34, 6000], [0.037, 0.27, 4200], [0.061, 0.22, 3000], [0.094, 0.16, 2200], [0.138, 0.11, 1600], [0.2, 0.07, 1200]]) {
@@ -370,15 +372,14 @@ function far(dist) { const f = AC.createBiquadFilter(), g = AC.createGain(); f.t
 const SND = {
   shot() {
     if (!AC) return;
-    const p = 0.95 + Math.random() * 0.1, o = B.shot, loud = S.muzzle === 'brake';
-    /* sem silenciador: o mesmo estampido bem mais forte (a saturação deixa ele rasgado), estalo mais agudo e um ronco longo no galpão */
-    B.shot.gain.setValueAtTime(loud ? 0.95 : 0.5, AC.currentTime);   /* com silenciador fica mais baixo; sem, sobe até o limitador */
-    if (loud) {   /* "estrondo": bem grave e longo, como um trovão curto (escolhido no laboratório de sons) */
-      noise(0.03, 'highpass', 3500 * p, 0.7, 1.0, 0, 0.0002, o);
-      noise(1.0, 'lowpass', 120 * p, 0.7, 1.0, 0.004, 0.004, o);
-      tone(40 * p, 0.9, 'sine', 1.0, 0.004, 20, o);
-      noise(2, 'lowpass', 700, 0.5, 0.35, 0.03, 0.05, B.far);
-    }
+    const p = 0.95 + Math.random() * 0.1, loud = S.muzzle === 'brake', o = loud ? B.shot : B.muff;
+    /* "estrondo" (escolhido no laboratório de sons): bem grave e longo, como um trovão curto.
+       Com silenciador é o mesmo tiro, só que abafado (sem o agudo), mais baixo e com menos eco */
+    B.shot.gain.setValueAtTime(loud ? 0.95 : 0.6, AC.currentTime);
+    noise(0.03, 'highpass', 3500 * p, 0.7, 1.0, 0, 0.0002, o);
+    noise(loud ? 1.0 : 0.6, 'lowpass', 120 * p, 0.7, 1.0, 0.004, 0.004, o);
+    tone(40 * p, loud ? 0.9 : 0.55, 'sine', 1.0, 0.004, 20, o);
+    if (loud) noise(2, 'lowpass', 700, 0.5, 0.35, 0.03, 0.05, B.far); else noise(1, 'lowpass', 400, 0.5, 0.12, 0.03, 0.05, B.far);
     noise(0.006, 'highpass', 600, 0.5, 1.4, 0, 0.0002, o);            /* frente de onda: estalo seco e curto */
     noise(0.045, 'highpass', 2200 * p, 0.6, 0.9, 0, 0.0003, o);       /* estalo da bala supersônica */
     noise(0.07, 'bandpass', 1300 * p, 0.7, 0.75, 0.001, 0.0006, o);   /* estampido médio */
