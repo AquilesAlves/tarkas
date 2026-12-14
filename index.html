@@ -2122,10 +2122,10 @@ function init(data) {
     /* câmera e arma */
     /* balanço: a amplitude acompanha a velocidade com atraso, então ao parar a arma ainda assenta por um instante */
     P.bobA = damp(P.bobA, P.ground && !P.dive ? Math.min(1.3, speed / 3.1) * (P.sprint ? 1.6 : 1) : 0, 6, dt);
-    const bobA = P.bobA * (1 - a * 0.8);
+    const bobA = P.bobA * (1 - a);   /* mirando: sem balanço dos passos, a mira só desliza junto com o corpo */
     const bobX = Math.sin(P.bob) * 0.014 * bobA, bobY = -Math.abs(Math.sin(P.bob)) * 0.02 * bobA + 0.01 * bobA;
     const vr = P.vx * cy - P.vz * sy;
-    P.sroll = damp(P.sroll, -clamp(vr / 3.1, -1.2, 1.2) * rad(1.1) * (1 - a * 0.6), 6, dt);   /* câmera inclina um pouco andando de lado */
+    P.sroll = damp(P.sroll, -clamp(vr / 3.1, -1.2, 1.2) * rad(1.1) * (1 - a), 6, dt);   /* câmera inclina um pouco andando de lado (mirando, não) */
     const dv = P.dive ? Math.sin(Math.min(1, P.dive.t / 0.9) * Math.PI) : 0;
     body.position.set(P.x, P.y, P.z); body.rotation.y = P.yaw;
     head.position.set(P.leanT * 0.32 + bobX, P.eye + bobY + P.lnd - Math.abs(P.leanT) * (P.stance === 2 ? 0.08 : 0.02), 0);
@@ -2139,7 +2139,7 @@ function init(data) {
     wpn.position.set(lerp(HIP[0], ads[0], a) + Math.sin(P.bob) * 0.013 * wb,
                      lerp(HIP[1], ads[1], a) + Math.sin(P.bob * 2) * 0.006 * wb - 0.004 * wb + P.lnd * 0.5 * (1 - a),
                      lerp(HIP[2], ads[2], a));
-    wpn.rotation.set(sw.x + bX + Math.sin(P.bob * 2) * 0.012 * wb, sw.y + bY + Math.sin(P.bob) * 0.02 * wb, P.roll * (1 - 0.6 * a) + Math.sin(P.bob) * 0.03 * wb);
+    wpn.rotation.set(sw.x + bX + Math.sin(P.bob * 2) * 0.012 * wb, sw.y + bY + Math.sin(P.bob) * 0.02 * wb, P.roll * (1 - a) + Math.sin(P.bob) * 0.03 * wb);
     let gx = 0, gy = 0, gz = kick.z, grx = 0, gry = 0, grz = 0, my = 0, toMag = 0;
     if (dv) { gy -= 0.05 * dv; grx -= 0.35 * dv; grz += 0.25 * dv; }   /* mergulho: arma baixa e tomba */
     if (G.wpn === 'gun') { gy -= 0.22 * swE; grx -= 0.8 * swE; }
