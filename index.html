@@ -1144,9 +1144,10 @@ function init(data) {
     const TP = g => taperX(g, fW, LV);
     /* bloco de cima + coluna de trás (com o reforço triangular onde fica o encaixe da bandoleira) */
     prof(C([[-23, 52], [-22, 38, 0, 37], [340, 33], [379, 32, 381, 56], [381, 338], [381, 348, 371, 348], [330, 348], [318, 348, 317, 336], [314, 222],
-      [312, 212, 305, 206], [260, 151], [255, 145, 246, 145], [-12, 146], [-23, 146, -23, 136]]), W, GM.body, gun, 0.0065, null, true, TP);
-    /* armação de baixo, mais fina: aba da frente, perna inclinada e base até a coluna de trás */
-    prof(C([[60, 125], [176, 125], [233, 316], [237, 323, 246, 323], [330, 323], [330, 346], [234, 346], [214, 346, 209, 332], [153, 206], [146, 214, 131, 210], [44, 128], [38, 121, 46, 118]]),
+      [312, 212, 305, 206], [260, 151], [255, 145, 246, 145], [70, 145], [56, 145, 51, 140], [16.4, 118.7, -23, 118]]), W, GM.body, gun, 0.0065, null, true, TP);
+    /* armação de baixo, mais fina: aba da frente, perna inclinada e base até a coluna de trás.
+       Na frente, a parte de baixo sai do fim do receptor numa curva só e desce até a aba (sem degrau) */
+    prof(C([[60, 125], [176, 125], [233, 316], [237, 323, 246, 323], [330, 323], [330, 346], [234, 346], [214, 346, 209, 332], [153, 206], [146, 214, 131, 210], [82, 164], [35, 119, -21, 118], [-21, 110]]),
       W - 0.012, GM.body, gun, 0.004, [C([[100, 152], [118, 157], [122, 159, 119, 164], [111, 178], [108, 183, 105, 178], [97, 158], [95, 152, 100, 152]])], true, TP);
     /* soleira de borracha */
     prof(C([[378, 36], [414, 35, 424, 56], [425, 330], [424, 347, 408, 348], [378, 348]]), W + 0.002, GM.rubber, gun, 0.0016, null, true, TP);
