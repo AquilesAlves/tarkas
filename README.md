@@ -1,9 +1,9 @@
 # Tarkas Gunfight
 
-Treino de mira e movimentação em primeira pessoa que roda no navegador. Tem dois mapas, e só o escolhido é desenhado. O estande de treino é um galpão estreito e comprido, com pouca luz e grade no chão e nas paredes (no estilo Aim Lab), e alvos de 10 a 110 metros. Você usa um fuzil estilo M4 com lanterna e silenciador removível, e mãos e braços aparecem segurando a arma. Nas configurações você escolhe:
+Treino de mira e movimentação em primeira pessoa que roda no navegador. Tem dois mapas, e só o escolhido é desenhado. O estande de treino é um galpão estreito e comprido, com pouca luz e grade no chão e nas paredes (no estilo Aim Lab), e alvos de 10 a 110 metros. Você usa um fuzil estilo M4 com lanterna e silenciador removível, e mãos e braços aparecem segurando a arma. O menu tem o botão Começar e as estatísticas à esquerda e as opções em abas (Online, Treino, Arma, Imagem e mouse, Controles). Nas configurações você escolhe:
 
 - o mapa: estande de treino, ou **X1**, um galpão de 24 x 44 m com caixas de 1 m e 2 m em combinações espelhadas (pilhas, degraus, uma torre de 3 m), saídas A e B e alvos parados do lado de lá;
-- a mira: holográfica (círculo com quatro traços e ponto no meio), red dot pequena de janela larga com os cantos de cima chanfrados, ou luneta 1-4x com retícula fina. A luneta mostra a imagem ampliada dentro da ocular, com a arma à vista em volta;
+- a mira: holográfica (círculo com quatro traços e ponto no meio), red dot pequena de janela larga com os cantos de cima chanfrados, ou luneta 1-4x com retícula fina. A luneta mostra a imagem ampliada dentro da ocular, com a arma à vista em volta e o serrilhado suavizado também lá dentro. Ao mirar, as três miras dão o mesmo zoom de tela;
 - a empunhadura frontal: curva num suporte angulado, ou angulada simples;
 - a cor: preta, areia ou verde oliva;
 - a ponta do cano: com silenciador, ou sem (tiro bem mais alto e com clarão);
@@ -17,7 +17,7 @@ Três carregadores de 30 balas aparecem como ícones no canto da tela: cheio, me
 
 No chão há linha de tiro, divisórias das raias, marcas de distância e sombras macias. As caixas de madeira são cubos de 1 m (dá para subir pulando) e de 2 m (só subindo de uma de 1 m). O personagem tem 1,80 m. Os alvos são de papelão com zonas de pontuação e guardam os furos até levantar de novo. Placas de aço penduradas fazem "ting" e balançam.
 
-Movimentação estilo Tarkov: arranque rápido e parada na hora. A arma faz um "8" a cada passo, a câmera inclina de leve andando de lado, o pulo sobe uns 80 cm, e a aterrissagem dá um tranco. O recuo diminui agachado e mais ainda deitado; o lean funciona em pé, agachado e deitado. Deitar correndo faz o personagem se jogar no chão. Há também uma faca karambit: corta com o botão esquerdo (alternando o lado), dá estocada com o direito e gira na argola ao inspecionar. Com ela na mão a velocidade é a mesma. Em tela cheia (Chrome e Edge) o Esc abre e fecha a pausa direto.
+Movimentação estilo Tarkov: arranque rápido e parada na hora. A arma faz um "8" a cada passo, a câmera inclina de leve andando de lado, o pulo sobe uns 80 cm, e a aterrissagem dá um tranco. O recuo diminui agachado e mais ainda deitado; o lean funciona em pé, agachado e deitado. Deitar correndo faz o personagem se jogar no chão. Há também uma faca karambit: corta com o botão esquerdo (alternando o lado), dá estocada com o direito e gira na argola ao inspecionar. Com ela na mão a velocidade é a mesma. O jogo não entra em tela cheia sozinho: quem quiser aperta F11.
 
 ## Online: X1 contra um amigo
 

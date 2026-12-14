@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tarkas Gunfight</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314171a'/%3E%3Cg fill='none' stroke='%23ff6a2b' stroke-width='5' stroke-linecap='round'%3E%3Ccircle cx='32' cy='32' r='17'/%3E%3Cpath d='M32 6v12M32 46v12M6 32h12M46 32h12'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%23ff6a2b'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Treino de mira em primeira pessoa no navegador, num galpão de tiro estreito e comprido, com pouca luz e grade no chão, no estilo Aim Lab. O jogador usa um fuzil estilo M4 preto com silenciador opcional, lanterna e empunhadura frontal, com braços visíveis, mira holográfica, red dot pequena ou luneta 1-4x com imagem ampliada na ocular, rastro das balas, munição infinita opcional, teclas personalizáveis e modo gráfico com texturas e sombras, contra alvos de 10 a 110 metros.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,21 +31,37 @@ canvas{display:block;width:100%;height:100%}
 #prompt{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:6px;background:rgba(10,11,12,.45);cursor:pointer;text-align:center;padding:16px}
 #prompt b{font:700 32px/1.1 'Barlow Condensed',sans-serif;color:#f6f2e4}
 #prompt span{color:var(--mute)}
-#menu{position:absolute;inset:0;overflow-y:auto;background:linear-gradient(90deg,rgba(13,15,12,.95),rgba(13,15,12,.84) 60%,rgba(13,15,12,.66));padding:clamp(16px,4vw,48px) max(16px,4vw)}
+#menu{position:absolute;inset:0;overflow-y:auto;background:linear-gradient(90deg,rgba(12,14,12,.96),rgba(12,14,12,.9) 45%,rgba(12,14,12,.78));padding:clamp(16px,3.5vw,44px) max(16px,3.5vw)}
 #menu[hidden]{display:none}
-.wrap{max-width:1180px;margin:0 auto;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start}
-header{grid-column:1/-1;display:grid;gap:10px;padding-bottom:6px}
-h1{font:700 clamp(36px,6vw,52px)/1.05 'Barlow Condensed',Barlow,sans-serif;margin:0;color:#f6f2e4}
-header p{margin:0;max-width:64ch;color:var(--mute)}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:clamp(18px,2.6vw,36px);grid-template-columns:minmax(280px,340px) minmax(0,1fr);align-items:start}
+.side{display:grid;gap:18px;position:sticky;top:0}
+.main{display:grid;gap:12px}
+header{display:grid;gap:12px}
+h1{font:700 clamp(38px,4.4vw,54px)/1 'Barlow Condensed',Barlow,sans-serif;margin:0;color:#f6f2e4;letter-spacing:.01em}
+h1::before{content:"";display:block;width:44px;height:4px;border-radius:2px;background:var(--acc);margin-bottom:12px}
+header p{margin:0;color:var(--mute)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid rgba(236,232,218,.14)}
+.tabs button{min-height:46px;padding:0 18px;background:transparent;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--mute);font:700 19px/1 'Barlow Condensed',Barlow,sans-serif;letter-spacing:.02em}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:#f6f2e4;border-bottom-color:var(--acc)}
+.pane[hidden]{display:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px 28px;align-items:start}
+.col{display:grid;gap:14px}
+.box{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:16px}
+.or{font-size:14px;color:var(--mute)}
+.seg.one div{grid-template-columns:1fr}
+.seg .five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.seg .four{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}.side{position:static}}
 button,select{font:inherit;cursor:pointer}
-#go{justify-self:start;font:700 23px/1 'Barlow Condensed',Barlow,sans-serif;background:var(--acc);color:#1d1206;border:0;border-radius:6px;min-height:52px;padding:0 32px;margin-top:6px}
+#go{font:700 24px/1 'Barlow Condensed',Barlow,sans-serif;background:var(--acc);color:#1d1206;border:0;border-radius:6px;min-height:56px;padding:0 32px;margin-top:4px;box-shadow:0 6px 20px rgba(255,106,43,.22)}
+#go:not(:disabled):hover{filter:brightness(1.08)}
 #go:disabled{opacity:.6;cursor:wait}
 button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .card{background:rgba(30,32,30,.93);border:1px solid rgba(236,232,218,.1);border-radius:8px;padding:18px;display:grid;gap:14px}
-.wide{grid-column:1/-1}
 h2{font:700 23px/1.1 'Barlow Condensed',Barlow,sans-serif;margin:0;color:#f6f2e4}
-.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:12px}
-.nums b{display:block;font:700 36px/1 'Barlow Condensed',Barlow,sans-serif;color:#f6f2e4;font-variant-numeric:tabular-nums}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px}
+.nums b{display:block;font:700 30px/1 'Barlow Condensed',Barlow,sans-serif;color:#f6f2e4;font-variant-numeric:tabular-nums}
 .nums span{font-size:14px;color:var(--mute)}
 .nums .hi b{color:var(--acc)}
 fieldset{border:0;margin:0;padding:0}
@@ -57,7 +74,6 @@ legend{font-size:15px;color:var(--mute);padding:0;margin-bottom:6px}
 .seg input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
 .rng{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:15px}
 .rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:30px;margin:0}
-.rng.top{max-width:340px;margin-top:14px}
 output{font-variant-numeric:tabular-nums;color:#f6f2e4;font-weight:600}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
 .chk input{width:20px;height:20px;accent-color:var(--acc);margin:0;flex:none}
@@ -116,119 +132,158 @@ button:disabled{opacity:.5;cursor:default}
   <div id="prompt"><b>Clique ou aperte qualquer tecla para voltar</b><span>O navegador pediu um gesto para prender o mouse de novo</span></div>
   <div id="menu">
     <div class="wrap">
-      <header>
-        <h1>Tarkas Gunfight</h1>
-        <p>Treino de mira e movimentação com fuzil, num galpão estreito com alvos de 10 a 110 metros. Os ícones no canto mostram os três carregadores: cheio, pela metade ou vazio.</p>
-        <button id="go" type="button" disabled>Carregando…</button>
-        <p class="hint" id="hint">Precisa de teclado e mouse. Ao começar, o mouse fica preso no jogo; Esc pausa e abre esta tela.</p>
-        <label class="rng top" for="vol">Volume <output id="o_vol"></output><input type="range" id="vol" min="0" max="1" step="0.05"></label>
-      </header>
-      <section class="card" aria-labelledby="hNet">
-        <h2 id="hNet">Online: X1 contra um amigo</h2>
-        <p class="hint">Um cria a sala e passa o código; o outro digita o código e entra. Os dois jogos se ligam direto, sem servidor. O mapa é o X1: quem cria nasce no lado A, quem entra no B, e quem morre volta em 3 segundos. Funciona em <a href="https://aquilesalves.github.io/tarkas/" target="_blank" rel="noopener" style="color:var(--acc)">aquilesalves.github.io/tarkas</a> (dentro do Claude a página bloqueia conexões).</p>
-        <label class="txt" for="nick">Seu nome no jogo<input id="nick" maxlength="16" placeholder="Jogador" autocomplete="nickname" spellcheck="false"></label>
-        <fieldset class="seg"><legend>Modo (vale o de quem cria a sala)</legend><div>
-          <label><input type="radio" name="netMode" value="rodadas"><span>Rodadas: matou ou morreu, os dois voltam ao início</span></label>
-          <label><input type="radio" name="netMode" value="livre"><span>Livre: só quem morre volta, em 3 s</span></label>
-        </div></fieldset>
-        <div class="netrow"><button id="netHost" class="ghost" type="button">Criar sala</button></div>
-        <div class="netrow"><input id="netCode" maxlength="6" placeholder="CÓDIGO" autocomplete="off" spellcheck="false" aria-label="Código da sala"><button id="netJoin" class="ghost" type="button">Entrar na sala</button></div>
-        <p id="netStatus" role="status"></p>
-        <button id="netLeave" class="ghost" type="button" hidden>Sair da sala</button>
-      </section>
-      <section class="card" aria-labelledby="hStats">
-        <h2 id="hStats">Sessão</h2>
-        <div class="nums">
-          <div><b id="nShots">0</b><span>disparos</span></div>
-          <div><b id="nHits">0</b><span>acertos</span></div>
-          <div class="hi"><b id="nAcc">0%</b><span>precisão</span></div>
-          <div><b id="nHeads">0</b><span>na cabeça</span></div>
-          <div><b id="nKills">0</b><span>abates</span></div>
+      <aside class="side">
+        <header>
+          <h1>Tarkas Gunfight</h1>
+          <p>Treino de mira e movimentação com fuzil e faca, num galpão com alvos de 10 a 110 metros, e X1 online contra um amigo.</p>
+          <button id="go" type="button" disabled>Carregando…</button>
+          <p class="hint" id="hint">Precisa de teclado e mouse. Ao começar, o mouse fica preso no jogo; Esc pausa e abre esta tela.</p>
+          <label class="rng" for="vol">Volume <output id="o_vol"></output><input type="range" id="vol" min="0" max="1" step="0.05"></label>
+        </header>
+        <section class="card" aria-labelledby="hStats">
+          <h2 id="hStats">Sessão</h2>
+          <div class="nums">
+            <div><b id="nShots">0</b><span>disparos</span></div>
+            <div><b id="nHits">0</b><span>acertos</span></div>
+            <div class="hi"><b id="nAcc">0%</b><span>precisão</span></div>
+            <div><b id="nHeads">0</b><span>na cabeça</span></div>
+            <div><b id="nKills">0</b><span>abates</span></div>
+          </div>
+          <button id="zero" class="ghost" type="button">Zerar sessão</button>
+        </section>
+      </aside>
+      <div class="main">
+        <div class="tabs" role="tablist" aria-label="Opções">
+          <button type="button" role="tab" id="t_net" aria-controls="p_net">Online</button>
+          <button type="button" role="tab" id="t_train" aria-controls="p_train">Treino</button>
+          <button type="button" role="tab" id="t_gun" aria-controls="p_gun">Arma</button>
+          <button type="button" role="tab" id="t_cfg" aria-controls="p_cfg">Imagem e mouse</button>
+          <button type="button" role="tab" id="t_keys" aria-controls="p_keys">Controles</button>
         </div>
-        <button id="zero" class="ghost" type="button">Zerar sessão</button>
-      </section>
-      <section class="card" aria-labelledby="hGun">
-        <h2 id="hGun">Arma</h2>
-        <fieldset class="seg"><legend>Mira</legend><div>
-          <label><input type="radio" name="sight" value="holo"><span>Holográfica</span></label>
-          <label><input type="radio" name="sight" value="dot"><span>Red dot pequena</span></label>
-          <label><input type="radio" name="sight" value="scope"><span>Luneta 1-4x</span></label>
-        </div></fieldset>
-        <fieldset class="seg"><legend>Empunhadura frontal</legend><div>
-          <label><input type="radio" name="grip" value="curva"><span>Curva, no suporte angulado</span></label>
-          <label><input type="radio" name="grip" value="angulada"><span>Angulada simples</span></label>
-        </div></fieldset>
-        <fieldset class="seg"><legend>Cor</legend><div>
-          <label><input type="radio" name="color" value="preta"><span>Preta</span></label>
-          <label><input type="radio" name="color" value="areia"><span>Areia</span></label>
-          <label><input type="radio" name="color" value="oliva"><span>Verde oliva</span></label>
-        </div></fieldset>
-        <fieldset class="seg"><legend>Ponta do cano</legend><div>
-          <label><input type="radio" name="muzzle" value="sup"><span>Com silenciador</span></label>
-          <label><input type="radio" name="muzzle" value="brake"><span>Sem silenciador: mais alto e com clarão</span></label>
-        </div></fieldset>
-      </section>
-      <section class="card" aria-labelledby="hTrain">
-        <h2 id="hTrain">Treino</h2>
-        <fieldset class="seg"><legend>Mapa</legend><div>
-          <label><input type="radio" name="map" value="treino"><span>Estande de treino</span></label>
-          <label><input type="radio" name="map" value="x1"><span>X1 (caixas, 1 contra 1)</span></label>
-        </div></fieldset>
-        <p class="hint">Só o mapa escolhido é desenhado. O X1 tem caixas de 1 m (dá para subir pulando) e de 2 m, e alvos parados do lado de lá.</p>
-        <fieldset class="seg"><legend>Munição</legend><div>
-          <label><input type="radio" name="ammo" value="normal"><span>Normal</span></label>
-          <label><input type="radio" name="ammo" value="infinita"><span>Infinita</span></label>
-          <label><input type="radio" name="ammo" value="semrecarga"><span>Sem recarga</span></label>
-        </div></fieldset>
-        <p class="hint">Infinita: você ainda troca o carregador, mas nunca acaba. Sem recarga: o carregador da arma nunca esvazia.</p>
-        <fieldset class="seg"><legend>Alvos</legend><div>
-          <label><input type="radio" name="targets" value="caem"><span>Caem ao abater</span></label>
-          <label><input type="radio" name="targets" value="tracking"><span>Ficam em pé, todos andando (tracking)</span></label>
-        </div></fieldset>
-        <label class="chk" for="tracersOn"><input type="checkbox" id="tracersOn"> Rastro das balas</label>
-        <label class="chk" for="dotOn"><input type="checkbox" id="dotOn"> Ponto no centro da tela quando não está mirando</label>
-      </section>
-      <section class="card" aria-labelledby="hCfg">
-        <h2 id="hCfg">Imagem, som e mouse</h2>
-        <fieldset class="seg"><legend>Qualidade gráfica</legend><div>
-          <label><input type="radio" name="quality" value="leve"><span>Leve</span></label>
-          <label><input type="radio" name="quality" value="bonita"><span>Bonita: texturas, luz e sombras</span></label>
-        </div></fieldset>
-        <fieldset class="seg"><legend>Resolução</legend><div>
-          <label><input type="radio" name="res" value="auto"><span>Auto</span></label>
-          <label><input type="radio" name="res" value="100"><span>100%</span></label>
-          <label><input type="radio" name="res" value="85"><span>85%</span></label>
-          <label><input type="radio" name="res" value="70"><span>70%</span></label>
-          <label><input type="radio" name="res" value="50"><span>50%</span></label>
-        </div></fieldset>
-        <fieldset class="seg"><legend>Limite de FPS (menos FPS gasta menos processador)</legend><div>
-          <label><input type="radio" name="fpsCap" value="30"><span>30</span></label>
-          <label><input type="radio" name="fpsCap" value="60"><span>60</span></label>
-          <label><input type="radio" name="fpsCap" value="90"><span>90</span></label>
-          <label><input type="radio" name="fpsCap" value="144"><span>144</span></label>
-          <label><input type="radio" name="fpsCap" value="0"><span>Sem limite</span></label>
-        </div></fieldset>
-        <fieldset class="seg"><legend>Suavizar serrilhado</legend><div>
-          <label><input type="radio" name="aa" value="off"><span>Desligado</span></label>
-          <label><input type="radio" name="aa" value="normal"><span>Normal</span></label>
-          <label><input type="radio" name="aa" value="alto"><span>Alto</span></label>
-          <label><input type="radio" name="aa" value="max"><span>Máximo</span></label>
-        </div></fieldset>
-        <p class="hint" id="perfHint">Resolução menor e serrilhado desligado deixam o jogo mais leve. Auto: no modo leve, se o FPS cair, a resolução baixa sozinha. Serrilhado Normal custa pouco; Alto e Máximo desenham a tela com 1,5× e 2× mais detalhe e pesam bem mais.</p>
-        <label class="rng" for="sensHip">Sensibilidade sem mirar <output id="o_sensHip"></output><input type="range" id="sensHip" min="0.2" max="3" step="0.05"></label>
-        <label class="rng" for="sensAds">Sensibilidade mirando <output id="o_sensAds"></output><input type="range" id="sensAds" min="0.1" max="3" step="0.05"></label>
-        <label class="rng" for="sensZoom">Sensibilidade na luneta 4x <output id="o_sensZoom"></output><input type="range" id="sensZoom" min="0.05" max="2" step="0.05"></label>
-        <label class="rng" for="fov">Campo de visão <output id="o_fov"></output><input type="range" id="fov" min="55" max="90" step="1"></label>
-
-        <label class="chk" for="fpsOn"><input type="checkbox" id="fpsOn"> Mostrar FPS</label>
-        <label class="chk" for="fsOn"><input type="checkbox" id="fsOn"> Tela cheia (assim o Esc abre e fecha a pausa direto; segure Esc para sair da tela cheia)</label>
-      </section>
-      <section class="card wide" aria-labelledby="hKeys">
-        <h2 id="hKeys">Controles</h2>
-        <p class="hint">Clique na tecla de uma ação e depois aperte a nova tecla ou botão do mouse; Esc cancela. Nas ações com escolha, "Segurar" vale só enquanto a tecla está apertada, e "Alternar" liga num toque e desliga no outro. A rodinha também vale como tecla (para cima e para baixo); por padrão, rodinha para baixo alterna o zoom da luneta entre 1x e 4x. Em Deitar, a opção "2× agachar" deita com dois toques rápidos na tecla de agachar. Se usar Ctrl, cuidado: Ctrl + W é atalho do navegador para fechar a aba (o jogo pede confirmação antes de sair). Esc pausa.</p>
-        <div class="binds" id="binds"></div>
-        <button id="bindReset" class="ghost" type="button">Restaurar teclas padrão</button>
-      </section>
+        <section class="card pane" id="p_net" role="tabpanel" aria-labelledby="hNet">
+          <h2 id="hNet">X1 online contra um amigo</h2>
+          <p class="hint">Um cria a sala e passa o código; o outro digita o código e entra. Os dois jogos se ligam direto, sem servidor, no mapa X1: quem cria nasce no lado A, quem entra no B. Funciona em <a href="https://aquilesalves.github.io/tarkas/" target="_blank" rel="noopener" style="color:var(--acc)">aquilesalves.github.io/tarkas</a> (dentro do Claude a página bloqueia conexões).</p>
+          <div class="cols">
+            <div class="col">
+              <label class="txt" for="nick">Seu nome no jogo<input id="nick" maxlength="16" placeholder="Jogador" autocomplete="nickname" spellcheck="false"></label>
+              <fieldset class="seg one"><legend>Modo (vale o de quem cria a sala)</legend><div>
+                <label><input type="radio" name="netMode" value="rodadas"><span>Rodadas: matou ou morreu, os dois voltam ao início</span></label>
+                <label><input type="radio" name="netMode" value="livre"><span>Livre: só quem morre volta, em 3 s</span></label>
+              </div></fieldset>
+            </div>
+            <div class="col box">
+              <div class="netrow"><button id="netHost" class="ghost" type="button">Criar sala</button></div>
+              <span class="or">ou entre na sala de um amigo</span>
+              <div class="netrow"><input id="netCode" maxlength="6" placeholder="CÓDIGO" autocomplete="off" spellcheck="false" aria-label="Código da sala"><button id="netJoin" class="ghost" type="button">Entrar na sala</button></div>
+              <p id="netStatus" role="status"></p>
+              <button id="netLeave" class="ghost" type="button" hidden>Sair da sala</button>
+            </div>
+          </div>
+        </section>
+        <section class="card pane" id="p_train" role="tabpanel" aria-labelledby="hTrain" hidden>
+          <h2 id="hTrain">Treino</h2>
+          <div class="cols">
+            <div class="col">
+              <fieldset class="seg"><legend>Mapa</legend><div>
+                <label><input type="radio" name="map" value="treino"><span>Estande de treino</span></label>
+                <label><input type="radio" name="map" value="x1"><span>X1 (caixas, 1 contra 1)</span></label>
+              </div></fieldset>
+              <p class="hint">Só o mapa escolhido é desenhado. O X1 tem caixas de 1 m (dá para subir pulando) e de 2 m, e alvos parados do lado de lá.</p>
+              <fieldset class="seg"><legend>Alvos</legend><div>
+                <label><input type="radio" name="targets" value="caem"><span>Caem ao abater</span></label>
+                <label><input type="radio" name="targets" value="tracking"><span>Ficam em pé, andando (tracking)</span></label>
+              </div></fieldset>
+            </div>
+            <div class="col">
+              <fieldset class="seg"><legend>Munição</legend><div>
+                <label><input type="radio" name="ammo" value="normal"><span>Normal</span></label>
+                <label><input type="radio" name="ammo" value="infinita"><span>Infinita</span></label>
+                <label><input type="radio" name="ammo" value="semrecarga"><span>Sem recarga</span></label>
+              </div></fieldset>
+              <p class="hint">Infinita: você ainda troca o carregador, mas nunca acaba. Sem recarga: o carregador da arma nunca esvazia.</p>
+              <div>
+                <label class="chk" for="tracersOn"><input type="checkbox" id="tracersOn"> Rastro das balas</label>
+                <label class="chk" for="dotOn"><input type="checkbox" id="dotOn"> Ponto no centro da tela quando não está mirando</label>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="card pane" id="p_gun" role="tabpanel" aria-labelledby="hGun" hidden>
+          <h2 id="hGun">Arma</h2>
+          <div class="cols">
+            <div class="col">
+              <fieldset class="seg"><legend>Mira</legend><div>
+                <label><input type="radio" name="sight" value="holo"><span>Holográfica</span></label>
+                <label><input type="radio" name="sight" value="dot"><span>Red dot pequena</span></label>
+                <label><input type="radio" name="sight" value="scope"><span>Luneta 1-4x</span></label>
+              </div></fieldset>
+              <fieldset class="seg"><legend>Cor</legend><div>
+                <label><input type="radio" name="color" value="preta"><span>Preta</span></label>
+                <label><input type="radio" name="color" value="areia"><span>Areia</span></label>
+                <label><input type="radio" name="color" value="oliva"><span>Verde oliva</span></label>
+              </div></fieldset>
+            </div>
+            <div class="col">
+              <fieldset class="seg"><legend>Empunhadura frontal</legend><div>
+                <label><input type="radio" name="grip" value="curva"><span>Curva, no suporte angulado</span></label>
+                <label><input type="radio" name="grip" value="angulada"><span>Angulada simples</span></label>
+              </div></fieldset>
+              <fieldset class="seg"><legend>Ponta do cano</legend><div>
+                <label><input type="radio" name="muzzle" value="sup"><span>Com silenciador</span></label>
+                <label><input type="radio" name="muzzle" value="brake"><span>Sem silenciador: mais alto e com clarão</span></label>
+              </div></fieldset>
+            </div>
+          </div>
+          <p class="hint">A tecla 1 (padrão) troca entre o fuzil e a faca karambit; com a faca você anda na mesma velocidade.</p>
+        </section>
+        <section class="card pane" id="p_cfg" role="tabpanel" aria-labelledby="hCfg" hidden>
+          <h2 id="hCfg">Imagem e mouse</h2>
+          <div class="cols">
+            <div class="col">
+              <fieldset class="seg"><legend>Qualidade gráfica</legend><div>
+                <label><input type="radio" name="quality" value="leve"><span>Leve</span></label>
+                <label><input type="radio" name="quality" value="bonita"><span>Bonita: texturas, luz e sombras</span></label>
+              </div></fieldset>
+              <fieldset class="seg"><legend>Limite de FPS (menos FPS gasta menos processador)</legend><div class="five">
+                <label><input type="radio" name="fpsCap" value="30"><span>30</span></label>
+                <label><input type="radio" name="fpsCap" value="60"><span>60</span></label>
+                <label><input type="radio" name="fpsCap" value="90"><span>90</span></label>
+                <label><input type="radio" name="fpsCap" value="144"><span>144</span></label>
+                <label><input type="radio" name="fpsCap" value="0"><span>Sem limite</span></label>
+              </div></fieldset>
+              <fieldset class="seg"><legend>Resolução</legend><div class="five">
+                <label><input type="radio" name="res" value="auto"><span>Auto</span></label>
+                <label><input type="radio" name="res" value="100"><span>100%</span></label>
+                <label><input type="radio" name="res" value="85"><span>85%</span></label>
+                <label><input type="radio" name="res" value="70"><span>70%</span></label>
+                <label><input type="radio" name="res" value="50"><span>50%</span></label>
+              </div></fieldset>
+              <fieldset class="seg"><legend>Suavizar serrilhado</legend><div class="four">
+                <label><input type="radio" name="aa" value="off"><span>Desligado</span></label>
+                <label><input type="radio" name="aa" value="normal"><span>Normal</span></label>
+                <label><input type="radio" name="aa" value="alto"><span>Alto</span></label>
+                <label><input type="radio" name="aa" value="max"><span>Máximo</span></label>
+              </div></fieldset>
+              <p class="hint" id="perfHint">Resolução menor e serrilhado desligado deixam o jogo mais leve. Auto: no modo leve, se o FPS cair, a resolução baixa sozinha. Serrilhado Normal custa pouco; Alto e Máximo desenham a tela com 1,5× e 2× mais detalhe e pesam bem mais.</p>
+            </div>
+            <div class="col">
+              <label class="rng" for="sensHip">Sensibilidade sem mirar <output id="o_sensHip"></output><input type="range" id="sensHip" min="0.2" max="3" step="0.05"></label>
+              <label class="rng" for="sensAds">Sensibilidade mirando <output id="o_sensAds"></output><input type="range" id="sensAds" min="0.1" max="3" step="0.05"></label>
+              <label class="rng" for="sensZoom">Sensibilidade na luneta 4x <output id="o_sensZoom"></output><input type="range" id="sensZoom" min="0.05" max="2" step="0.05"></label>
+              <label class="rng" for="fov">Campo de visão <output id="o_fov"></output><input type="range" id="fov" min="55" max="90" step="1"></label>
+              <div>
+                <label class="chk" for="fpsOn"><input type="checkbox" id="fpsOn"> Mostrar FPS</label>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="card pane" id="p_keys" role="tabpanel" aria-labelledby="hKeys" hidden>
+          <h2 id="hKeys">Controles</h2>
+          <p class="hint">Clique na tecla de uma ação e depois aperte a nova tecla ou botão do mouse; Esc cancela. "Segurar" vale só enquanto a tecla está apertada; "Alternar" liga num toque e desliga no outro. A rodinha também vale como tecla; por padrão, rodinha para baixo alterna o zoom da luneta entre 1x e 4x. Em Deitar, "2× agachar" deita com dois toques rápidos na tecla de agachar. Cuidado com Ctrl: Ctrl + W fecha a aba (o jogo pede confirmação).</p>
+          <div class="binds" id="binds"></div>
+          <button id="bindReset" class="ghost" type="button">Restaurar teclas padrão</button>
+        </section>
+      </div>
     </div>
   </div>
 </div>
@@ -373,6 +428,13 @@ const SND = {
 
 /* ---------- interface ---------- */
 const menu = $('#menu'), go = $('#go'), hint = $('#hint'), msgEl = $('#msg'), promptEl = $('#prompt');
+{ /* abas do menu: guarda a última aberta; setas trocam de aba */
+  const tb = [...document.querySelectorAll('.tabs [role=tab]')];
+  const show = (b, focus) => { tb.forEach(x => { const on = x === b; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute('aria-controls')).hidden = !on; }); if (focus) b.focus(); try { localStorage.setItem('estande-tab', b.id); } catch (e) {} };
+  tb.forEach((b, i) => { b.onclick = () => show(b); b.onkeydown = e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); show(tb[(i + d + tb.length) % tb.length], true); } }; });
+  let t0 = null; try { t0 = document.getElementById(localStorage.getItem('estande-tab')); } catch (e) {}
+  show(tb.includes(t0) ? t0 : tb[0]);
+}
 const retEl = $('#ret'), rdEl = $('#rdret'), dotEl = $('#dot'), ammoEl = $('#ammo'), fpsEl = $('#fps');
 let msgT = 0;
 function msg(t, s = 2.6) { msgEl.textContent = t; msgEl.style.opacity = 1; msgT = s; }
@@ -1090,7 +1152,7 @@ function init(data) {
   { const fl = new THREE.Mesh(new THREE.CircleGeometry(0.0184, 28), new THREE.MeshBasicMaterial({ map: lensTex })); fl.position.set(0, SCY, ZR - 0.228); fl.rotation.y = Math.PI; scope.add(fl); }
   /* ocular: quando mira, mostra a imagem ampliada (desenhada por uma segunda câmera presa na luneta);
      em cima vão o retículo e uma sombra nas bordas que escurece se o olho sai do eixo */
-  const pipRT = new THREE.WebGLRenderTarget(512, 512), pipCam = new THREE.PerspectiveCamera(20, 1, 0.05, 400);
+  let pipRT = new THREE.WebGLRenderTarget(512, 512); const pipCam = new THREE.PerspectiveCamera(20, 1, 0.05, 400);
   pipCam.position.set(0, SCY, OCU_Z + EYE); scope.add(pipCam);   /* no lugar do olho: em 1x a imagem casa com a de fora, e a ponta da arma aparece */
   const pipMat = new THREE.MeshBasicMaterial({ map: pipRT.texture, toneMapped: false }), ocuDark = new THREE.MeshBasicMaterial({ map: lensTex });
   const ocu = new THREE.Mesh(new THREE.CircleGeometry(OCU_R, 36), ocuDark); ocu.position.set(0, SCY, OCU_Z); scope.add(ocu);
@@ -1309,6 +1371,11 @@ function init(data) {
     R.outputEncoding = hq ? THREE.sRGBEncoding : THREE.LinearEncoding;
     R.toneMapping = hq ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; R.toneMappingExposure = 1.1;
     envTex = hq ? makeEnv() : null;
+    /* imagem da luneta: com o serrilhado ligado (e WebGL2) usa alvo com multisample, senão as bordas ficam serrilhadas só dentro da luneta */
+    pipRT.dispose();
+    if (S.aa !== 'off' && R.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget) { pipRT = new THREE.WebGLMultisampleRenderTarget(512, 512); pipRT.samples = S.aa === 'normal' ? 4 : 8; }
+    else pipRT = new THREE.WebGLRenderTarget(512, 512);
+    pipMat.map = pipRT.texture;
     app.prepend(R.domElement); resize(); applyQuality();
     R.domElement.addEventListener('click', () => { if (G.started && !G.paused && !G.locked && !G.noLock) lock(); });
     if (softRedo) { softRedo = false; makeRenderer(); }   /* recria sem antisserrilhado */
@@ -1986,7 +2053,7 @@ function init(data) {
 
     /* campo de visão */
     let fovT;
-    fovT = lerp(S.fov, S.fov * (S.sight === 'holo' ? 0.86 : 0.9), a);   /* a luneta não muda o campo de visão: o aumento fica só dentro dela */
+    fovT = lerp(S.fov, S.fov * 0.86, a);   /* mesmo zoom ao mirar nas três miras; o aumento de 4x da luneta fica só dentro dela */
     if (Math.abs(camera.fov - fovT) > 0.01) { camera.fov = damp(camera.fov, fovT, 14, dt); camera.updateProjectionMatrix(); }
     overlays(sc, scoped);
     drawAmmo();
@@ -2032,7 +2099,7 @@ function init(data) {
     pipCam.fov = deg(2 * Math.atan(OCU_R / d / M)); pipCam.updateProjectionMatrix();
     scope.worldToLocal(pcv);   /* olho fora do eixo: a sombra entra pelo lado para onde o olho foi */
     vigTex.offset.set(0.25 + clamp(pcv.x / 0.006, -3, 3) * 0.03, 0.25 + clamp((pcv.y - SCY) / 0.006, -3, 3) * 0.03);
-    const sz = clamp(Math.round(Hh * R.getPixelRatio() * 0.5 / 64) * 64, 256, 1024);
+    const px = OCU_R * 2 / d / Math.tan(rad(camera.fov) / 2) * Hh / 2 * R.getPixelRatio(), sz = clamp(Math.ceil(px / 64) * 64, 256, 1280);   /* do tamanho que a ocular ocupa na tela: sem esticar a imagem */
     if (pipRT.width !== sz) pipRT.setSize(sz, sz);
     wpn.visible = false; R.setRenderTarget(pipRT); R.render(scene, pipCam); R.setRenderTarget(null); wpn.visible = true;   /* a arma e o trilho não aparecem dentro da luneta */
   }
@@ -2068,10 +2135,9 @@ function init(data) {
      e o navegador deixa prender de novo sem clique, porque quem soltou foi o jogo */
   let kbLocked = false;
   function enterFS() {
-    if (!S.fs || !document.documentElement.requestFullscreen) return;
+    /* o jogo não entra em tela cheia sozinho (o jogador usa F11); só reserva o Esc se a página já estiver em tela cheia */
     const kl = () => { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).then(() => { kbLocked = true; }, () => { kbLocked = false; }); };
-    if (document.fullscreenElement) { kl(); return; }
-    document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(kl, () => {});
+    if (document.fullscreenElement) kl();
   }
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement) { kbLocked = false; return; }
@@ -2123,7 +2189,7 @@ function init(data) {
   if (S.map !== 'treino') setMap(S.map);
   radios('targets', () => { for (const t of targets) { t.down = false; t.hp = 100; } });
   radios('ammo', () => { if (S.ammo !== 'normal') { G.inv = G.inv.map(() => 30); if (G.mag === 0) G.mag = 30; } });
-  for (const [id, key] of [['dotOn', 'dot'], ['fpsOn', 'fps'], ['tracersOn', 'tracers'], ['fsOn', 'fs']]) {
+  for (const [id, key] of [['dotOn', 'dot'], ['fpsOn', 'fps'], ['tracersOn', 'tracers']]) {
     const el = $('#' + id); el.checked = S[key]; el.addEventListener('change', () => { S[key] = el.checked; save(); });
   }
   /* teclas personalizáveis */
