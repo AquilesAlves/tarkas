@@ -5,7 +5,7 @@ Treino de mira e movimentação em primeira pessoa que roda no navegador. Tem do
 - o mapa: estande de treino, ou **X1**, um galpão de 24 x 44 m com caixas de 1 m e 2 m em combinações espelhadas (pilhas, degraus, uma torre de 3 m), saídas A e B e alvos parados do lado de lá;
 - a mira: holográfica (círculo com quatro traços e ponto no meio), red dot pequena de janela larga com os cantos de cima chanfrados, ou luneta 1-4x com retícula fina. Na luneta em 1x a lente é vazada e mostra a própria imagem da tela (fica idêntica à visão de fora e o mapa é desenhado uma vez só); em 4x uma segunda câmera mostra a imagem ampliada dentro da ocular, com o serrilhado suavizado também lá dentro. Ao mirar, as três miras dão o mesmo zoom de tela;
 - a empunhadura frontal: curva num suporte angulado, ou angulada simples;
-- a cor: preta, areia ou verde oliva;
+- a pintura: preta, areia, verde oliva ou uma das estampadas (digital urbano, listras de tigre, floresta, ártico, fibra de carbono, neon, ouro e aço damasco), desenhadas numa textura que se repete sem emenda, sem peso a mais;
 - a ponta do cano: com silenciador, ou sem (tiro bem mais alto e com clarão);
 - os alvos: caem ao abater, ou ficam em pé e todos andando, para treinar tracking;
 - a munição: normal, infinita ou sem recarga;

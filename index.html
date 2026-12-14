@@ -72,6 +72,8 @@ legend{font-size:15px;color:var(--mute);padding:0;margin-bottom:6px}
 .seg span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;height:100%;padding:4px 8px;border-radius:6px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);cursor:pointer;font-weight:600;line-height:1.2}
 .seg input:checked+span{background:var(--acc);color:#1d1206;border-color:var(--acc)}
 .seg input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+.skins span{flex-direction:column;gap:5px;padding:7px 6px;font-size:13px}
+.sw{display:block;width:100%;height:22px;border-radius:4px;background:#222 center/cover;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .rng{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:15px}
 .rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:30px;margin:0}
 output{font-variant-numeric:tabular-nums;color:#f6f2e4;font-weight:600}
@@ -217,10 +219,18 @@ button:disabled{opacity:.5;cursor:default}
                 <label><input type="radio" name="sight" value="dot"><span>Red dot pequena</span></label>
                 <label><input type="radio" name="sight" value="scope"><span>Luneta 1-4x</span></label>
               </div></fieldset>
-              <fieldset class="seg"><legend>Cor</legend><div>
-                <label><input type="radio" name="color" value="preta"><span>Preta</span></label>
-                <label><input type="radio" name="color" value="areia"><span>Areia</span></label>
-                <label><input type="radio" name="color" value="oliva"><span>Verde oliva</span></label>
+              <fieldset class="seg skins"><legend>Pintura</legend><div>
+                <label><input type="radio" name="color" value="preta"><span><i class="sw" data-skin="preta"></i>Preta</span></label>
+                <label><input type="radio" name="color" value="areia"><span><i class="sw" data-skin="areia"></i>Areia</span></label>
+                <label><input type="radio" name="color" value="oliva"><span><i class="sw" data-skin="oliva"></i>Verde oliva</span></label>
+                <label><input type="radio" name="color" value="urbano"><span><i class="sw" data-skin="urbano"></i>Digital urbano</span></label>
+                <label><input type="radio" name="color" value="tigre"><span><i class="sw" data-skin="tigre"></i>Listras de tigre</span></label>
+                <label><input type="radio" name="color" value="mata"><span><i class="sw" data-skin="mata"></i>Floresta</span></label>
+                <label><input type="radio" name="color" value="artico"><span><i class="sw" data-skin="artico"></i>Ártico</span></label>
+                <label><input type="radio" name="color" value="carbono"><span><i class="sw" data-skin="carbono"></i>Fibra de carbono</span></label>
+                <label><input type="radio" name="color" value="neon"><span><i class="sw" data-skin="neon"></i>Neon</span></label>
+                <label><input type="radio" name="color" value="ouro"><span><i class="sw" data-skin="ouro"></i>Ouro</span></label>
+                <label><input type="radio" name="color" value="damasco"><span><i class="sw" data-skin="damasco"></i>Aço damasco</span></label>
               </div></fieldset>
             </div>
             <div class="col">
@@ -860,13 +870,53 @@ function init(data) {
     paint: (m => [m, m])(new THREE.MeshBasicMaterial({ color: 0xb9b6a8 }))
   };
   for (const k of ['body', 'dark', 'metal', 'rubber', 'optic', 'alu']) GM[k].tri = true;
-  const COLORS = { preta: 0x202124, areia: 0x9a8461, oliva: 0x50553f }, MC_BODY = { preta: 0x2a2b2f, areia: 0x9a8461, oliva: 0x565b44 };
+  /* ---------- pinturas (skins) da arma: cores lisas e padrões desenhados numa textura que se repete sem emenda ----------
+     a textura vai no corpo da arma (receptor, guarda-mão, coronha); 1 volta da textura = tile/13 m na arma */
+  const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const N = 256, wrap9 = (f) => { for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) f(dx, dy); };   /* desenha 9 vezes: o que sai de um lado entra do outro */
+  const blob = (g, r, x, y, rad, col) => { g.fillStyle = col; const n = 9, pts = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283, k = rad * (0.6 + r() * 0.7); pts.push([Math.cos(a) * k * 1.4, Math.sin(a) * k]); }
+    wrap9((dx, dy) => { g.beginPath(); for (let i = 0; i <= n; i++) { const [ax, ay] = pts[i % n], [bx, by] = pts[(i + 1) % n], mx = (ax + bx) / 2, my = (ay + by) / 2; i ? g.quadraticCurveTo(x + ax + dx, y + ay + dy, x + mx + dx, y + my + dy) : g.moveTo(x + mx + dx, y + my + dy); } g.fill(); }); };
+  const camo = (base, layers, seed, size) => g => { const r = rng(seed); g.fillStyle = base; g.fillRect(0, 0, N, N);
+    for (const [col, n] of layers) for (let i = 0; i < n; i++) blob(g, r, r() * N, r() * N, size * (0.6 + r() * 0.8), col); };
+  const pixels = g => { const r = rng(7), C = 32, cs = N / C, cols = ['#3d4045', '#9a9ea4', '#25272b', '#6f7378'], grid = [];
+    for (let i = 0; i < C * C; i++) grid.push(3);
+    for (let k = 0; k < 70; k++) { const c = k % 3; let x = r() * C | 0, y = r() * C | 0; for (let s = 0; s < 14; s++) { grid[((y + C) % C) * C + (x + C) % C] = c; if (r() < 0.5) x += r() < 0.5 ? 1 : -1; else y += r() < 0.5 ? 1 : -1; } }
+    grid.forEach((c, i) => { g.fillStyle = cols[c]; g.fillRect((i % C) * cs, (i / C | 0) * cs, cs, cs); }); };
+  const tiger = g => { const r = rng(11); g.fillStyle = '#c4621c'; g.fillRect(0, 0, N, N);
+    for (let i = 0; i < 26; i++) { const y = r() * N, x = r() * N, L = 80 + r() * 100, w = 6 + r() * 8, b = (r() - 0.5) * 50, col = i % 4 ? '#141210' : '#5a2a10';
+      wrap9((dx, dy) => { g.fillStyle = col; g.beginPath(); g.moveTo(x + dx, y + dy); g.quadraticCurveTo(x + L / 2 + dx, y + b - w + dy, x + L + dx, y + b * 0.3 + dy); g.quadraticCurveTo(x + L / 2 + dx, y + b + w + dy, x + dx, y + dy); g.fill(); }); } };
+  const carbon = g => { const cs = 16; for (let y = 0; y < N; y += cs) for (let x = 0; x < N; x += cs) { const o = ((x + y) / cs) % 2, gr = g.createLinearGradient(x, y, o ? x + cs : x, o ? y : y + cs);
+    gr.addColorStop(0, '#0e0f12'); gr.addColorStop(0.5, o ? '#5a5f69' : '#3c4048'); gr.addColorStop(1, '#0e0f12'); g.fillStyle = gr; g.fillRect(x, y, cs, cs); } };
+  const neon = g => { const r = rng(5); g.fillStyle = '#121318'; g.fillRect(0, 0, N, N); const hx = 32, hy = hx * 0.866;
+    for (let row = -1; row < N / hy + 1; row++) for (let col = -1; col < N / hx + 1; col++) { const cx = col * hx * 1.5, cy = row * hy * 2 + (col % 2 ? hy : 0), hot = r() < 0.18;
+      g.strokeStyle = hot ? (r() < 0.5 ? '#ff2bd6' : '#19e3ff') : 'rgba(25,227,255,.35)'; g.lineWidth = hot ? 3 : 1.5;
+      g.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * 6.283; g.lineTo(cx + Math.cos(a) * hx, cy + Math.sin(a) * hx); } g.stroke(); } };
+  const brushed = (a, b) => g => { const r = rng(3); g.fillStyle = a; g.fillRect(0, 0, N, N); for (let i = 0; i < 900; i++) { const y = r() * N; g.fillStyle = `rgba(${r() < 0.5 ? '255,240,200' : '60,40,0'},${0.05 + r() * 0.08})`; g.fillRect(0, y, N, 1); } };
+  const damascus = g => { const im = g.createImageData(N, N), d = im.data, T = 6.2832 / N;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const w = y + 18 * Math.sin(x * T * 2) + 9 * Math.sin(x * T * 5 + y * T * 3) + 6 * Math.sin(y * T * 4);
+      const v = 0.5 + 0.5 * Math.sin(w * T * 5), c = 60 + Math.pow(v, 0.7) * 140 | 0, i = (y * N + x) * 4; d[i] = c; d[i + 1] = c + 4; d[i + 2] = c + 10; d[i + 3] = 255; }
+    g.putImageData(im, 0, 0); };
+  /* mc: cor do matcap (leve); c: cor no gráfico bonito; rough/metal do bonito; draw: padrão; tile: tamanho de uma volta da textura em metros */
+  const SKINS = {
+    preta: { mc: 0x2a2b2f, c: 0x1d1e21 }, areia: { mc: 0x9a8461, c: 0x9a8461 }, oliva: { mc: 0x565b44, c: 0x50553f },
+    urbano: { draw: pixels, tile: 0.2 }, tigre: { draw: tiger, tile: 0.3 }, mata: { draw: camo('#5d6340', [['#4b3a28', 9], ['#2f3a25', 9], ['#a39b72', 6], ['#1d1e1a', 6]], 21, 30), tile: 0.3 },
+    artico: { draw: camo('#d6dbe1', [['#a6b0bc', 10], ['#7b8694', 8], ['#4b525c', 4]], 33, 26), tile: 0.3 }, carbono: { draw: carbon, tile: 0.06, mc: 0xd0d0d0, spec: 0.5, rough: 0.35, metal: 0.2 },
+    neon: { draw: neon, tile: 0.12, mc: 0xdadada }, ouro: { draw: brushed('#c99a2e'), tile: 0.1, spec: 0.85, rim: 0.6, rough: 0.28, metal: 0.95 }, damasco: { draw: damascus, tile: 0.14, spec: 0.6, rough: 0.35, metal: 0.8 }
+  };
+  const skinCv = {}, skinTex = new Set();   /* texturas de pintura em uso (para liberar ao trocar) */
+  function skinCanvas(k) { return skinCv[k] || (skinCv[k] = paint(N, N, g => SKINS[k].draw(g))); }
   function applyColor() {
-    const c = COLORS[S.color] || COLORS.preta, m = GM.body[0];
-    if (m.matcap) m.matcap.dispose(); m.matcap = canvasTex(matcapDraw(MC_BODY[S.color] || MC_BODY.preta, ...m.userData.mc), 128); m.matcap.anisotropy = 1; m.needsUpdate = true;
-    GM.body[1].color.setHex(c).convertSRGBToLinear();
+    const k = SKINS[S.color] ? S.color : 'preta', sk = SKINS[k], [m0, m1] = GM.body, [sp, rim] = m0.userData.mc;
+    for (const m of [m0, m1]) if (skinTex.has(m.map)) { skinTex.delete(m.map); m.map.dispose(); }
+    if (m0.matcap) m0.matcap.dispose(); m0.matcap = canvasTex(matcapDraw(sk.mc || (sk.draw ? 0xbdbdbd : 0x2a2b2f), sk.spec ?? sp, sk.rim ?? rim), 128); m0.matcap.anisotropy = 1;
+    if (sk.draw) { const rp = 1 / (sk.tile * 13), cv = skinCanvas(k); m0.map = texOf(cv, rp, rp); m1.map = texOf(cv, rp, rp, true); skinTex.add(m0.map); skinTex.add(m1.map); m1.color.setHex(0xffffff); }
+    else { m0.map = null; m1.map = GT.soft; m1.color.setHex(sk.c).convertSRGBToLinear(); }
+    m1.roughness = sk.rough ?? 0.6; m1.metalness = sk.metal ?? 0.3; m0.needsUpdate = m1.needsUpdate = true;
   }
   applyColor();
+  /* amostras nos botões do menu */
+  for (const el of document.querySelectorAll('.sw')) { const sk = SKINS[el.dataset.skin]; if (!sk) continue;
+    if (sk.draw) el.style.backgroundImage = `url(${skinCanvas(el.dataset.skin).toDataURL()})`; else el.style.background = '#' + sk.c.toString(16).padStart(6, '0'); }
   function shape(cmds) {
     const s = new THREE.Shape(); s.moveTo(cmds[0][0], cmds[0][1]);
     for (let i = 1; i < cmds.length; i++) { const c = cmds[i]; if (c.length === 4) s.quadraticCurveTo(c[0], c[1], c[2], c[3]); else s.lineTo(c[0], c[1]); }
