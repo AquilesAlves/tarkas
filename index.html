@@ -887,12 +887,44 @@ function init(data) {
     for (let i = 1; i < cmds.length; i++) { const c = cmds[i]; if (c.length === 4) s.quadraticCurveTo(c[0], c[1], c[2], c[3]); else s.lineTo(c[0], c[1]); }
     return s;
   }
-  function prof(cmds, w, mat, parent = gun, bv = 0.0018, holes, round) {
+  /* corta os triângulos em fatias horizontais (nas alturas dadas), para uma deformação que muda com a altura ficar certa */
+  function sliceY(geo, levels) {
+    const names = ['position', 'normal', 'uv'].filter(n => geo.attributes[n]);
+    let A = names.map(n => Array.from(geo.attributes[n].array)), S = names.map(n => geo.attributes[n].itemSize);
+    for (const L of levels) {
+      const out = names.map(() => []), P = A[0];
+      const V = i => names.map((n, k) => A[k].slice(i * S[k], i * S[k] + S[k]));
+      const lerp = (a, b) => { const [lo, hi] = a[0][1] <= b[0][1] ? [a, b] : [b, a], t = (L - lo[0][1]) / (hi[0][1] - lo[0][1]); return lo.map((v, k) => v.map((x, j) => x + (hi[k][j] - x) * t)); };
+      const push = (...vs) => { for (const v of vs) v.forEach((a, k) => out[k].push(...a)); };
+      for (let i = 0; i < P.length / 3; i += 3) {
+        const v = [V(i), V(i + 1), V(i + 2)], s = v.map(q => Math.sign(q[0][1] - L));
+        const up = [0, 1, 2].filter(j => s[j] > 0), dn = [0, 1, 2].filter(j => s[j] < 0);
+        if (!up.length || !dn.length) { push(...v); continue; }
+        const on = [0, 1, 2].find(j => s[j] === 0);
+        if (on !== undefined) { const a = v[on], b = v[(on + 1) % 3], c = v[(on + 2) % 3], m = lerp(b, c); push(a, b, m, a, m, c); continue; }
+        const lone = up.length === 1 ? up[0] : dn[0], a = v[lone], b = v[(lone + 1) % 3], c = v[(lone + 2) % 3], pb = lerp(a, b), pc = lerp(a, c);
+        push(a, pb, pc, pb, b, c, pb, c, pc);
+      }
+      A = out;
+    }
+    const g = new THREE.BufferGeometry(); names.forEach((n, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(A[k], S[k]))); return g;
+  }
+  /* afina a largura (eixo x) conforme a altura: x vira x*f(y); as normais acompanham a deformação */
+  function taperX(geo, f, levels) {
+    const g = sliceY(geo, levels), p = g.attributes.position, n = g.attributes.normal, e = 1e-4;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), k = f(y), d = (f(y + e) - f(y - e)) / (2 * e);
+      p.setX(i, x * k);
+      if (n) { const nx = n.getX(i) / k, ny = n.getY(i) - x * d * n.getX(i) / k, nz = n.getZ(i), l = Math.hypot(nx, ny, nz) || 1; n.setXYZ(i, nx / l, ny / l, nz / l); }
+    }
+    return g;
+  }
+  function prof(cmds, w, mat, parent = gun, bv = 0.0018, holes, round, def) {
     const sh = shape(cmds);
     for (const h of holes || []) { const q = new THREE.Path(); q.moveTo(h[0][0], h[0][1]); for (let i = 1; i < h.length; i++) h[i].length === 4 ? q.quadraticCurveTo(...h[i]) : q.lineTo(...h[i]); sh.holes.push(q); }
     const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.001, w - 2 * bv), bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelOffset: round ? -bv : 0, bevelSegments: round ? 4 : 2, curveSegments: 8 });
     g.translate(0, 0, -(w - 2 * bv) / 2); g.rotateY(Math.PI / 2);
-    return mk(g, mat, parent);
+    return mk(def ? def(g) : g, mat, parent);
   }
   function rr(w, h, rt, rb, cx = 0, cy = 0, path) {
     const s = path || new THREE.Shape(), x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2;
@@ -1108,23 +1140,27 @@ function init(data) {
      Os pontos foram tirados de uma foto de lado (em pixels) e convertidos para metros por SX/SY. */
   { const SX = px => -0.125 - (px - 20) * 0.000607, SY = py => 0.027 - (py - 38) * 0.00052;
     const C = pts => pts.map(p => p.length === 4 ? [SX(p[0]), SY(p[1]), SX(p[2]), SY(p[3])] : [SX(p[0]), SY(p[1])]);
+    /* vista de trás é um losango torto: mais larga na altura do painel, fecha rápido em cima e afina devagar até o pé.
+       ramp() é uma rampa com a quina suavizada; as fatias de sliceY ficam nas quinas para o formato sair certo */
+    const ramp = (d, k = 0.004) => d > k ? d : d > -k ? (d + k) * (d + k) / (4 * k) : 0;
+    const fW = y => 1 - 0.5 * ramp(y - 0.016) / 0.015 - 0.58 * ramp(-0.024 - y) / 0.111;
+    const LV = [0.012, 0.0145, 0.016, 0.0175, 0.02, -0.02, -0.0225, -0.024, -0.0255, -0.028];
+    const TP = g => taperX(g, fW, LV);
     /* bloco de cima + coluna de trás (com o reforço triangular onde fica o encaixe da bandoleira) */
     prof(C([[20, 62], [21, 40, 44, 37], [340, 33], [379, 32, 381, 56], [381, 338], [381, 348, 371, 348], [330, 348], [318, 348, 317, 336], [314, 222],
-      [312, 212, 305, 206], [260, 151], [255, 145, 246, 145], [64, 145], [40, 145, 30, 132], [22, 100], [20, 90, 20, 62]]), 0.044, GM.body, gun, 0.0065, null, true);
+      [312, 212, 305, 206], [260, 151], [255, 145, 246, 145], [64, 145], [40, 145, 30, 132], [22, 100], [20, 90, 20, 62]]), 0.044, GM.body, gun, 0.0065, null, true, TP);
     /* armação de baixo, mais fina: aba da frente, perna inclinada e base até a coluna de trás */
     prof(C([[60, 125], [176, 125], [233, 316], [237, 323, 246, 323], [330, 323], [330, 346], [234, 346], [214, 346, 209, 332], [153, 206], [146, 214, 131, 210], [44, 128], [38, 121, 46, 118]]),
-      0.034, GM.body, gun, 0.004, [C([[100, 152], [118, 157], [122, 159, 119, 164], [111, 178], [108, 183, 105, 178], [97, 158], [95, 152, 100, 152]])], true);
-    /* soleira de borracha com dentes atrás */
-    const pad = [[378, 36], [414, 35, 424, 56]];
-    for (let y = 66; y <= 300; y += 26) pad.push([425, y], [416, y + 2], [416, y + 10], [425, y + 12]);
-    pad.push([425, 330], [424, 347, 408, 348], [378, 348]);
-    prof(C(pad), 0.046, GM.rubber, gun, 0.0016, null, true);
+      0.034, GM.body, gun, 0.004, [C([[100, 152], [118, 157], [122, 159, 119, 164], [111, 178], [108, 183, 105, 178], [97, 158], [95, 152, 100, 152]])], true, TP);
+    /* soleira de borracha */
+    prof(C([[378, 36], [414, 35, 424, 56], [425, 330], [424, 347, 408, 348], [378, 348]]), 0.046, GM.rubber, gun, 0.0016, null, true, TP);
     /* relevos em 3D (juntados na mesma malha): borda do painel e encaixe de bandoleira no reforço triangular */
     const PX = -0.2291, PW = 0.1536, PH = 0.039, qx = SX(293), qy = SY(166);
     const rim = rr(PW, PH, 0.013, 0.013, PX, 0); rim.holes.push(rr(PW - 0.0036, PH - 0.0036, 0.0112, 0.0112, PX, 0, new THREE.Path()));
     const side = (sh, d) => { const out = []; for (const sx of [-1, 1]) { const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 6 }); g.rotateY(Math.PI / 2); g.translate(sx > 0 ? 0.0218 : -0.0218 - d, 0, 0); out.push(g); } return out; };
-    mk(merged([...side(rim, 0.0012), cylXG(0.0058, 0.047, 0, qy, -qx, 14)]), GM.body, gun);
-    mk(merged([cylXG(0.0036, 0.0475, 0, qy, -qx, 12), cylXG(0.0022, 0.0345, 0, SY(193), -SX(131), 10)]), GM.hole, gun);
+    const qw = 0.044 * fW(qy) + 0.0022;
+    mk(merged([...side(rim, 0.0012), cylXG(0.0058, qw, 0, qy, -qx, 14)]), GM.body, gun);
+    mk(merged([cylXG(0.0036, qw + 0.0005, 0, qy, -qx, 12), cylXG(0.0022, 0.034 * fW(SY(193)) + 0.0005, 0, SY(193), -SX(131), 10)]), GM.hole, gun);
     /* desenhos: textura em escamas no painel, emenda do nariz e o reforço triangular */
     sideDecal(gun, -0.374, -0.123, -0.137, 0.032, 0.0235, (g, X, Y) => {
       const RR = (x0, x1, y0, y1, r) => () => { const a = Math.min(X(x0), X(x1)), b = Math.max(X(x0), X(x1)); g.beginPath(); g.roundRect ? g.roundRect(a, Y(y0), b - a, Y(y1) - Y(y0), r) : g.rect(a, Y(y0), b - a, Y(y1) - Y(y0)); };
@@ -1136,8 +1172,7 @@ function init(data) {
         g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 9, y + 7, x + 18, y); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 2; g.stroke();
         g.beginPath(); g.moveTo(x, y - 2); g.quadraticCurveTo(x + 9, y + 5, x + 18, y - 2); g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 1.2; g.stroke(); }
       g.restore();
-      groove(g, () => { g.beginPath(); g.moveTo(X(SX(46)), Y(SY(44))); g.quadraticCurveTo(X(SX(36)), Y(SY(92)), X(SX(50)), Y(SY(138))); }, false, 2.2);   /* emenda do nariz */
-      groove(g, () => { g.beginPath(); g.moveTo(X(SX(268)), Y(SY(152))); g.lineTo(X(SX(306)), Y(SY(152))); g.lineTo(X(SX(303)), Y(SY(196))); g.closePath(); }, false, 2.2);   /* reforço */
+      groove(g, () => { g.beginPath(); g.moveTo(X(SX(40)), Y(0.014)); g.quadraticCurveTo(X(SX(34)), Y(-0.003), X(SX(40)), Y(-0.02)); }, false, 2.2);   /* emenda do nariz (só na parte reta da lateral) */
     }); }
   { const fl = [];
     for (const sx of [-1, 1]) fl.push(panelG([slot(0.15, 0.0016, 0.005, 0.008)], V3(sx * 0.0253, 0, 0), V3(0, 0, -1), V3(0, 1, 0)));
