@@ -1589,6 +1589,9 @@ function init(data) {
   };
   const lHand = new THREE.Group(); gun.add(lHand);
   for (const k in HANDS) lHand.add(HANDS[k].H);
+  /* cartucho na mão na recarga da SPAS-12: só aparece entre os dedos, com o latão para cima (a ponta que entra primeiro) */
+  const hShell = new THREE.Group(); hShell.visible = false; lHand.add(hShell);
+  mk(cylYG(0.0093, 0.046, 0, 0.003, -0.003, 14), GM.shell, hShell); mk(cylYG(0.0098, 0.013, 0, 0.0325, -0.003, 14), GM.brass, hShell);
   /* a mão direita, na empunhadura de trás, nunca aparece na tela: não é desenhada */
   function forearm(parent) { return mk(new THREE.CylinderGeometry(0.032, 0.046, 1, 14), GM.sleeve, parent); }
   function placeArm(m, wrist, elbow) { seg(elbow, wrist, 1, null, null, m); }
@@ -2413,11 +2416,15 @@ function init(data) {
     if (dv) { gy -= 0.05 * dv; grx -= 0.35 * dv; grz += 0.25 * dv; }   /* mergulho: arma baixa e tomba */
     if (G.wpn === 'gun') { gy -= 0.22 * swE; grx -= 0.8 * swE; }
     const s = P.sprintT; gx -= 0.04 * s; gy -= 0.03 * s; gz += 0.03 * s; grx -= 0.5 * s; gry += 0.75 * s; grz += 0.2 * s;
-    let pump = 0;
+    let pump = 0, shellOn = false;
     if (rl && rl.sg) {   /* escopeta: gira mostrando a janela de baixo; a mão vai e volta a cada cartucho */
       const e = rl.end === null ? ease(clamp(rl.t / 0.3, 0, 1)) : ease(clamp(1 - (rl.t - rl.end) / 0.3, 0, 1));
       gx -= 0.03 * e; gy += 0.05 * e; gz -= 0.04 * e; grz -= 0.5 * e; grx += 0.12 * e; gry += 0.08 * e;
-      toMag = e; if (rl.t > 0.45 && rl.end === null) pump = Math.sin(Math.PI * (((rl.t - 0.45) % 0.42) / 0.42));
+      toMag = e;
+      if (rl.end === null) {   /* a mão desce vazia depois de pôr um cartucho e volta com outro */
+        const u = rl.t > 0.45 ? ((rl.t - 0.45) % 0.42) / 0.42 : 1; if (rl.t > 0.45) pump = Math.sin(Math.PI * u);
+        shellOn = u > 0.45 && rl.t > 0.12 && G.mag < GUNS.sg.cap && G.inv[0] > 0;
+      }
       if (rl.empty && rl.end !== null && rl.t - rl.end < 0.2) gz += 0.012;
     } else if (rl) {
       const e = ease(clamp(Math.min(rl.t / 0.3, (rl.dur - rl.t) / 0.3), 0, 1));
@@ -2440,6 +2447,7 @@ function init(data) {
     /* mão esquerda vai da empunhadura (ou do guarda-mão) até o carregador na troca */
     const gk = W_.hand || (S.grip === 'angulada' ? 'angulada' : 'curva'), hk = toMag > 0.5 ? 'curva' : gk, bp = W_.pose || L_POSE[gk];
     for (const k in HANDS) HANDS[k].H.visible = k === hk;
+    hShell.visible = shellOn && toMag > 0.5;
     lpA.copy(bp.p); if (!W_.pose) lpA.z += W_.gz || 0;
     lHand.position.lerpVectors(lpA, W_.magPose.p, toMag); lHand.position.y -= my * toMag * 0.95 + pump * 0.055; lHand.position.z -= my * toMag * 0.13;
     lHand.quaternion.copy(bp.q).slerp(W_.magPose.q, toMag);
