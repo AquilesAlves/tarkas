@@ -1168,6 +1168,15 @@ function init(data) {
   vigTex.wrapS = vigTex.wrapT = THREE.ClampToEdgeWrapping; vigTex.repeat.set(0.5, 0.5); vigTex.offset.set(0.25, 0.25);
   const vig = new THREE.Mesh(new THREE.CircleGeometry(OCU_R, 36), new THREE.MeshBasicMaterial({ map: vigTex, transparent: true, depthWrite: false, toneMapped: false }));
   vig.position.set(0, SCY, OCU_Z + 0.0006); scope.add(vig);
+  /* luneta em 1x: a lente vira um "buraco" (só grava profundidade, sem cor) e a arma é desenhada depois do mapa,
+     então o que fica atrás da lente não aparece e se vê a própria imagem da tela, sem desenhar o mapa uma segunda vez */
+  const ocuHole = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
+  ocu.renderOrder = 9; ret3.renderOrder = 12; vig.renderOrder = 13;
+  function vmOrder() {   /* peças da arma vão para o fim da fila de desenho: opacas em 10, transparentes em 11 */
+    wpn.traverse(o => { if (!o.isMesh || o === ocu || o === ret3 || o === vig) return;
+      for (const m of [].concat(o.q || [], o.material)) if (m.userData.vm === undefined) { m.userData.vm = m.transparent ? 11 : 10; m.transparent = true; }
+      o.renderOrder = o.material.userData.vm; });
+  }
 
   /* ---------- mãos e braços ----------
      cada mão é montada em volta de uma "haste" elíptica (a empunhadura, o guarda-mão ou o carregador):
@@ -2090,8 +2099,8 @@ function init(data) {
      O campo dessa câmera é o tamanho aparente da ocular dividido pelo aumento, então em 1x a imagem casa com o resto da tela */
   const pv = new THREE.Vector3(), pcv = new THREE.Vector3();
   function renderPip() {
-    const on = G.started && S.sight === 'scope' && P.adsT > 0.7;
-    ocu.material = on ? pipMat : ocuDark;
+    const on = G.started && S.sight === 'scope' && P.adsT > 0.7, hole = on && !P.zoom4;
+    ocu.material = !on ? ocuDark : hole ? ocuHole : pipMat;
     if (!on) return;
     scene.updateMatrixWorld();
     ocu.getWorldPosition(pv); camera.getWorldPosition(pcv);
@@ -2099,6 +2108,7 @@ function init(data) {
     pipCam.fov = deg(2 * Math.atan(OCU_R / d / M)); pipCam.updateProjectionMatrix();
     scope.worldToLocal(pcv);   /* olho fora do eixo: a sombra entra pelo lado para onde o olho foi */
     vigTex.offset.set(0.25 + clamp(pcv.x / 0.006, -3, 3) * 0.03, 0.25 + clamp((pcv.y - SCY) / 0.006, -3, 3) * 0.03);
+    if (hole) { vmOrder(); return; }   /* 1x: nada de segunda câmera */
     const px = OCU_R * 2 / d / Math.tan(rad(camera.fov) / 2) * Hh / 2 * R.getPixelRatio(), sz = clamp(Math.ceil(px / 64) * 64, 256, 1280);   /* do tamanho que a ocular ocupa na tela: sem esticar a imagem */
     if (pipRT.width !== sz) pipRT.setSize(sz, sz);
     wpn.visible = false; R.setRenderTarget(pipRT); R.render(scene, pipCam); R.setRenderTarget(null); wpn.visible = true;   /* a arma e o trilho não aparecem dentro da luneta */
