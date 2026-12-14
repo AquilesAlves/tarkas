@@ -350,7 +350,9 @@ function initAudio() {
     B.muff = AC.createBiquadFilter(); B.muff.type = 'lowpass'; B.muff.frequency.value = 1000; B.muff.Q.value = 0.6; B.muff.connect(B.shot);
     const post = AC.createGain(); post.gain.value = 1; shaper.connect(post); post.connect(master); B.post = post;
     /* tiro gravado: entra depois da saturação (já vem com peso), e com silenciador passa por um filtro que abafa */
-    B.recMuff = AC.createBiquadFilter(); B.recMuff.type = 'lowpass'; B.recMuff.frequency.value = 1400; B.recMuff.Q.value = 0.6; B.recMuff.connect(post);
+    /* com silenciador: tira o grave do estrondo e o brilho de cima, e o som é cortado curto (o silenciador engole o eco) */
+    const rh = AC.createBiquadFilter(), rlp = AC.createBiquadFilter(); rh.type = 'highpass'; rh.frequency.value = 280; rlp.type = 'lowpass'; rlp.frequency.value = 3200;
+    rh.connect(rlp); rlp.connect(post); B.recSup = rh;
     try { const bin = atob(SHOT_REC.split(',')[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       AC.decodeAudioData(u8.buffer, b => { B.rec = b; }, () => {}); } catch (e) {}
     const rs = AC.createGain(); rs.gain.value = 1.4; post.connect(rs); rs.connect(conv);
@@ -385,9 +387,15 @@ const SND = {
     if (S.shotSnd === 'gravado' && B.rec) {
       const loud = S.muzzle === 'brake', src = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime;
       src.buffer = B.rec; src.playbackRate.value = 0.97 + Math.random() * 0.06;   /* cada tiro sai um pouquinho diferente */
-      g.gain.value = loud ? 2.2 : 2.2; src.connect(g);   /* o áudio já vem normalizado e comprimido; o limitador segura o pico */ g.connect(loud ? B.post : B.recMuff); src.start(t);
-      if (!loud) noise(0.12, 'bandpass', 700, 1, 0.25, 0, 0.003, B.muff);          /* sopro do silenciador */
-      noise(0.018, 'bandpass', 3400, 5, 0.22, 0.022, 0.0005, B.dry); noise(0.03, 'bandpass', 1900, 4, 0.3, 0.052, 0.0005, B.dry);   /* ferrolho */
+      src.start(t);
+      if (loud) { g.gain.value = 2.2; src.connect(g); g.connect(B.post); }   /* o áudio já vem normalizado e comprimido; o limitador segura o pico */
+      else {   /* silenciado: estalo curto, sopro de gás e o ferrolho bem audível */
+        g.gain.setValueAtTime(1.3, t); g.gain.setValueAtTime(1.3, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
+        src.connect(g); g.connect(B.recSup); src.stop(t + 0.25);
+        noise(0.09, 'bandpass', 900, 0.8, 0.3, 0, 0.002, B.near);
+        noise(0.02, 'bandpass', 3400, 5, 0.4, 0.02, 0.0005, B.dry); tone(2950 + Math.random() * 200, 0.07, 'triangle', 0.06, 0.02, 0, B.dry);
+      }
+      noise(0.018, 'bandpass', 3400, 5, 0.22, 0.022, 0.0005, B.dry); noise(0.03, 'bandpass', 1900, 4, loud ? 0.3 : 0.5, 0.052, 0.0005, B.dry);   /* ferrolho */
       return;
     }
     const p = 0.95 + Math.random() * 0.1, loud = S.muzzle === 'brake', o = loud ? B.shot : B.muff;
