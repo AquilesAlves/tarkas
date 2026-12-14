@@ -18,6 +18,7 @@ canvas{display:block;width:100%;height:100%}
 #hud{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #vig{position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at center,rgba(0,0,0,0) 58%,rgba(0,0,0,.4) 100%)}
 #ret,#rdret{position:absolute;left:0;top:0;display:none;will-change:transform}
+#ret{filter:drop-shadow(0 0 1.5px rgba(255,70,50,.7))}
 #rdret{border-radius:50%;background:#ff4a32;box-shadow:0 0 3px 1px rgba(255,70,40,.75)}
 
 #dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;opacity:.75;display:none}
@@ -100,7 +101,7 @@ button:disabled{opacity:.5;cursor:default}
     <div id="vig"></div>
     <div id="dot"></div>
     <div id="fps"></div>
-    <svg id="ret" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M-50 0H50M0-50V50" stroke="#ff4636" stroke-width="1.5" opacity=".92"/></svg>
+    <svg id="ret" viewBox="-50 -50 100 100" aria-hidden="true"><g stroke="#ff4636" stroke-width="2.6" fill="none" opacity=".92" stroke-linecap="round"><circle r="30"/><path d="M0-40V-21M0 21V40M-40 0H-21M21 0H40"/></g><circle r="2.4" fill="#ff4636" opacity=".95"/></svg>
     <div id="rdret"></div>
 
     <div id="dmg"></div>
@@ -200,6 +201,13 @@ button:disabled{opacity:.5;cursor:default}
           <label><input type="radio" name="res" value="70"><span>70%</span></label>
           <label><input type="radio" name="res" value="50"><span>50%</span></label>
         </div></fieldset>
+        <fieldset class="seg"><legend>Limite de FPS (menos FPS gasta menos processador)</legend><div>
+          <label><input type="radio" name="fpsCap" value="30"><span>30</span></label>
+          <label><input type="radio" name="fpsCap" value="60"><span>60</span></label>
+          <label><input type="radio" name="fpsCap" value="90"><span>90</span></label>
+          <label><input type="radio" name="fpsCap" value="144"><span>144</span></label>
+          <label><input type="radio" name="fpsCap" value="0"><span>Sem limite</span></label>
+        </div></fieldset>
         <fieldset class="seg"><legend>Suavizar serrilhado</legend><div>
           <label><input type="radio" name="aa" value="off"><span>Desligado</span></label>
           <label><input type="radio" name="aa" value="normal"><span>Normal</span></label>
@@ -244,7 +252,7 @@ const DMODE = { sprint: 'hold', crouch: 'toggle', prone: 'toggle', leanL: 'toggl
 const KN = { Space: 'Espaço', ShiftLeft: 'Shift esq.', ShiftRight: 'Shift dir.', ControlLeft: 'Ctrl esq.', ControlRight: 'Ctrl dir.', AltLeft: 'Alt esq.', AltRight: 'Alt dir.', Tab: 'Tab', CapsLock: 'Caps Lock', Enter: 'Enter', Backspace: 'Backspace', Backquote: "'", Mouse0: 'Botão esquerdo', Mouse1: 'Botão do meio', Mouse2: 'Botão direito', Mouse3: 'Lateral de trás', Mouse4: 'Lateral da frente', WheelUp: 'Rodinha p/ cima', WheelDown: 'Rodinha p/ baixo', ArrowUp: 'Seta cima', ArrowDown: 'Seta baixo', ArrowLeft: 'Seta esq.', ArrowRight: 'Seta dir.' };
 const keyName = c => !c ? '—' : KN[c] || (c.startsWith('Key') ? c.slice(3) : c.startsWith('Digit') ? c.slice(5) : c.startsWith('Numpad') ? 'Num ' + c.slice(6) : c);
 
-const DEF = { sight: 'holo', sensHip: 1, sensAds: 0.8, sensZoom: 0.3, fov: 70, vol: 0.7, quality: 'leve', dot: false, fps: false, ammo: 'infinita', grip: 'curva', color: 'preta', tracers: true, muzzle: 'sup', targets: 'caem', res: 'auto', aa: 'normal', fs: true, map: 'treino', nick: '', netMode: 'rodadas', binds: { ...DBIND }, modes: { ...DMODE } };
+const DEF = { sight: 'holo', sensHip: 1, sensAds: 0.8, sensZoom: 0.3, fov: 70, vol: 0.7, quality: 'leve', dot: false, fps: false, ammo: 'infinita', grip: 'curva', color: 'preta', tracers: true, muzzle: 'sup', targets: 'caem', res: 'auto', aa: 'normal', fs: true, map: 'treino', nick: '', netMode: 'rodadas', fpsCap: '60', binds: { ...DBIND }, modes: { ...DMODE } };
 const S = JSON.parse(JSON.stringify(DEF));
 const stats = { shots: 0, hits: 0, heads: 0, kills: 0 };
 function loadCfg(s) {
@@ -1021,20 +1029,25 @@ function init(data) {
   { const gm = new THREE.MeshBasicMaterial({ color: 0x8fb4ff, transparent: true, opacity: 0.07, depthWrite: false });
     for (const z of [-0.039, -0.07]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), gm); p.position.set(0, HY, z); holo.add(p); } }
 
-  /* red dot pequena: base baixa e estreita, janela retangular de cantos arredondados e moldura fina */
+  /* red dot pequena (estilo de pistola): janela larga e baixa com os cantos de cima chanfrados,
+     moldura grossa em cima e fina dos lados, vidro azulado */
   const rdot = new THREE.Group(); gun.add(rdot);
   const RDY = 0.0606;   /* altura do centro da janela */
-  { along(rr(0.024, 0.0088, 0.0022, 0.0008, 0, 0.0436), 0.031, GM.optic, 0.006, rdot);                      /* corpo: termina logo atrás da janela */
-    const fr = rr(0.0282, 0.0238, 0.0052, 0.0016, 0, 0.0602); fr.holes.push(rr(0.0246, 0.0198, 0.0038, 0.0008, 0, RDY + 0.0004, new THREE.Path()));
-    along(fr, 0.0075, GM.optic, 0.0275, rdot);                                                                 /* moldura fina */
+  const winSh = (w, h, c, rb, cy, path) => { const s = path || new THREE.Shape(), x0 = -w / 2, x1 = w / 2, y0 = cy - h / 2, y1 = cy + h / 2;
+    s.moveTo(x0 + rb, y0); s.lineTo(x1 - rb, y0); s.quadraticCurveTo(x1, y0, x1, y0 + rb); s.lineTo(x1, y1 - c);
+    s.quadraticCurveTo(x1 - c * 0.15, y1 - c * 0.15, x1 - c * 1.1, y1); s.lineTo(x0 + c * 1.1, y1); s.quadraticCurveTo(x0 + c * 0.15, y1 - c * 0.15, x0, y1 - c);
+    s.lineTo(x0, y0 + rb); s.quadraticCurveTo(x0, y0, x0 + rb, y0); return s; };
+  { along(rr(0.026, 0.0088, 0.0022, 0.0008, 0, 0.0436), 0.031, GM.optic, 0.006, rdot);                      /* corpo: termina logo atrás da janela */
+    const fr = winSh(0.0292, 0.0222, 0.0082, 0.0016, 0.0592); fr.holes.push(winSh(0.0248, 0.0158, 0.0056, 0.0007, RDY - 0.0006, new THREE.Path()));
+    along(fr, 0.0085, GM.optic, 0.0265, rdot);                                                                 /* moldura: grossa em cima */
     const em = shape([[-0.009, 0], [0.009, 0], [0.007, 0.0045], [-0.007, 0.0045]]); const eg = new THREE.ExtrudeGeometry(em, { depth: 0.017, bevelEnabled: false });
     eg.translate(0, 0.0478, -0.028); mk(eg, GM.optic, rdot);                                                    /* capa do emissor, trapézio baixo atrás da janela */
     const h = [boxG(0.016, 0.0007, 0.0006, 0, 0.0452, -0.0058), boxG(0.005, 0.0012, 0.0025, 0, 0.0512, -0.0275)];   /* friso traseiro, emissor */
     const sc = []; for (const sx of [-1, 1]) for (const z of [-0.014, -0.03]) sc.push(cylXG(0.0009, 0.0006, sx * 0.0121, 0.0436, z, 8));   /* parafusos pequenos nas laterais */
     mk(merged(h), GM.hole, rdot);
     mk(merged([...sc, boxG(0.0034, 0.0036, 0.0055, -0.0128, 0.0445, -0.021), boxG(0.019, 0.0025, 0.034, 0, 0.0404, -0.021)]), GM.metal, rdot);   /* botão lateral e placa */
-    const gm = new THREE.MeshBasicMaterial({ color: 0x9fe0c8, transparent: true, opacity: 0.09, depthWrite: false });
-    const gp = new THREE.Mesh(new THREE.PlaneGeometry(0.0244, 0.0198), gm); gp.position.set(0, RDY, -0.03); rdot.add(gp); }
+    const gm = new THREE.MeshBasicMaterial({ color: 0xa8d8ff, transparent: true, opacity: 0.12, depthWrite: false });
+    const gp = new THREE.Mesh(new THREE.ShapeGeometry(winSh(0.0248, 0.0158, 0.0056, 0.0007, RDY - 0.0006)), gm); gp.position.z = -0.03; rdot.add(gp); }
 
   /* luneta 1-4x: tubo de 30 mm, ocular grande com borracha, anel de aumento com alavanca, torres serrilhadas
      e objetiva com o vidro afundado ~1 cm dentro da boca, como numa luneta de verdade */
@@ -1082,8 +1095,8 @@ function init(data) {
   const pipMat = new THREE.MeshBasicMaterial({ map: pipRT.texture, toneMapped: false }), ocuDark = new THREE.MeshBasicMaterial({ map: lensTex });
   const ocu = new THREE.Mesh(new THREE.CircleGeometry(OCU_R, 36), ocuDark); ocu.position.set(0, SCY, OCU_Z); scope.add(ocu);
   const retTex = canvasTex((g, n) => { const h = n / 2; g.fillStyle = '#050505';
-    g.fillRect(0, h - 1, n, 2); g.fillRect(h - 1, 0, 2, n);                                     /* cruz fina */
-    g.fillRect(0, h - 4, n * 0.38, 8); g.fillRect(n * 0.62, h - 4, n * 0.38, 8); g.fillRect(h - 4, n * 0.62, 8, n * 0.38); g.fillRect(h - 4, 0, 8, n * 0.38); }, 512);
+    g.fillRect(0, h - 0.6, n, 1.2); g.fillRect(h - 0.6, 0, 1.2, n);                             /* cruz bem fina */
+    g.fillRect(0, h - 2.2, n * 0.4, 4.4); g.fillRect(n * 0.6, h - 2.2, n * 0.4, 4.4); g.fillRect(h - 2.2, n * 0.6, 4.4, n * 0.4); g.fillRect(h - 2.2, 0, 4.4, n * 0.4); }, 512);
   retTex.wrapS = retTex.wrapT = THREE.ClampToEdgeWrapping;
   const ret3 = new THREE.Mesh(new THREE.CircleGeometry(OCU_R, 36), new THREE.MeshBasicMaterial({ map: retTex, transparent: true, depthWrite: false, toneMapped: false }));
   ret3.position.set(0, SCY, OCU_Z + 0.0003); scope.add(ret3);
@@ -1999,11 +2012,11 @@ function init(data) {
   /* resolução automática do modo leve: se o quadro passa de ~21 ms (menos de 48 FPS) por dois segundos seguidos,
      desenha com 10% menos pixels (até a metade) e a imagem é esticada na tela */
   let last = performance.now(), ftAvg = 16.7, perfT = 0, lowN = 0, liveFor = 0;
-  function autoRes(raw) {
+  function autoRes(raw, cap) {
     if (G.paused || !G.started || S.quality !== 'leve' || S.res !== 'auto' || rScale <= 0.5) { liveFor = 0; return; }
     liveFor += raw; if (liveFor < 2500) return;
     ftAvg += (raw - ftAvg) * 0.05; perfT += raw; if (perfT < 1000) return; perfT = 0;
-    if (ftAvg > 21) { if (++lowN >= 2) { rScale = Math.max(0.5, Math.round((rScale - 0.1) * 10) / 10); applyPR(); lowN = 0; ftAvg = 16.7; liveFor = 1000; } }
+    if (ftAvg > Math.max(21, cap ? 1250 / cap : 0)) { if (++lowN >= 2) { rScale = Math.max(0.5, Math.round((rScale - 0.1) * 10) / 10); applyPR(); lowN = 0; ftAvg = 16.7; liveFor = 1000; } }
     else lowN = 0;
   }
   /* luneta: desenha a imagem ampliada (só enquanto mira com ela) numa textura que vai na ocular.
@@ -2023,10 +2036,13 @@ function init(data) {
     if (pipRT.width !== sz) pipRT.setSize(sz, sz);
     wpn.visible = false; R.setRenderTarget(pipRT); R.render(scene, pipCam); R.setRenderTarget(null); wpn.visible = true;   /* a arma e o trilho não aparecem dentro da luneta */
   }
+  /* limite de FPS: com o menu aberto desenha só ~12 quadros por segundo; jogando, respeita o limite escolhido */
   function loop(now) {
     requestAnimationFrame(loop);
+    const cap = G.paused || !G.started ? 12 : +S.fpsCap || 0;
+    if (cap && now - last < 1000 / cap - 2) return;
     const raw = Math.min(100, now - last), dt = Math.min(0.05, raw / 1000); last = now;
-    autoRes(raw);
+    autoRes(raw, cap);
     if (!G.paused) {
       T += dt; update(dt);
       if (S.fps) { fpsN++; fpsT += dt; if (fpsT >= 0.5) { fpsEl.textContent = Math.round(fpsN / fpsT) + ' FPS' + (resScale() < 1 ? ` · resolução ${Math.round(resScale() * 100)}%` : ''); fpsN = 0; fpsT = 0; } }
@@ -2103,6 +2119,7 @@ function init(data) {
   radios('muzzle', applyMuzzle);
   radios('map', () => setMap(S.map));
   radios('netMode');
+  radios('fpsCap');
   if (S.map !== 'treino') setMap(S.map);
   radios('targets', () => { for (const t of targets) { t.down = false; t.hp = 100; } });
   radios('ammo', () => { if (S.ammo !== 'normal') { G.inv = G.inv.map(() => 30); if (G.mag === 0) G.mag = 30; } });

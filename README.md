@@ -3,13 +3,14 @@
 Treino de mira e movimentação em primeira pessoa que roda no navegador. Tem dois mapas, e só o escolhido é desenhado. O estande de treino é um galpão estreito e comprido, com pouca luz e grade no chão e nas paredes (no estilo Aim Lab), e alvos de 10 a 110 metros. Você usa um fuzil estilo M4 com lanterna e silenciador removível, e mãos e braços aparecem segurando a arma. Nas configurações você escolhe:
 
 - o mapa: estande de treino, ou **X1**, um galpão de 24 x 44 m com caixas de 1 m e 2 m em combinações espelhadas (pilhas, degraus, uma torre de 3 m), saídas A e B e alvos parados do lado de lá;
-- a mira: holográfica, red dot pequena ou luneta 1-4x. A luneta mostra a imagem ampliada dentro da ocular, com a arma à vista em volta;
+- a mira: holográfica (círculo com quatro traços e ponto no meio), red dot pequena de janela larga com os cantos de cima chanfrados, ou luneta 1-4x com retícula fina. A luneta mostra a imagem ampliada dentro da ocular, com a arma à vista em volta;
 - a empunhadura frontal: curva num suporte angulado, ou angulada simples;
 - a cor: preta, areia ou verde oliva;
 - a ponta do cano: com silenciador, ou sem (tiro bem mais alto e com clarão);
 - os alvos: caem ao abater, ou ficam em pé e todos andando, para treinar tracking;
 - a munição: normal, infinita ou sem recarga;
 - o rastro das balas;
+- o limite de FPS (30, 60, 90, 144 ou sem limite; padrão 60). Com o menu aberto o jogo desenha só uns 12 quadros por segundo, para não gastar processador à toa;
 - a qualidade: **leve**, feita para rodar rápido até em PC fraco, ou **bonita**, com texturas, sombras e reflexos. Dá para escolher a resolução (Auto, 100%, 85%, 70% ou 50%) e o nível de suavização do serrilhado (desligado, normal, alto ou máximo). Em Auto, no modo leve, a resolução baixa sozinha se o FPS cair; e, se o navegador estiver sem aceleração de vídeo, o menu avisa como ligar.
 
 Três carregadores de 30 balas aparecem como ícones no canto da tela: cheio, metade ou vazio. O som é gerado na hora, com eco do galpão, e o barulho do acerto no aço muda com a distância. Cada tiro tem clarão no cano, um fiapo de fumaça e efeito de impacto (fagulhas e poeira) onde a bala acerta; a arma treme para os lados e vai e volta a cada disparo.
