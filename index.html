@@ -865,7 +865,7 @@ function init(data) {
   const gloveC = weave(64, 2, 0.13), sleeveC = weave(64, 4, 0.1);
   const GM = {
     body: [MC(0x2a2b2f, 0.22, 0.42), STD(0x1d1e21, 0.6, 0.3, { map: GT.soft })],
-    dark: [MC(0x1f2023, 0.06, 0.3), STD(0x16171a, 0.8, 0, { map: GT.soft, roughnessMap: GT.rough, bumpMap: GT.bump, bumpScale: 0.0003 })],
+    dark: [MC(0x1f2023, 0.06, 0.3), STD(0x16171a, 0.78, 0, { map: GT.soft })],
     metal: [MC(0x34363b, 0.55, 0.5), STD(0x26282c, 0.45, 0.75, { map: GT.soft })],
     rubber: [MC(0x18181a, 0.02, 0.22), STD(0x141414, 0.95, 0, { map: GT.soft, bumpMap: GT.bump, bumpScale: 0.0004 })],
     glove: [LAM(0x222326, { map: texOf(gloveC, 4, 4) }), STD(0x242528, 0.9, 0, { map: texOf(gloveC, 4, 4, true) })], sleeve: [LAM(0x404246, { map: texOf(sleeveC, 3, 6) }), STD(0x37393c, 1, 0, { map: texOf(sleeveC, 3, 6, true) })],
@@ -887,8 +887,10 @@ function init(data) {
     for (let i = 1; i < cmds.length; i++) { const c = cmds[i]; if (c.length === 4) s.quadraticCurveTo(c[0], c[1], c[2], c[3]); else s.lineTo(c[0], c[1]); }
     return s;
   }
-  function prof(cmds, w, mat, parent = gun, bv = 0.0018) {
-    const g = new THREE.ExtrudeGeometry(shape(cmds), { depth: Math.max(0.001, w - 2 * bv), bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelSegments: 2, curveSegments: 8 });
+  function prof(cmds, w, mat, parent = gun, bv = 0.0018, holes) {
+    const sh = shape(cmds);
+    for (const h of holes || []) { const q = new THREE.Path(); q.moveTo(h[0][0], h[0][1]); for (let i = 1; i < h.length; i++) h[i].length === 4 ? q.quadraticCurveTo(...h[i]) : q.lineTo(...h[i]); sh.holes.push(q); }
+    const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.001, w - 2 * bv), bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelSegments: 2, curveSegments: 8 });
     g.translate(0, 0, -(w - 2 * bv) / 2); g.rotateY(Math.PI / 2);
     return mk(g, mat, parent);
   }
@@ -928,23 +930,71 @@ function init(data) {
   const slot = (len, h, cx, cy = 0) => rr(len, h, h / 2 - 0.0001, h / 2 - 0.0001, cx, cy);
   const para = (a, w, h, k, flip) => shape(flip ? [[a, h / 2], [a + w, h / 2], [a + w + k, -h / 2], [a + k, -h / 2]] : [[a, -h / 2], [a + w, -h / 2], [a + w + k, h / 2], [a + k, h / 2]]);
 
-  prof([[-0.1, -0.012], [0.125, -0.012], [0.125, 0.029], [-0.085, 0.029], [-0.1, 0.022]], 0.05, GM.body);
+  /* desenhos nas laterais (linhas, frisos, rebaixos), numa textura só por peça: metade de cima é o lado esquerdo, a de baixo o direito.
+     x0..x1 e y0..y1 em coordenadas de perfil (x para a frente); xs = distância da lateral até o centro */
+  const DK = 4200;
+  function sideDecal(parent, x0, x1, y0, y1, xs, draw) {
+    const W = Math.ceil((x1 - x0) * DK), H = Math.ceil((y1 - y0) * DK);
+    const c = paint(W, H * 2, g => { for (const side of [0, 1]) { g.save(); g.beginPath(); g.rect(0, side * H, W, H); g.clip(); g.translate(0, side * H);
+      draw(g, side ? (x => (x - x0) * DK) : (x => (x1 - x) * DK), y => (y1 - y) * DK, side); g.restore(); } });
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 8;
+    const o = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: t };
+    const pair = [new THREE.MeshMatcapMaterial({ matcap: canvasTex(matcapDraw(0xe8e8ea, 0, 0), 64), ...o }), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, metalness: 0.1, ...o })];
+    const geos = [];
+    for (const side of [0, 1]) {
+      const g = new THREE.PlaneGeometry(x1 - x0, y1 - y0), uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 0.5 + (side === 0 ? 0.5 : 0));
+      g.rotateY(side === 0 ? -Math.PI / 2 : Math.PI / 2); g.translate(side === 0 ? -xs : xs, (y0 + y1) / 2, -(x0 + x1) / 2); geos.push(g);
+    }
+    return mk(merged(geos), pair, parent);
+  }
+  /* traço de friso: escuro de um lado e claro do outro (rebaixo = escuro em cima; relevo = claro em cima) */
+  function groove(g, path, raised, w = 2.2) {
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.translate(0, raised ? 1.2 : -1.2); g.strokeStyle = raised ? 'rgba(255,255,255,.13)' : 'rgba(0,0,0,.62)'; g.lineWidth = w; path(); g.stroke();
+    g.translate(0, raised ? -2.4 : 2.4); g.strokeStyle = raised ? 'rgba(0,0,0,.66)' : 'rgba(255,255,255,.12)'; g.lineWidth = w * 0.8; path(); g.stroke(); g.restore();
+  }
+  prof([[-0.1, -0.012], [0.125, -0.012], [0.125, 0.015], [-0.1, 0.015]], 0.05, GM.body, gun, 0.0024);
+  along(shape([[-0.0248, 0.0135], [0.0248, 0.0135], [0.0236, 0.018], [0.0176, 0.029], [-0.0176, 0.029], [-0.0236, 0.018]]), 0.212, GM.body, -0.087);   /* parte de cima afinando até o trilho */
+  along(shape([[-0.0236, 0.0135], [0.0236, 0.0135], [0.0176, 0.022], [-0.0176, 0.022]]), 0.013, GM.body, -0.1);
   bx(0.003, 0.016, 0.055, GM.metal, 0.026, 0.006, -0.01);
   cylZ(0.006, 0.02, GM.body, 0.024, 0.014, 0.05);
-  prof([[-0.1, -0.012], [0.118, -0.012], [0.118, -0.028], [0.104, -0.088], [0.032, -0.088], [0.028, -0.05], [-0.04, -0.05], [-0.062, -0.044], [-0.1, -0.036]], 0.046, GM.body);
-  prof([[0.026, -0.05], [0.026, -0.072], [-0.042, -0.072], [-0.042, -0.065], [0.019, -0.065], [0.019, -0.05]], 0.012, GM.body, gun, 0.001);
+  /* receptor de baixo: orelha do pino da frente, boca do carregador côncava na frente e alargada embaixo, torre traseira arredondada */
+  prof([[-0.1, -0.012], [0.118, -0.012], [0.124, -0.016, 0.125, -0.022], [0.126, -0.028, 0.12, -0.032], [0.111, -0.045, 0.11, -0.068], [0.111, -0.082], [0.115, -0.091], [0.1, -0.092],
+    [0.034, -0.092], [0.028, -0.092, 0.028, -0.084], [0.028, -0.056], [0.027, -0.05, 0.02, -0.05], [-0.034, -0.05], [-0.064, -0.046], [-0.082, -0.046], [-0.1, -0.045, -0.1, -0.028]], 0.046, GM.body, gun, 0.0022);
+  prof([[0.029, -0.08], [0.111, -0.08], [0.116, -0.092], [0.1, -0.0935], [0.034, -0.0935], [0.028, -0.093]], 0.0515, GM.body, gun, 0.0016);   /* boca do carregador alargada embaixo */
+  /* guarda-mato curvo, saindo de trás da boca do carregador e entrando na frente da empunhadura */
+  prof([[0.026, -0.05], [0.026, -0.064], [0.025, -0.075, 0.012, -0.075], [-0.028, -0.073], [-0.04, -0.072, -0.043, -0.062], [-0.043, -0.056], [-0.036, -0.056], [-0.036, -0.061],
+    [-0.034, -0.066, -0.026, -0.067], [0.012, -0.068], [0.019, -0.068, 0.019, -0.062], [0.019, -0.05]], 0.012, GM.body, gun, 0.0012);
   bx(0.004, 0.014, 0.005, GM.metal, 0, -0.058, -0.005);
   prof([[-0.03, -0.044], [-0.066, -0.044], [-0.098, -0.142], [-0.074, -0.154], [-0.05, -0.136], [-0.055, -0.118], [-0.045, -0.1], [-0.05, -0.082], [-0.036, -0.062]], 0.032, GM.rubber);
   const magP = new THREE.Group(); gun.add(magP);
   prof([[0.037, -0.07], [0.098, -0.07], [0.103, -0.12, 0.114, -0.175], [0.126, -0.228, 0.142, -0.262], [0.146, -0.276], [0.082, -0.292], [0.072, -0.278], [0.058, -0.226, 0.049, -0.17], [0.041, -0.12, 0.037, -0.07]], 0.026, GM.dark, magP);
   prof([[0.146, -0.272], [0.153, -0.284], [0.084, -0.3], [0.078, -0.288]], 0.03, GM.body, magP, 0.001);
-  { const m = [];   /* frisos de pegada e trilhos de reforço do carregador */
-    for (const [y, f, r] of [[-0.236, 0.062, 0.132], [-0.248, 0.065, 0.137], [-0.26, 0.067, 0.141]]) m.push(boxG(0.0285, 0.0026, r - f - 0.008, 0, y, -(f + r) / 2));
-    for (const sx of [-1, 1]) m.push(panelG([shape([[0.05, -0.085], [0.088, -0.085], [0.1, -0.16, 0.106, -0.2], [0.07, -0.2], [0.062, -0.16, 0.05, -0.085]])], V3(sx * 0.0135, 0, 0), V3(0, 0, -1), V3(0, 1, 0)));
-    mk(merged(m.slice(0, 3)), GM.dark, magP); mk(merged(m.slice(3)), GM.rubber, magP); }
+  /* carregador de polímero: grade de quadrados em relevo e uma área de pegada perto do topo, tudo desenhado (sem 3D) */
+  { const q = (a, c, b, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * c + t * t * b;
+    const curve = segs => { const pts = []; for (const [a, c, b] of segs) for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push([q(a[0], c[0], b[0], t), q(a[1], c[1], b[1], t)]); } return pts; };
+    const FR = curve([[[0.098, -0.07], [0.103, -0.12], [0.114, -0.175]], [[0.114, -0.175], [0.126, -0.228], [0.142, -0.262]], [[0.142, -0.262], [0.144, -0.269], [0.146, -0.276]]]);
+    const BK = curve([[[0.037, -0.07], [0.041, -0.12], [0.049, -0.17]], [[0.049, -0.17], [0.058, -0.226], [0.072, -0.278]]]);
+    const at = (P, y) => { for (let i = 1; i < P.length; i++) if (P[i][1] <= y) { const a = P[i - 1], b = P[i], t = (y - a[1]) / (b[1] - a[1]); return a[0] + (b[0] - a[0]) * t; } return P[P.length - 1][0]; };
+    const pt = (y, f) => { const b = at(BK, y), fr = at(FR, y); return [b + (fr - b) * f, y]; };
+    sideDecal(magP, 0.03, 0.152, -0.282, -0.066, 0.0134, (g, X, Y) => {
+      const L = (a, b) => () => { g.beginPath(); g.moveTo(X(a[0]), Y(a[1])); g.lineTo(X(b[0]), Y(b[1])); };
+      const col = (f, y0, y1) => () => { g.beginPath(); for (let i = 0; i <= 24; i++) { const [x, y] = pt(y0 + (y1 - y0) * i / 24, f); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); } };
+      const rows = [-0.128, -0.155, -0.182, -0.209, -0.236, -0.262];
+      for (const y of rows) groove(g, L(pt(y, 0.07), pt(y, 0.93)), true, 2.6);
+      for (const f of [0.07, 0.36, 0.64, 0.93]) groove(g, col(f, rows[0], rows[rows.length - 1]), true, 2.6);
+      groove(g, L(pt(-0.112, 0.05), pt(-0.112, 0.95)), false, 2.4);                                                  /* friso abaixo do topo */
+      g.save(); g.beginPath(); const [ax, ay] = pt(-0.078, 0.1), [bx2, by] = pt(-0.104, 0.62); g.rect(X(ax), Y(ay), X(bx2) - X(ax), Y(by) - Y(ay)); g.clip();   /* área de pegada pontilhada */
+      for (let yy = Y(ay); yy < Y(by); yy += 7) for (let xx = Math.min(X(ax), X(bx2)) + ((yy / 7) % 2) * 3.5; xx < Math.max(X(ax), X(bx2)); xx += 7) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(xx, yy, 3, 3); g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(xx, yy - 1.5, 3, 1.2); }
+      g.restore();
+      const [wx, wy] = pt(-0.08, 0.74), [wx2, wy2] = pt(-0.1, 0.92); groove(g, () => { g.beginPath(); g.rect(Math.min(X(wx), X(wx2)), Y(wy), Math.abs(X(wx2) - X(wx)), Y(wy2) - Y(wy)); }, false, 2.4);   /* janelinha */
+    }); }
   cylZ(0.0155, 0.2, GM.body, 0, -0.003, 0.19);
-  prof([[-0.19, 0.02], [-0.335, 0.024], [-0.348, 0.018], [-0.35, -0.098], [-0.336, -0.106], [-0.3, -0.064], [-0.24, -0.032], [-0.19, -0.026]], 0.044, GM.body);
-  prof([[-0.343, 0.026], [-0.36, 0.026], [-0.362, -0.108], [-0.338, -0.11]], 0.046, GM.rubber, gun, 0.002);
+  /* coronha: bloco de cima comprido em volta do tubo, soleira alta atrás, e uma perna reta ligando a frente direto ao pé da soleira, com o vão aberto no meio */
+  prof([[-0.188, 0.016], [-0.19, 0.023, -0.198, 0.024], [-0.338, 0.027], [-0.35, 0.027, -0.351, 0.018], [-0.352, -0.1], [-0.351, -0.108, -0.342, -0.109], [-0.205, -0.041], [-0.188, -0.034, -0.188, -0.022]],
+    0.044, GM.body, gun, 0.0022, [[[-0.216, -0.03], [-0.326, -0.03], [-0.329, -0.03, -0.329, -0.034], [-0.329, -0.083], [-0.329, -0.088, -0.324, -0.086], [-0.222, -0.039], [-0.214, -0.035, -0.216, -0.03]]]);
+  prof([[-0.35, 0.027], [-0.366, 0.027], [-0.367, -0.11], [-0.35, -0.111]], 0.046, GM.rubber, gun, 0.002);
   /* guarda-mão chanfrado, com fendas M-LOK nas laterais e recortes vazados nos chanfros */
   const GW = 0.028, GH = 0.029, GC = 0.011, oct = (w, h, c) => shape([[-w + c, h], [w - c, h], [w, h - c], [w, -h + c], [w - c, -h], [-w + c, -h], [-w, -h + c], [-w, h - c]]);
   along(oct(GW, GH, GC), 0.33, GM.body, 0.12);
@@ -985,42 +1035,19 @@ function init(data) {
     m.push(cylXG(0.0018, 0.004, 0.027, 0.0, -0.036));                                    /* dobradiça da tampa */
     m.push(boxG(0.0505, 0.0013, 0.214, 0, -0.0116, 0.009));                              /* linha entre as metades */
     mk(merged(m), GM.metal, gun); }
-  /* gravações usinadas nas laterais do receptor de baixo (contorno do encaixe do carregador, marcas do seletor, modelo e número de série genéricos).
-     Uma textura só para os dois lados: metade de cima é o lado esquerdo, a de baixo o direito */
-  { const Z0r = -0.118, Z1r = 0.1, Y0r = -0.088, Y1r = -0.012, W = 1024, H = 384, k = W / (Z1r - Z0r);
-    const c = paint(W, H * 2, g => {
-      for (const side of [0, 1]) {
-        g.save(); g.translate(0, side * H);
-        const X = z => side === 0 ? (z - Z0r) * k : (Z1r - z) * k, Yp = y => (Y1r - y) * k;   /* esquerdo: traseira à direita; direito: traseira à esquerda */
-        g.strokeStyle = 'rgba(175,178,182,.75)'; g.fillStyle = 'rgba(190,192,196,.85)'; g.lineWidth = 3.2; g.lineJoin = 'round';
-        const rect = (za, zb, ya, yb, r) => { const x0 = Math.min(X(za), X(zb)), x1 = Math.max(X(za), X(zb)), y0 = Yp(ya), y1 = Yp(yb); g.beginPath(); g.roundRect ? g.roundRect(x0, y0, x1 - x0, y1 - y0, r) : g.rect(x0, y0, x1 - x0, y1 - y0); g.stroke(); };
-        rect(-0.098, -0.04, -0.02, -0.078, 10);                                 /* rebaixo do encaixe do carregador */
-        rect(-0.093, -0.045, -0.024, -0.074, 7);
-        g.beginPath(); g.moveTo(X(-0.03), Yp(-0.046)); g.lineTo(X(0.09), Yp(-0.046)); g.stroke();   /* friso acima do guarda-mato */
-        for (const z of [-0.108, 0.086, 0.002, 0.022]) { g.beginPath(); g.arc(X(z), Yp(z === -0.108 ? -0.019 : z === 0.086 ? -0.02 : z === 0.002 ? -0.042 : -0.04), 26, 0, 6.283); g.stroke(); }   /* anéis em volta dos pinos */
-        g.font = '700 30px Barlow, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        const mid = X(-0.069);
-        if (side === 0) {
-          g.fillText('TK-15', mid, Yp(-0.034)); g.font = '600 20px Barlow, sans-serif'; g.fillText('CAL 5,56 mm', mid, Yp(-0.047)); g.fillText('Nº 041723', mid, Yp(-0.059));
-          const sx = X(0.046), sy = Yp(-0.03); g.font = '700 17px Barlow, sans-serif';                     /* seletor: seguro, semi, auto */
-          [['SEG', -2.2], ['SEMI', -0.9], ['AUTO', 0.4]].forEach(([t, a]) => { g.fillText(t, sx + Math.cos(a) * 82, sy + Math.sin(a) * 66);
-            g.beginPath(); g.moveTo(sx + Math.cos(a) * 42, sy + Math.sin(a) * 42); g.lineTo(sx + Math.cos(a) * 54, sy + Math.sin(a) * 54); g.stroke(); });
-        } else { g.fillText('TK-15', mid, Yp(-0.04)); g.font = '600 20px Barlow, sans-serif'; g.fillText('MADE IN TARKAS', mid, Yp(-0.054)); }
-        g.restore();
-      }
-    });
-    const t = new THREE.CanvasTexture(c); t.anisotropy = 8;
-    const pair = [MC(0xd6d8dc, 0.2, 0, t), STD(0xb4b7bb, 0.45, 0.8, { map: t })];
-    for (const m of pair) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; }
-    t.encoding = THREE.LinearEncoding;
-    const geos = [];
-    for (const side of [0, 1]) {
-      const g = new THREE.PlaneGeometry(Z1r - Z0r, Y1r - Y0r), uv = g.attributes.uv;
-      for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 0.5 + (side === 0 ? 0.5 : 0));
-      g.rotateY(side === 0 ? -Math.PI / 2 : Math.PI / 2); g.translate(side === 0 ? -0.0234 : 0.0234, (Y0r + Y1r) / 2, (Z0r + Z1r) / 2); geos.push(g);
-    }
-    mk(merged(geos), pair, gun); }
-  { const m = [boxG(0.048, 0.004, 0.006, 0, -0.088, -0.068), boxG(0.047, 0.008, 0.003, 0, -0.085, -0.102)];  /* boca do encaixe */
+  /* desenhos do receptor de baixo: rebaixo da boca do carregador, ressalto do retém, cerca do botão do carregador, anéis dos pinos e frisos */
+  sideDecal(gun, -0.102, 0.128, -0.07, -0.012, 0.0234, (g, X, Y, side) => {
+    const P = pts => () => { g.beginPath(); pts.forEach((p, i) => p.length === 4 ? g.quadraticCurveTo(X(p[0]), Y(p[1]), X(p[2]), Y(p[3])) : i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); };
+    groove(g, P([[0.104, -0.068], [0.103, -0.046, 0.112, -0.034], [0.118, -0.026, 0.116, -0.019]]), true, 2.6);            /* borda da boca do carregador */
+    groove(g, P([[0.04, -0.068], [0.04, -0.022], [0.04, -0.018, 0.045, -0.018], [0.098, -0.018]]), false, 2.4);             /* rebaixo da lateral da boca */
+    groove(g, P([[0.022, -0.047], [-0.03, -0.047]]), true, 2.4);                                                             /* friso acima do guarda-mato */
+    groove(g, P([[-0.068, -0.044], [-0.088, -0.043, -0.092, -0.026], [-0.093, -0.016]]), false, 2.4);                       /* curva da torre de trás */
+    for (const [x, y] of [[0.108, -0.019], [-0.086, -0.02], [-0.002, -0.042], [-0.022, -0.04]]) groove(g, () => { g.beginPath(); g.arc(X(x), Y(y), 20, 0, 6.283); }, false, 2);
+    if (side === 0) groove(g, P([[0.019, -0.02], [0.037, -0.02], [0.037, -0.046], [0.024, -0.046], [0.019, -0.04], [0.019, -0.02]]), true, 2.4);   /* ressalto do retém do ferrolho */
+    else { groove(g, () => { g.beginPath(); g.arc(X(0.024), Y(-0.056), 26, 0, 6.283); }, false, 2.2);
+      groove(g, P([[0.012, -0.05], [0.014, -0.042, 0.024, -0.041], [0.034, -0.042, 0.036, -0.05]]), true, 2.6); }           /* cerca do botão do carregador */
+  });
+  { const m = [boxG(0.03, 0.0016, 0.068, 0, -0.0945, -0.068)];  /* boca do encaixe, por baixo */
     m.push(cylZG(0.0205, 0.008, 0, -0.003, 0.098), boxG(0.009, 0.006, 0.05, 0, -0.03, 0.24)); /* porca do tubo e trava da coronha */
     m.push(cylXG(0.0055, 0.004, -0.0295, -0.01, -0.42, 12));                              /* soquete de bandoleira */
     mk(merged(m), GM.dark, gun); }
@@ -1072,23 +1099,25 @@ function init(data) {
     const P = (t, k) => [A[0] + ux * L * t - uy * k, A[1] + uy * L * t + ux * k];
     sh.push(shape([P(0.6, -0.0075), P(0.6, 0.0075), P(0.8, -0.0075)]), shape([P(0.72, 0.0075), P(0.95, 0.0075), P(0.95, -0.0075)]));   /* recortes vazados */
     mk(merged([-1, 1].map(sx => panelG(sh, V3(sx * 0.0162, 0, 0), V3(0, 0, -1), V3(0, 1, 0)))), GM.hole, gun); }
-  /* coronha: painel rebaixado nas laterais, com um vazado, e frisos na soleira de borracha */
-  { const pn = [], hl = [], bp = [];
-    for (let i = 0; i < 8; i++) bp.push(slot(0.0135, 0.0016, -0.3525, 0.012 - i * 0.0135));
-    for (const sx of [-1, 1]) hl.push(panelG(bp, V3(sx * 0.0232, 0, 0), V3(0, 0, -1), V3(0, 1, 0)));
-    for (const sx of [-1, 1]) {
-      pn.push(panelG([shape([[-0.205, 0.011], [-0.322, 0.015], [-0.334, -0.002], [-0.334, -0.078], [-0.322, -0.084], [-0.296, -0.058], [-0.245, -0.026], [-0.205, -0.02]])], V3(sx * 0.0222, 0, 0), V3(0, 0, -1), V3(0, 1, 0)));
-      hl.push(panelG([slot(0.05, 0.0085, -0.262, -0.004), shape([[-0.268, -0.019], [-0.324, -0.019, ], [-0.324, -0.068]]), shape([[-0.329, 0.006], [-0.329, -0.012], [-0.311, 0.006]])], V3(sx * 0.0224, 0, 0), V3(0, 0, -1), V3(0, 1, 0)));
-    }
-    mk(merged(pn), GM.dark, gun); mk(merged(hl), GM.hole, gun); }
+  /* desenhos da coronha: painel texturizado no bloco de cima, alavanca de ajuste, encaixe de bandoleira e frisos da soleira */
+  sideDecal(gun, -0.368, -0.186, -0.112, 0.03, 0.0235, (g, X, Y) => {
+    const RR = (x0, x1, y0, y1, r) => () => { const a = Math.min(X(x0), X(x1)), b = Math.max(X(x0), X(x1)); g.beginPath(); g.roundRect ? g.roundRect(a, Y(y0), b - a, Y(y1) - Y(y0), r) : g.rect(a, Y(y0), b - a, Y(y1) - Y(y0)); };
+    groove(g, RR(-0.212, -0.334, 0.017, -0.022, 14), false, 2.6);
+    g.save(); RR(-0.214, -0.332, 0.015, -0.02, 12)(); g.clip();                       /* textura em escamas dentro do painel */
+    for (let y = Y(0.015) - 6; y < Y(-0.02) + 12; y += 11) for (let x = Math.min(X(-0.214), X(-0.332)) - 12 + ((y / 11) % 2) * 9; x < Math.max(X(-0.214), X(-0.332)) + 12; x += 18) {
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 9, y + 7, x + 18, y); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 2; g.stroke();
+      g.beginPath(); g.moveTo(x, y - 2); g.quadraticCurveTo(x + 9, y + 5, x + 18, y - 2); g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 1.2; g.stroke(); }
+    g.restore();
+    groove(g, RR(-0.196, -0.214, -0.024, -0.036, 6), true, 2.2);                     /* alavanca de ajuste embaixo, na frente */
+    const cx = X(-0.312), cy = Y(-0.052);                                            /* encaixe de bandoleira na perna */
+    g.fillStyle = 'rgba(0,0,0,.7)'; g.beginPath(); g.arc(cx, cy, 15, 0, 6.283); g.fill(); groove(g, () => { g.beginPath(); g.arc(cx, cy, 22, 0, 6.283); }, true, 2.4);
+    for (let i = 0; i < 9; i++) { const y = 0.018 - i * 0.0136; groove(g, () => { g.beginPath(); g.moveTo(X(-0.3535), Y(y)); g.lineTo(X(-0.3645), Y(y)); }, false, 3); }   /* frisos da soleira */
+  });
   { const pk = [], fl = [];
     for (const sx of [-1, 1]) {
-      pk.push(panelG([rr(0.05, 0.018, 0.004, 0.004, 0.07, -0.066)], V3(sx * 0.0233, 0, 0), V3(0, 0, -1), V3(0, 1, 0)));
-      fl.push(panelG([slot(0.15, 0.0018, 0.005, 0.0175), slot(0.05, 0.0014, -0.06, -0.032)], V3(sx * 0.0253, 0, 0), V3(0, 0, -1), V3(0, 1, 0)));
+      fl.push(panelG([slot(0.15, 0.0016, 0.005, 0.008)], V3(sx * 0.0253, 0, 0), V3(0, 0, -1), V3(0, 1, 0)));
     }
-    mk(merged(pk), GM.dark, gun); mk(merged(fl), GM.hole, gun); }
-  /* marcas pintadas do seletor (seguro em cima, rajada na frente) */
-  mk(merged([boxG(0.0004, 0.0032, 0.0032, -0.0234, -0.0205, 0.047), boxG(0.0004, 0.0026, 0.0026, -0.0234, -0.03, 0.0335), boxG(0.0004, 0.0026, 0.0026, -0.0234, -0.0255, 0.0365)]), GM.paint, gun);
+    mk(merged(fl), GM.hole, gun); }
   /* empunhadura frontal com sulcos para os dedos, inclinada para a frente num suporte angulado */
   const gripCurve = new THREE.Group(), gripAngle = new THREE.Group(); gun.add(gripCurve, gripAngle);
   /* suporte curvo: sai do trilho de baixo e faz uma curva para a esquerda; a empunhadura fica para fora, a 45 graus */
@@ -1645,29 +1674,35 @@ function init(data) {
   const NET = { rname: 'Rival', mode: 'rodadas', round: 1, roundT: null, tagT: 0, tagOn: false, peer: null, conn: null, host: false, on: false, sendT: 0, pingT: 0, ping: 0, score: [0, 0], hp: 100, dead: null, rdead: false, rs: null, hitT: 0, hitHead: false, dmgT: 0, waitT: 0 };
   const AVB = { x0: 0, x1: 0, z0: 0, z1: 0, y0: 0, y1: 0 };   /* o rival ocupa espaço: não dá para atravessar */
   const AV = (() => {
-    const C = { uni: [LAM(0x7a6e55), STD(0x7a6e55, 0.92, 0)], vest: [LAM(0x454a37), STD(0x454a37, 0.9, 0)], dark: [LAM(0x1e2023), STD(0x1e2023, 0.75, 0.2)],
-                glove: [LAM(0x2a2b2d), STD(0x2a2b2d, 0.9, 0)], face: [LAM(0xa07e64), STD(0xa07e64, 0.8, 0)], steel: [LAM(0xb4b8bd), STD(0xb4b8bd, 0.35, 0.8)] };
+    /* roupa completa escura, toda no mesmo tom (jaqueta e calça), com detalhes pequenos um pouco mais claros: bolsos, zíper, joelheiras, cinto e sola */
+    const C = { uni: [LAM(0x2d2f33), STD(0x2d2f33, 0.92, 0)], det: [LAM(0x46494f), STD(0x46494f, 0.85, 0)], boot: [LAM(0x1c1d1f), STD(0x1c1d1f, 0.8, 0)], dark: [LAM(0x1e2023), STD(0x1e2023, 0.75, 0.2)],
+                glove: [LAM(0x232427), STD(0x232427, 0.9, 0)], face: [LAM(0xa07e64), STD(0xa07e64, 0.8, 0)], steel: [LAM(0xb4b8bd), STD(0xb4b8bd, 0.35, 0.8)] };
     const root = new THREE.Group(); root.visible = false; scene.add(root);
     const pv = new THREE.Group(); root.add(pv);
     const hits = [], tag = (m, part) => { m.userData = { pl: 1, part }; m.castShadow = true; hits.push(m); return m; };
     const UP = new THREE.Vector3(0, 1, 0);
-    const limbG = (a, b, r0, r1, n = 8) => { const d = new THREE.Vector3().subVectors(b, a), g = new THREE.CylinderGeometry(r1, r0, d.length(), n);
+    const limbG = (a, b, r0, r1, n = 10) => { const d = new THREE.Vector3().subVectors(b, a), g = new THREE.CylinderGeometry(r1, r0, d.length(), n);
       g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize()))); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return g; };
-    const V = (x, y, z) => new THREE.Vector3(x, y, z), ballG = (r, x, y, z) => new THREE.SphereGeometry(r, 8, 6).translate(x, y, z);
-    /* pernas: coxa e canela com joelho que dobra */
+    const V = (x, y, z) => new THREE.Vector3(x, y, z), ballG = (r, x, y, z) => new THREE.SphereGeometry(r, 10, 7).translate(x, y, z);
+    const ellG = (rx, ry, rz, x, y, z) => new THREE.SphereGeometry(1, 12, 8).scale(rx, ry, rz).translate(x, y, z);
+    /* pernas: coxa e canela com joelho que dobra; bolso na lateral da coxa, joelheira e bota com sola */
     const legs = [-0.1, 0.1].map(x => {
-      const hip = new THREE.Group(); hip.position.x = x; pv.add(hip);
-      tag(mk(merged([limbG(V(0, 0, 0), V(0, -0.45, 0), 0.085, 0.07), ballG(0.075, 0, -0.45, 0)]), C.uni, hip), 'legs');
+      const hip = new THREE.Group(); hip.position.x = x; pv.add(hip); const o = Math.sign(x);
+      tag(mk(merged([limbG(V(0, 0, 0), V(0, -0.45, 0), 0.088, 0.068), ballG(0.07, 0, -0.45, 0)]), C.uni, hip), 'legs');
+      mk(merged([boxG(0.02, 0.12, 0.1, o * 0.078, -0.25, 0, 0, 0, o * -0.05)]), C.det, hip);                                                       /* bolso da coxa */
       const knee = new THREE.Group(); knee.position.y = -0.45; hip.add(knee);
-      tag(mk(merged([limbG(V(0, 0, 0), V(0, -0.4, 0), 0.068, 0.055), boxG(0.12, 0.1, 0.26, 0, -0.44, -0.05)]), C.uni, knee), 'legs');   /* canela e bota */
+      tag(mk(merged([limbG(V(0, 0, 0), V(0, -0.38, 0), 0.066, 0.054)]), C.uni, knee), 'legs');
+      mk(merged([ellG(0.05, 0.065, 0.025, 0, -0.02, -0.06)]), C.det, knee);                                                                         /* joelheira */
+      mk(merged([ellG(0.064, 0.055, 0.07, 0, -0.41, -0.03), ellG(0.058, 0.04, 0.11, 0, -0.43, -0.085), boxG(0.12, 0.022, 0.27, 0, -0.475, -0.055)]), C.boot, knee);   /* bota */
       return { hip, knee };
     });
     const torso = new THREE.Group(); pv.add(torso);
-    const tg = rbox(0.4, 0.62, 0.22, 0.06); tg.translate(0, 0.31, 0);
-    tag(mk(tg, C.uni, torso), 'body');
-    const vg = rbox(0.44, 0.38, 0.29, 0.04); vg.translate(0, 0.36, 0);
-    mk(merged([vg, boxG(0.11, 0.12, 0.05, -0.12, 0.26, -0.165), boxG(0.11, 0.12, 0.05, 0, 0.26, -0.165), boxG(0.11, 0.12, 0.05, 0.12, 0.26, -0.165),   /* colete e porta-carregadores */
-               boxG(0.3, 0.34, 0.12, 0, 0.36, 0.2), boxG(0.36, 0.06, 0.24, 0, 0.0, 0)]), C.vest, torso);   /* mochila pequena e cinto */
+    /* tronco: ombros largos afinando até a cintura, em corte oval (não mais um bloco) */
+    const tg = new THREE.CylinderGeometry(0.19, 0.155, 0.52, 16, 3); tg.scale(1, 1, 0.62); tg.translate(0, 0.3, 0);
+    tag(mk(merged([tg, ellG(0.205, 0.085, 0.125, 0, 0.555, 0), ellG(0.16, 0.07, 0.1, 0, 0.05, 0), limbG(V(0, 0.58, 0), V(0, 0.66, 0), 0.065, 0.06)]), C.uni, torso), 'body');
+    mk(merged([boxG(0.014, 0.44, 0.012, 0, 0.32, -0.112),                                                                                             /* zíper */
+               boxG(0.09, 0.08, 0.016, -0.085, 0.45, -0.098, 0.12, 0.35), boxG(0.09, 0.08, 0.016, 0.085, 0.45, -0.098, 0.12, -0.35),                    /* bolsos do peito */
+               new THREE.CylinderGeometry(0.162, 0.162, 0.045, 16).scale(1, 1, 0.66).translate(0, 0.035, 0), boxG(0.05, 0.035, 0.01, 0, 0.035, -0.108)]), C.det, torso);   /* cinto e fivela */
     const head = new THREE.Group(); head.position.y = 0.66; torso.add(head);
     tag(mk(merged([new THREE.SphereGeometry(0.105, 12, 9).translate(0, 0.1, 0), limbG(V(0, -0.06, 0), V(0, 0.04, 0), 0.055, 0.05)]), C.face, head), 'head');
     mk(merged([new THREE.SphereGeometry(0.125, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.55).translate(0, 0.12, 0.005), boxG(0.19, 0.045, 0.05, 0, 0.11, -0.095), boxG(0.25, 0.03, 0.03, 0, 0.13, 0)]), C.dark, head);   /* capacete, óculos e fones */
