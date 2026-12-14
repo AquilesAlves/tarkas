@@ -48,7 +48,7 @@ button.main{background:var(--acc);color:#1a1208;border-color:var(--acc)}
 <body>
 <main>
 <h1>Laboratório de sons</h1>
-<p class="lead">Clique numa versão para ouvir. Os dois primeiros grupos usam o tiro gravado que você mandou. A última que você ouvir em cada grupo fica marcada em laranja. A versão <b>A</b> é sempre a que está no jogo hoje. No fim, copie suas escolhas e mande no chat.</p>
+<p class="lead">Clique numa versão para ouvir. A última que você ouvir em cada grupo fica marcada em laranja. A versão <b>A</b> é sempre a que está no jogo hoje. No fim, copie suas escolhas e mande no chat.</p>
 
 <div class="top">
   <section class="box">
@@ -57,7 +57,7 @@ button.main{background:var(--acc);color:#1a1208;border-color:var(--acc)}
     <label class="rg"><span>Volume do tiro</span><input id="vShot" type="range" min="20" max="140" step="5" value="100"><b id="vShotT">100%</b></label>
     <label class="rg"><span>Volume dos passos</span><input id="vStep" type="range" min="40" max="200" step="10" value="100"><b id="vStepT">100%</b></label>
     <label class="rg"><span>Volume geral</span><input id="vAll" type="range" min="10" max="100" step="5" value="70"><b id="vAllT">70%</b></label>
-    <div class="row"><button class="main" id="mix">Tocar teste (com silenciador)</button><button id="mix2">Tocar teste (sem silenciador)</button></div>
+    <div class="row"><button class="main" id="mix">Tocar teste</button></div>
   </section>
   <section class="box">
     <h2>Suas escolhas</h2>
@@ -153,48 +153,8 @@ function estrondo(w, loud) { const p = R(0.95, 1.05), o = loud ? B.shot : B.muff
   if (loud) noise(2, 'lowpass', 700, 0.5, 0.35, w + 0.03, 0.05, B.far); else noise(1, 'lowpass', 400, 0.5, 0.12, w + 0.03, 0.05, B.far);
   baseShot(w, p, o); mech(w); }
 const CATS = [
-  { id: 'gsil', name: 'Tiro gravado com silenciador', desc: 'O áudio que você mandou, passando pelo silenciador.', burst: true, v: [
-    ['Seco e curto (no jogo agora)', 'Sem o grave do estrondo e sem o eco: estalo curto, sopro de gás e ferrolho audível.', w => { rec(w, { g: 1.3, hp: 280, lp: 3200, cut: 0.19 }); noise(0.09, 'bandpass', 900, 0.8, 0.3, w, 0.002, B.near);
-      noise(0.02, 'bandpass', 3400, 5, 0.4, w + 0.02, 0.0005, B.mech); tone(2950 + R(0, 200), 0.07, 'triangle', 0.06, w + 0.02, 0, B.mech); bolt(w, 1.6); }],
-    ['Anterior (estranho)', 'O gravado inteiro só com o agudo cortado, como estava antes.', w => { rec(w, { g: 2.2, lp: 1400 }); noise(0.12, 'bandpass', 700, 1, 0.25, w, 0.003, B.near); bolt(w, 1); }],
-    ['Abafado leve', 'Menos corte no agudo e um pouco de eco; mais perto do sem silenciador.', w => { rec(w, { g: 1.1, hp: 150, lp: 2600, cut: 0.28 }); noise(0.1, 'bandpass', 800, 0.8, 0.2, w, 0.003, B.near); bolt(w, 1.3); }],
-    ['Pfft', 'Quase só o sopro do gás e o estalo da bala; o mais discreto.', w => { rec(w, { g: 0.6, hp: 1500, cut: 0.07 }); noise(0.14, 'bandpass', 700, 1, 0.6, w, 0.004, B.near);
-      noise(0.1, 'lowpass', 200, 0.8, 0.4, w, 0.003, B.near); bolt(w, 2); }]
-  ] },
-  { id: 'gsem', name: 'Tiro gravado sem silenciador', desc: 'Para comparar: como está no jogo.', burst: true, v: [
+  { id: 'gsem', name: 'Tiro', desc: 'O tiro gravado, como está no jogo (sem silenciador).', burst: true, v: [
     ['Gravado (no jogo agora)', 'O último disparo da rajada, com o eco do lugar.', w => { rec(w, { g: 2.2 }); bolt(w, 1); }]
-  ] },
-  { id: 'sil', name: 'Tiro com silenciador', desc: 'O tiro padrão do jogo.', burst: true, v: [
-    ['Estrondo abafado (no jogo agora)', 'O mesmo tiro sem silenciador, só que abafado, mais baixo e com menos eco.', w => estrondo(w, false)],
-    ['Antigo', 'Estalo da bala, estampido médio e pancada grave, com eco do galpão.', w => { const p = R(0.95, 1.05); shotGain(0.5, w); baseShot(w, p, B.shot); mech(w); }],
-    ['Encorpado', 'Menos estalo e mais grave; parece mais pesado e enche o galpão.', w => { const p = R(0.95, 1.05), o = B.shot; shotGain(0.5, w);
-      noise(0.006, 'highpass', 600, 0.5, 1.1, w, 0.0002, o); noise(0.04, 'highpass', 2400 * p, 0.6, 0.5, w, 0.0003, o);
-      noise(0.2, 'bandpass', 420 * p, 0.8, 1.0, w + 0.001, 0.001, o); noise(0.45, 'lowpass', 200 * p, 0.7, 1.1, w + 0.002, 0.003, o);
-      tone(90 * p, 0.3, 'sine', 1.3, w, 30, o); tone(52 * p, 0.45, 'sine', 0.7, w + 0.004, 26, o); noise(0.9, 'lowpass', 700, 0.5, 0.15, w + 0.03, 0.05, B.far); mech(w); }],
-    ['Seco e estalado', 'Estalo forte e curto, pouco grave; som mais "tático" de jogo.', w => { const p = R(0.95, 1.05), o = B.shot; shotGain(0.5, w);
-      noise(0.03, 'highpass', 2500 * p, 0.7, 1.2, w, 0.0002, o); noise(0.05, 'bandpass', 1800 * p, 0.7, 0.9, w, 0.0005, o);
-      noise(0.12, 'lowpass', 300 * p, 0.7, 0.5, w + 0.001, 0.001, o); tone(130 * p, 0.1, 'sine', 0.6, w, 60, o); mech(w, 1.4); }],
-    ['Supressor realista', 'Sopro abafado ("pfft") com o estalo da bala, e o ferrolho bem audível.', w => { const p = R(0.95, 1.05), o = B.shot; shotGain(0.5, w);
-      noise(0.02, 'highpass', 3000 * p, 0.7, 0.7, w, 0.0002, o); noise(0.12, 'bandpass', 700 * p, 1, 1.0, w + 0.001, 0.003, o);
-      noise(0.2, 'lowpass', 250 * p, 0.7, 0.8, w + 0.002, 0.004, o); tone(95 * p, 0.14, 'sine', 0.6, w, 45, o);
-      noise(0.02, 'bandpass', 3400, 5, 0.4, w + 0.02, 0.0005, B.mech); tone(2950 + R(0, 200), 0.07, 'triangle', 0.06, w + 0.02, 0, B.mech);
-      noise(0.035, 'bandpass', 1900, 4, 0.5, w + 0.05, 0.0005, B.mech); tone(4700 + R(0, 300), 0.06, 'sine', 0.04, w + 0.052, 0, B.mech); }]
-  ] },
-  { id: 'sem', name: 'Tiro sem silenciador', desc: 'Com o quebra-chamas (opção da arma).', burst: true, v: [
-    ['Estrondo (no jogo agora)', 'Muito mais grave e longo, como um trovão curto.', w => estrondo(w, true)],
-    ['Antigo', 'Estampido rasgado, estalo agudo e ronco longo no galpão.', w => { const p = R(0.95, 1.05), o = B.shot; shotGain(0.95, w);
-      noise(0.03, 'highpass', 4200 * p, 0.7, 0.9, w, 0.0002, o); noise(0.11, 'bandpass', 2600 * p, 0.6, 0.55, w + 0.001, 0.0005, o);
-      noise(0.75, 'lowpass', 170 * p, 0.7, 0.8, w + 0.004, 0.004, o); tone(48 * p, 0.6, 'sine', 0.7, w + 0.006, 24, o); noise(1.3, 'lowpass', 900, 0.5, 0.22, w + 0.03, 0.05, B.far);
-      baseShot(w, p, o); mech(w); }],
-    ['Rasgado', 'Mais médio e agudo, bem cortante; menos grave.', w => { const p = R(0.95, 1.05), o = B.shot; shotGain(0.95, w);
-      noise(0.04, 'highpass', 5000 * p, 0.7, 1.0, w, 0.0002, o); noise(0.15, 'bandpass', 2000 * p, 0.5, 1.0, w, 0.0005, o);
-      noise(0.1, 'bandpass', 900 * p, 0.6, 0.7, w + 0.001, 0.001, o); noise(0.3, 'lowpass', 240 * p, 0.7, 0.6, w + 0.002, 0.002, o);
-      tone(100 * p, 0.18, 'sine', 0.7, w, 40, o); noise(1, 'lowpass', 1500, 0.5, 0.18, w + 0.02, 0.04, B.far); mech(w); }],
-    ['Estalo com eco', 'Estalo seco na hora e o eco voltando das paredes em batidas.', w => { const p = R(0.95, 1.05), o = B.shot; shotGain(0.95, w);
-      noise(0.03, 'highpass', 3800 * p, 0.7, 1.1, w, 0.0002, o); noise(0.08, 'bandpass', 1500 * p, 0.7, 0.9, w, 0.0005, o);
-      noise(0.25, 'lowpass', 220 * p, 0.7, 0.8, w + 0.002, 0.002, o); tone(80 * p, 0.25, 'sine', 0.8, w, 32, o);
-      for (const [d, g] of [[0.13, 0.35], [0.27, 0.22], [0.43, 0.13]]) noise(0.18, 'lowpass', 1100, 0.6, g, w + d, 0.006, B.far);
-      noise(1.8, 'lowpass', 1200, 0.5, 0.3, w + 0.05, 0.08, B.far); mech(w); }]
   ] },
   { id: 'passo', name: 'Passos', desc: 'Andando no concreto. O botão do lado toca uma caminhada.', walk: true, v: [
     ['Atual', 'Baque do calcanhar, peso do corpo e o arrastar da sola.', (w, v = 0.65) => { const r = Math.random();
@@ -235,7 +195,7 @@ const CATS = [
 ];
 
 /* ---------- escolhas (guardadas neste navegador) ---------- */
-const L = 'ABCDE', sel = {}, KEY = 'tarkas-sons3';
+const L = 'ABCDE', sel = {}, KEY = 'tarkas-sons4';
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
 for (const c of CATS) sel[c.id] = Math.min(saved[c.id] || 0, c.v.length - 1);
 for (const id of ['vShot', 'vStep', 'vAll']) if (saved[id]) document.getElementById(id).value = saved[id];
@@ -265,8 +225,7 @@ function mix(cat) { init(); let w = 0;
   for (let k = 0; k < 4; k++) play(cat, sel[cat], w + k * 0.09); w += 1.0;
   for (let k = 0; k < 5; k++, w += 0.5) play('passo', sel.passo, w);
   play('pulo', sel.pulo, w); play('queda', sel.queda, w + 0.55); }
-document.getElementById('mix').onclick = () => mix('sil');
-document.getElementById('mix2').onclick = () => mix('sem');
+document.getElementById('mix').onclick = () => mix('gsem');
 document.getElementById('copy').onclick = async () => { const t = 'Escolhas de som:\n' + document.getElementById('pick').textContent, m = document.getElementById('copied');
   try { await navigator.clipboard.writeText(t); m.textContent = 'Copiado. Cole no chat.'; } catch (e) { m.textContent = 'Não deu para copiar aqui. Selecione o texto acima e copie.'; } };
 document.getElementById('reset').onclick = () => { for (const c of CATS) sel[c.id] = 0; vShotEl.value = 100; vStepEl.value = 100; for (const el of [vShotEl, vStepEl]) document.getElementById(el.id + 'T').textContent = '100%'; levels(); paint(); };

@@ -229,12 +229,8 @@ button:disabled{opacity:.5;cursor:default}
                 <label><input type="radio" name="grip" value="angulada"><span>Angulada simples</span></label>
               </div></fieldset>
               <fieldset class="seg"><legend>Ponta do cano</legend><div>
-                <label><input type="radio" name="muzzle" value="sup"><span>Com silenciador</span></label>
                 <label><input type="radio" name="muzzle" value="brake"><span>Sem silenciador: mais alto e com clarão</span></label>
-              </div></fieldset>
-              <fieldset class="seg"><legend>Som do tiro</legend><div>
-                <label><input type="radio" name="shotSnd" value="gravado"><span>Gravado (teste)</span></label>
-                <label><input type="radio" name="shotSnd" value="gerado"><span>Gerado (estrondo)</span></label>
+                <label><input type="radio" name="muzzle" value="sup"><span>Com silenciador: o mesmo tiro, mais baixo</span></label>
               </div></fieldset>
             </div>
           </div>
@@ -311,12 +307,13 @@ const DMODE = { sprint: 'hold', crouch: 'toggle', prone: 'toggle', leanL: 'toggl
 const KN = { Space: 'Espaço', ShiftLeft: 'Shift esq.', ShiftRight: 'Shift dir.', ControlLeft: 'Ctrl esq.', ControlRight: 'Ctrl dir.', AltLeft: 'Alt esq.', AltRight: 'Alt dir.', Tab: 'Tab', CapsLock: 'Caps Lock', Enter: 'Enter', Backspace: 'Backspace', Backquote: "'", Mouse0: 'Botão esquerdo', Mouse1: 'Botão do meio', Mouse2: 'Botão direito', Mouse3: 'Lateral de trás', Mouse4: 'Lateral da frente', WheelUp: 'Rodinha p/ cima', WheelDown: 'Rodinha p/ baixo', ArrowUp: 'Seta cima', ArrowDown: 'Seta baixo', ArrowLeft: 'Seta esq.', ArrowRight: 'Seta dir.' };
 const keyName = c => !c ? '—' : KN[c] || (c.startsWith('Key') ? c.slice(3) : c.startsWith('Digit') ? c.slice(5) : c.startsWith('Numpad') ? 'Num ' + c.slice(6) : c);
 
-const DEF = { sight: 'holo', sensHip: 1, sensAds: 0.8, sensZoom: 0.3, fov: 70, vol: 0.7, quality: 'leve', dot: false, fps: false, ammo: 'infinita', grip: 'curva', color: 'preta', tracers: true, muzzle: 'sup', shotSnd: 'gravado', targets: 'caem', res: 'auto', aa: 'normal', fs: true, map: 'treino', nick: '', netMode: 'rodadas', fpsCap: '60', binds: { ...DBIND }, modes: { ...DMODE } };
+const DEF = { sight: 'holo', sensHip: 1, sensAds: 0.8, sensZoom: 0.3, fov: 70, vol: 0.7, quality: 'leve', dot: false, fps: false, ammo: 'infinita', grip: 'curva', color: 'preta', tracers: true, muzzle: 'brake', cfgV: 2, targets: 'caem', res: 'auto', aa: 'normal', fs: true, map: 'treino', nick: '', netMode: 'rodadas', fpsCap: '60', binds: { ...DBIND }, modes: { ...DMODE } };
 const S = JSON.parse(JSON.stringify(DEF));
 const stats = { shots: 0, hits: 0, heads: 0, kills: 0 };
 function loadCfg(s) {
   if (!s || typeof s !== 'object') return;
   for (const k of Object.keys(DEF)) if (k !== 'binds' && k !== 'modes' && k in s) S[k] = s[k];
+  if (s.cfgV !== 2) { S.muzzle = 'brake'; S.cfgV = 2; }   /* desde a versão 2 o padrão é sem silenciador */
   if (s.binds) for (const k of Object.keys(DBIND)) if (typeof s.binds[k] === 'string') S.binds[k] = s.binds[k];
   if (s.modes) for (const k of Object.keys(DMODE)) if (s.modes[k] === 'hold' || s.modes[k] === 'toggle' || (k === 'prone' && s.modes[k] === 'double')) S.modes[k] = s.modes[k];
 }
@@ -341,18 +338,8 @@ function initAudio() {
     conv = AC.createConvolver(); conv.buffer = ir; const wet = AC.createGain(); wet.gain.value = 0.3; conv.connect(wet); wet.connect(master);
     const bus = (dry, rev) => { const g = AC.createGain(), a = AC.createGain(), b = AC.createGain(); a.gain.value = dry; b.gain.value = rev; g.connect(a); a.connect(master); g.connect(b); b.connect(conv); return g; };
     B.near = bus(1, 0.4); B.far = bus(1, 1); B.dry = bus(1, 0.12);
-    /* tiro: saturação (dá o "peso" do estampido), reflexões das paredes do galpão e cauda longa */
-    const shaper = AC.createWaveShaper(), cv = new Float32Array(2048);
-    for (let i = 0; i < 2048; i++) { const x = i / 2047 * 2 - 1; cv[i] = Math.tanh(x * 2.6) / Math.tanh(2.6); }
-    shaper.curve = cv; shaper.oversample = '2x';
-    B.shot = AC.createGain(); B.shot.gain.value = 1; B.shot.connect(shaper);
-    /* silenciador: o mesmo tiro passando por um filtro que corta o agudo (fica abafado) */
-    B.muff = AC.createBiquadFilter(); B.muff.type = 'lowpass'; B.muff.frequency.value = 1000; B.muff.Q.value = 0.6; B.muff.connect(B.shot);
-    const post = AC.createGain(); post.gain.value = 1; shaper.connect(post); post.connect(master); B.post = post;
-    /* tiro gravado: entra depois da saturação (já vem com peso), e com silenciador passa por um filtro que abafa */
-    /* com silenciador: tira o grave do estrondo e o brilho de cima, e o som é cortado curto (o silenciador engole o eco) */
-    const rh = AC.createBiquadFilter(), rlp = AC.createBiquadFilter(); rh.type = 'highpass'; rh.frequency.value = 280; rlp.type = 'lowpass'; rlp.frequency.value = 3200;
-    rh.connect(rlp); rlp.connect(post); B.recSup = rh;
+    /* tiro gravado: entra aqui e ganha as reflexões das paredes do galpão e a cauda longa */
+    const post = AC.createGain(); post.gain.value = 1; post.connect(master); B.post = post;
     try { const bin = atob(SHOT_REC.split(',')[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       AC.decodeAudioData(u8.buffer, b => { B.rec = b; }, () => {}); } catch (e) {}
     const rs = AC.createGain(); rs.gain.value = 1.4; post.connect(rs); rs.connect(conv);
@@ -383,41 +370,12 @@ function far(dist) { const f = AC.createBiquadFilter(), g = AC.createGain(); f.t
 const SHOT_REC = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//OkwAAAAAAAAAAAAEluZm8AAAAPAAAAFwAAGwAAFRUVFSAgICAqKioqKjU1NTVAQEBASkpKSkpVVVVVYGBgYGpqampqdXV1dYCAgICKioqKipWVlZWgoKCgqqqqqqq1tbW1wMDAwMrKysrK1dXV1eDg4ODq6urq6vX19fX/////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCoAAAAAAAABsADyMiJQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//OkxAAAAANIAUAAAExBTUUzLjEwMFVVVVVVVVVVVVVV/1HBQBTwRCTxVD/8wZAMFB+eDT8e1yj/oKLvOa8nPC2D5bJxYHItLIGOQxQChUflMnyXA02D4Axmi9AwiBiAxjiZ+ak+TY6hHgGGMDIGBYCgDhAgYeQ+AY+A+fh9Bmy4gtwNZxpgMLAMwGAFAYMQsAYegbgYzw//1mRECQPk4TgGQEaYGCEZwGRgRgGcAigAwoAMCAAAMQgTv+UyuRcfhSggwcsrjTBqFsDDiCsDQyK0DIcSYDCIDMDP8SQDAEJEDEKCUDI+Cn/8qF8tmJEyDkYRAZAh5PkmBh2AMBh9CiBAM4GK0OYGAAEQGRENYBQSAML4SwMnw1gMC5NwMwoy//OkxP9ohDnkAZ2wAEDO6OP//y4n9mdA1MiCDwVgMFgKAMJ4PQMFIDRaiixgQMDBQAoG+BsADgxAYrBMAHBdAzMDOAwGAy///8ghBCmRMkzxfTUaD8J5CxcCQCw+AukgbmiGBh8CABkmFUBgVFmBi9CaBj/IuBY44GMAPwGGsL4GB8HAGGgFwGUgagGJ87oGe0aoHWVoYGFsxQGYIUQGNgWQIhugYVwaggAQBgaAMMUS/////8z81ChkZ0QnZkB8R4aSSgkKBBcaYDm9A5lJGYEvGKDBsiCNi4smjoiYGhGfjAkumghIECREIIcWdK7UUJZAMTIFBC5dkZAJgGJu+pWxqdhlH8AARp7G3jK6G5N1jKQRYFEQyW0afcIEfuCV//OkxHBZxCaRldvIAdy3UH05yARMFodF14XelU0ruBJXMeseVMJgRPBM9aKbz86jKlEoYFFVLK2bRVNobFBBGqIzkiUD1LFg3KXajC6zA5yfXqHJpgPvJbauEc4/EU5kNQYMmSIWAhmgebGVuEvxlk/vKxnK5ZWomroI0tGxx6Ww2qpL2UpnGGCDhIHmqKn3lj3DedSzezysbyvZ/+Gesc39UnIbmdWXQAg2sEynbYZz8W+exuY4AlSxW8ytfDwteRoZPSUTCUsrZVRIMAcbDcQXOsh2X6kEhaJSuK6tSUTdMxwt+XAi6AkeKARCl6diVsDqXrEQ4Lxe6c7G2esmnamd3Qs88LNXQhEIgyJMoIBJsMrBDLQUwEwMjBngR7DD//OkxBxBBBKMANvxXGQybMrlIkLAC1JQjYy9uMtdhsimS1l7RmKL2UfnbUdhcbpZZyIRaERq3nFWF8hyfSJ4sKtVKEwHDakbZ7rNL3XcXDOrq702voEDq5ib07BjxH0NQuEXcJrVshOleITM9g9qcHqKi2mjLp3rw0szPFqARkJMJ4n1Uutv7wJ3x1wtUeJyjgrhNBKsC1X3jIdM+JabrPCcGf///////////+WT/tqFx12sMEajNPl8RvXZbUfyKxmgl8uuSBc7PTG0DTblGV2t5D9PO14tyO8v8mr3/3kql1LMwFDUNPNUppLLblmkv/9JI6I+6WDFi5BgsMgDQwoKjC4LMHgcxqMzEBIKwOTFEwuCx0ImKBGYSAAIAgBB//OkxCtFm+qAAOPpPSDgYPAJq4oD1WvMpwtV+HGaVQuQ48RU4g+/InipIzFVuIe7k+frTKfi+ulpgjm9GYT6iwXyUTh/tp2mub70satclIbytQhgVhIUyXpgUS7UDanLMR2Ge49PPFTAXZJSc9Dy3KM8duUJKJKjUqkNhHnvr697bbhCiEJkIASuLoyv7VbimVpPkPKomysIQEUN84YU2OpEYT4dwQoEyVRCkWuv9////WjnB0DpG0LiNhb6IuKqiixHkSKaRSFxitSIkePsYYAx4DZnAtdIiNsNtGwTRYG2NkWoklot/YvibSHhlgOjEgI8VSxXH5TKEE+KBjPREJgUZhO69RkHmIQgnyW0V8vEwiCBoOhwcMDAVY5gwDEQ//OkxCdDHBKAKOPpHJQUBoeBQWomHI5KKQlYrkt87dVxVsDHbSELkTx8/V7UQOCrKF9ft7mg06ol+WI1IYi35uE0VjmxOjkLbDUcmLxbOUyoE3PZHN06QcHBSp3J3nQmo9GnVtMi6fjBOBPq3KEotSIc8huSOY/v9x8CDDN0NUS4SxzOcCIrJs2tBRJmQIY8VuYhsgGcAChA6Qc0bbF8d4xhFBZIuIdBFSmURz7f6hlD2TBADzL/rTEphgwmlkwS6Mxb6KSVJaJQHNIwG9QDFwLOCJjNEMFvNUXMTVST/80NCWICOSxiREuILTrL5u5cJgqVEI9k2NFmzZSw3yiMjWTIzwwELMMJDFEQonTMRYMNTGRMwoQGCMIFkNy7Kl7N//OkxC1FDAp8KNvpHQxQBT2GgN7VhlG2dtmd95XYVHAg2zTDuSj2O1vYBWbVhnq5WRiTiQ3P5mYctWF5zilxTjitsLQuD9XKVeHRhyalIiBXS/qpCEMSaNQtKIlDSYkqB9i3Tm++SCKUrdWEhsNnutGaiJ2aKpk+7x+YLh0geDkviahemiolQrkSaZqf9TqciBMi7JASkK4Bh0QA24LFRUSVFyjMk6ovkSELA30OXFaEyQiP/i1oZAhkyHkEKhuQ8y86Sw6Rqh6rpJf/+PggxoIxAGWgbheBkwhUMnR//8vEiVh+GfIdIAIJi5B8l6dLo6nNkaoAzHo42LMLJGIjKR5COmBAoiBRCFgpTJhYEgoQZigMW7rhUKTHYIxISD24//OkxCs49BaABNvlPClqXqxbbG5hfMWnJIuyJe8cKbJG7TpKvranescBUplww/3H/ZdrqithZXSFpBRqGLMrcME7VBLufzc3KlitnXgzKkWpro9WHka72eFFc86fp1k3lSVWq/29cuG7YjK4t0eDqLHr/4kfM6dVKMQwC6HWnGKNvX5Vm0h7KgTndG9jH/6KiropIE8TTkyTvrUZmpAm//+xgXCiQYF/DEglROuj//6zUyNjI+TJoRYpk6XjqaJiU0EyHldGPAHyJKCwSDlIwhlNKGggMXqAkohTghTMUJDHwQADAFACoRCADDhtbhWAhYOZMhMVeXnYE2V+kjHGZwPBifxdCPN9DyDtysL+gVZNQZ7oxD5NOOqlOyHJPljX//OkxFo6DBJwANvlGBTBY7Nh5JElQjzepi0Q83k4xK1XFWwD3RRyHFLr/4MAYhlwb2aXCGhdmsuCTYnlING+/VzehMT5wnGLA2mizxtjOp2HQj6TlkY40IgOIL1AnYQgI9IoWiGkQZJAaotg8ECKZZIPIef/uMzekoi5tSc5/H0Zt//+ooi5RlxDwbkhppFn///kARPf/HS0mC3VA6YiEIfILmDC5kgymwYSKGAAbypihYIMrCU5gCEBwKOgqOJIAjQMPA7CXCKgG2FnLCoMjcghxXUxBkDy5rjrw6+y1YNh3aVV0yQeFxpCUBMDhTrIp8x2V86XE2mxmjwmVRRFQ7OGqUYnh2mIrkkxWx//0UcrZDU266XP8FJJfDi/Q1Tw//OkxIQ1hBZ4VtvVPJt3Zylr/5Jfb1ySlD0bT9iZv//86fRm6ziJiyvZrPf4T2OuWpih18Kf/Vjn5AJIWmlQaan8hEEJ5///+gsjMASCEajf//iJBdDp3/OJiElIiag+KBRoJgaAAWKQxbHAwcBtAUYDioYNicYoCgYjBeYphGYHBGYBBgRDWHBwYMBSX1BAFiQFg0HFuyZEmVQQiCEAKra5jyIRqOqwR13G8WRTWS+nRMpo1YrGdogJJhcVaytipip4zTcH8rlSrlUkVOrqrgmqTQrJ4m+ehxHGrFciXTP4c+4wyClCU1e43JDb49VNEnw21SNmyakjDb/ySXzv9Eq9RWt2+k3//zfXPRCTAOYxvXD7eV0c6BblyiXVbnDL//OkxME3o85UAOvVPb//aQiJNNQ5U8VgCw2///ogMkpUKQkG45//81SFZTt0HXMCsBoOAcNW+48mzjx4sDC2Zr05/QcmoVqY5AhuAUG6QYZ5SJoVOGjw0ZnCZjoOgQAiSLMoF8KCkw2QBI7EgOJQQOA4byNEfAMuEeTFJyydJkxBLOsli6xjQsvYqm00TmIBrOawYQJCFAS1DdxGtvZfALT4osdMVeNWG6yiqE1LiYbx6X9fqERNlJVETq61pccAsOzaw28PwYgiEZmMNScfuM1L62phhzn1ZVBFuJWHnabPzLOrX/8kjr8sm1r3RR2ceE6+NQNf/+9+hj2U0+0Hw0lHAry9bjY/77ImVvzWrUOqRUyxpF3//////+Yd+1Rf//OkxPVEm34sAPcwGP+7PPxxlMZs///////////+/m5Ck6TEdIRBlsplqkxBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqABkdaNToLkwXwIDAWAHNfdMS5OCuTTOkdOGpAkAzNwxqEVJGsEgcIreZomDqKkSiEZcIARQBHpFEgGTqCpwIA3RSMbdkZLELsf4Q0mj9OEmLc4q4R58ql2KQSY8TOOI/E2pXFQccqRb12qMFkrxwtiNyhTejUNZy3IpTsqsu9msdy3QjRaFflEf9qMTb5XTwYqOL6gE6yq6MdpOXC38iuZpYvpHEKKZxxa2a1//zF+C7nkuW0ftn2668E/R9RrQo3tn/P/////p9A+T61/97SCtt/8f///////OkxNg60644HvaeHP//xuZSqnYhTvWM/n46/gMbU4ZqTEFNRTMuMTAA4wCcnQuJhwgwGB8BiYIAxY0TgKAPmAMAQYRoThACeYGIS5gMAfGECDgdolmdkhtiCCkcy0GM8AwcQDysakQhh4LIJmRyYsDFgRW0XpKB1jwGOQ5SKg+W8V3BSJyhjswVTStwXIYkrCvqVwIrkEBMExBX8Yh62TZ6PUGcdqGnKcpohwmShDwyTsQ06YpnIWGuETCQ9L4x6yRsWJkFlEOXX5VEBnsvrddHurXFRGRX5exdf//4+dMKGsuv0mtV+Nf/2VhjXZW6NhYcyftFm05Ynzj8n5vJr/////+vteuv/ra8Y3+FYwLlzv//4Dfv9DNf//ryMe66//OkxPdCq9IYFvbefPIR+zIG3kLEfB5730ml/yVu8FNVOpoakxFQhDA2AzMFoAIwoAPzBSBKLvmE0E8Y0YFZhPg4GA2DCYUQFxg1gGiICIDCjmrhG8ILSA0w34Y4oQHAzGsDajDbhBAOCoIvgYM8TDgKdA2wwRF/1HUrB0IocTBHuTSgdENmrd3DZXMNedYQhlJJfppQjUAsCSuujoZIaL2qZny1Nhtoy4n01pLODrIKIIyZPmvy6OoLchSPF58yLzSVJY3QHEpRDSAt/5MHvX54b3MDXyPJL4xxXIiauSgaoT0WMxmBzxkST/+tMa49oiy3pGQsgyTRmZPAqCtAUyXNFIuwuMM2QtMQWLVRYE6NFMGXpBxYaqGbFkGg1hDj//OkxP9HTAoEAPagnIMwWzEbg0DEVoeFNEkrFKkLIaJ3j7Hcy0lzIcwXIypMQU1FMy4xMDCqAjeAGrwGuYSYEhgUABmf2BjZeawKgACNtfjiDEykXHiAwkxM/WgMRGLhACFwchAI+Ig1fpMGAYOQ9FAgYAWWNqpq1OHUvRIleIxhyniMoM9g3rZYWlgL2K7T1Mk1xujh/3mC9KFKQNUPg56KJdqlJgxLbtK4vp9f//2lYAjrhBt///mq4T8SDVtiMP8qvZ///2lYYXPn+5tyx/Oark5oYmDW//z/+1udcWa3Niat7+/KhK7H1jf/1///6nolqly386KP/+UcNiSmjHzCSKXwhsRzXiaRdfLcdOjcORUfssSMSqlr1J9P0Ul4//OkxOo/fAYIHPbeHMPYu7Prfhb7Wf10yarUWD6+yRH7EdJA2piUhOGDcBaaTEI16DHY3MHB8CY0CmM4qRjG4qM2JMzIGzIRRM2B8zAXzIwMMqhQxUOQEQTDpFCgBMhM/Jx5RpJUCdQWZd0ACJXSiGqeKmCAYwocT9PSP9TkgSCSAJlgDqmLoTRS6NatZ9uQ0OCggdq01uGnGq8dCQNHXjz/3I2ufhKpBr//LswlKlBLsv//+N9/UA2eberPK9UmZ2VRvv//sog5n0H/ArD2BwnXxxzlVXIbWN38f1/6mlNHgUVTNZuwydU7L0lgN8aC/1lJfvO4ODAA9OC1inYixEe6plUU872o1QS5AG8vO7gExxqKzhdvQ0i8HLJYR4CI//OkxP9RXAnkCPcyFDViUxi6TcScKXJ3IcbG946McFxkbzEPJhb1LnKuSm7Z5EaWtKCoM1ZLgxwho1KLHu7P1pLDNEFAlEE3hgHALiq1SWWtankqRA0YApTB/AwMBwAUQS5yQGY2CF+jJAs7qVHoZPs0dwCm4ZKiiDaDVHQIAhUeNFYrUAFCcJsqKCSsVpgaJB9pO9KCmpZimyrw/3UNTrhXIKYvLH+o9f/9cOLMKYvS5dbKzfn087VtZfN24Zh3/jt7/+7P/yZkNrn///S9///+XMM4RLd8xpe/z9SeBfy7lADvy+w//YCf19WkL2////+412DGhNGpl1cqtGe5cuP+4TOpRH1FlRy3nqPKvv951J5j3873Ze2Qc/WcZt/r//OkxMxEHAnsCvbyCZncjyf7FayOTNaYLlKc54ZTUu7zWF0srd9/aXnKVVJVmWdTl2Ult2MKosdQnSddcWu9w//x4mO09itNKsW8aFWZJC7E9TUyDtMI8B4SBhMCWyQVMPEkKDKRQDl5zICYIbm6ABpIIPJzegT88CTiBQLXOYlKe4NdYA01XAqIBuXGggSMgqRRRVtaxl3UdZM79rG4yR8ENr9LxrEYl3NV28i6dztd3jkzbdexZzjFr3ghWWW8d4/83Dcs/8ePDRf//vL///1+WN1TXW56cy//1ulbC1O4ujlM4SQdRZ0FMJbWVLtq2f59zG9qGpdM2AaM59bHCNS6UhYwaFpUf3CCBn2i1LnUf6RVEAk3DsQh6Xlu1tQO//OkxM5OrBHUAPbyDe1aLl3s616xSoyKaTJZCshPTzcmqgjZHL2YFtJdy3T3XgVXIDCJSGl3LLfVqqiPKZEMQ8rlgUxjEqFcyp4TlGEJAdtWjgWCNVJHcQhhz5chhbCE3lWXDVIoUtVRo/l/3QkVQGwJBAE0tmrXELo/4WTHoGLeiERCx6lbIAYIAQIzBYECgBMED9SotKXVAQEIQSlCoaxZKpDZdBbEurRSqPTz1N1cvoVg/EIOO8qE0G46UFVFbBuEgKV6iyMxWJ+Lx46izUVgomR/8qNC38qd+o/6scREogS38KoWEBZeJIgAbxJARjUaHP278MQ28b21Wv/9XlbToSCQsvpGdOO5yEmeu2f9yIhKe1k3uwY7jiO4yVrZ//OkxKZEbB3cAOKxHBO+Vo7LTcNz4fa3BMXLQlyVlO3So/JcQG3hfqDW+Z7QJbrueaEN8jU5bzNo1tLdWtnRWFMCA1FH/c533TgxV0BQ2ijDT1xOKKFoGqqO8tZK5eaPqaMgsOJFSwCEJapo2atVJ5my9lzNCkEg3T6i0BI0IMFCi30HsAMJGAEXO4FwQxcKTOYE05TKJstmpUjzFYaXMoNI+fu5TNe6ccBMW8RStQ75pEj8oNjuraHVBtb/1GJb+VGv8fflBtN/mmoc000FklQ4B4a/I+VYP49krk0t//FlOmh9GDNz4KNohX/wW5JDGxyc0O4hTOPovw6laK6JqOktxbhlqAnKRJol4LiQpMIWUR7KqGbqwEOQ48iQo4kQ//OkxKc5lBnUANqfHIcOpIGUmSCmSqEOLcqkiXgsaoJ60B1DKFfENebSAkx0iEklMITZLkFLkYJtjBTR1MuyRHEQqn4+keHSqnwwllVMQU1FGL8DkFM30yTxLtL1ZdNF/kwpQzp610xWUw7EnKh14ljS+HZbch6//K1t/Z1xFEkdI0PEln//qaPEv9WHjAfEm/0GxUSWX1B6QGz8ePB6WfoIxcat/+iioHQnIjUgNSJzMSHMZcWyAxmi6/8FWrkuK4Lkxqk/kcfs83w1qFPP6NyijMR1MahN5bTyisrtm8oy4pJZL8jqOSGpJabDlVPYSUlhP5bVsNlynXhpHUnjSXmmaNMSpHnSrifJ8wBYlyoVDAQ5lYmZXMx/HEXUhKib//OkxM84nB2oMtnfHU5TpgQ4iiP1/M1oawEGRzDM9izKTEFNRTMuMTAwqqqqqqqqqqqqqqqqqqqqqqqqqqqqqgachQZiypHGaWitJlPQpuYSeC8EQbCYSSDHGBMAP5gOoD+YI0Bam3thumacs+mvCJkKca+qApGMGJTMDEIHjABcx4bDBkLgxiIcHBQgBTDA1WJPUtKrCzJCUtZmKElpzcVAWmtiSGYM3VIVpzwqlEVCBIdkMESchiCTWBKJ0IgmUJJJtCUZNkk+uYmNDo+ucrrnJ7y4+85XetW80ujOV3rT2Jo+9ld7K11pdHW31W1xd9bW2tctbbW2ruLra1bWXcattrazWENCsTQrI4FyGhWJoU0NisHZNioTQ2KwFZNi//OkxOA84nkVav7YXaE8bi4KyeKyOG4uCsjgXI4KxNCqTEFNRTMuMTAwqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq';
 const SND = {
   shot() {
-    if (!AC) return;
-    if (S.shotSnd === 'gravado' && B.rec) {
-      const loud = S.muzzle === 'brake', src = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime;
-      src.buffer = B.rec; src.playbackRate.value = 0.97 + Math.random() * 0.06;   /* cada tiro sai um pouquinho diferente */
-      src.start(t);
-      if (loud) { g.gain.value = 2.2; src.connect(g); g.connect(B.post); }   /* o áudio já vem normalizado e comprimido; o limitador segura o pico */
-      else {   /* silenciado: estalo curto, sopro de gás e o ferrolho bem audível */
-        g.gain.setValueAtTime(1.3, t); g.gain.setValueAtTime(1.3, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
-        src.connect(g); g.connect(B.recSup); src.stop(t + 0.25);
-        noise(0.09, 'bandpass', 900, 0.8, 0.3, 0, 0.002, B.near);
-        noise(0.02, 'bandpass', 3400, 5, 0.4, 0.02, 0.0005, B.dry); tone(2950 + Math.random() * 200, 0.07, 'triangle', 0.06, 0.02, 0, B.dry);
-      }
-      noise(0.018, 'bandpass', 3400, 5, 0.22, 0.022, 0.0005, B.dry); noise(0.03, 'bandpass', 1900, 4, loud ? 0.3 : 0.5, 0.052, 0.0005, B.dry);   /* ferrolho */
-      return;
-    }
-    const p = 0.95 + Math.random() * 0.1, loud = S.muzzle === 'brake', o = loud ? B.shot : B.muff;
-    /* "estrondo" (escolhido no laboratório de sons): bem grave e longo, como um trovão curto.
-       Com silenciador é o mesmo tiro, só que abafado (sem o agudo), mais baixo e com menos eco */
-    B.shot.gain.setValueAtTime(loud ? 0.95 : 0.6, AC.currentTime);
-    noise(0.03, 'highpass', 3500 * p, 0.7, 1.0, 0, 0.0002, o);
-    noise(loud ? 1.0 : 0.6, 'lowpass', 120 * p, 0.7, 1.0, 0.004, 0.004, o);
-    tone(40 * p, loud ? 0.9 : 0.55, 'sine', 1.0, 0.004, 20, o);
-    if (loud) noise(2, 'lowpass', 700, 0.5, 0.35, 0.03, 0.05, B.far); else noise(1, 'lowpass', 400, 0.5, 0.12, 0.03, 0.05, B.far);
-    noise(0.006, 'highpass', 600, 0.5, 1.4, 0, 0.0002, o);            /* frente de onda: estalo seco e curto */
-    noise(0.045, 'highpass', 2200 * p, 0.6, 0.9, 0, 0.0003, o);       /* estalo da bala supersônica */
-    noise(0.07, 'bandpass', 1300 * p, 0.7, 0.75, 0.001, 0.0006, o);   /* estampido médio */
-    noise(0.16, 'bandpass', 520 * p, 0.8, 0.85, 0.001, 0.001, o);
-    noise(0.32, 'lowpass', 260 * p, 0.7, 0.95, 0.002, 0.002, o);      /* corpo grave que enche o galpão */
-    tone(110 * p, 0.22, 'sine', 1.1, 0, 36, o);                       /* pancada no peito */
-    tone(62 * p, 0.35, 'sine', 0.6, 0.004, 30, o);
-    /* mecanismo: ferrolho indo e voltando, com ressonância metálica */
-    noise(0.018, 'bandpass', 3400, 5, 0.22, 0.022, 0.0005, B.dry);
-    tone(2950 + Math.random() * 200, 0.04, 'triangle', 0.035, 0.022, 0, B.dry);
-    noise(0.03, 'bandpass', 1900, 4, 0.3, 0.052, 0.0005, B.dry);
-    tone(4700 + Math.random() * 300, 0.05, 'sine', 0.025, 0.053, 0, B.dry);
+    if (!AC || !B.rec) return;
+    /* tiro gravado; com silenciador é o mesmo som, só mais baixo */
+    const loud = S.muzzle === 'brake', src = AC.createBufferSource(), g = AC.createGain();
+    src.buffer = B.rec; src.playbackRate.value = 0.97 + Math.random() * 0.06;   /* cada tiro sai um pouquinho diferente */
+    g.gain.value = loud ? 2.2 : 1.1; src.connect(g); g.connect(B.post); src.start(AC.currentTime);   /* o áudio já vem normalizado; o limitador segura o pico */
+    noise(0.018, 'bandpass', 3400, 5, 0.22, 0.022, 0.0005, B.dry); noise(0.03, 'bandpass', 1900, 4, 0.3, 0.052, 0.0005, B.dry);   /* ferrolho */
   },
   dry() { noise(0.03, 'highpass', 2600, 1, 0.45, 0, 0.001, B.dry); },
   /* passo de bota: baque grave do calcanhar, o peso do corpo e o arrastar da sola no concreto */
@@ -448,7 +406,8 @@ const SND = {
   draw() { noise(0.28, 'bandpass', 3800, 3, 0.07, 0, 0.1, B.dry); tone(5600, 0.18, 'sine', 0.018, 0.12, 0, B.dry); },
   /* do rival: passos e tiros que chegam pelo galpão, mais baixos e abafados com a distância */
   stepFar(v, dist) { if (!AC || dist > 45) return; const n = far(dist), r = Math.random(); noise(0.08, 'lowpass', 200 + r * 60, 0.9, 1.2 * v, 0, 0.0015, n); noise(0.07, 'bandpass', 950 + r * 450, 0.7, 0.19 * v, 0.018, 0.006, n); },
-  rshot(dist, sup) { if (!AC) return; const n = far(dist), d = dist / 343, k = sup ? 0.55 : 1.2; noise(0.045, 'highpass', 2200, 0.6, 0.8 * k, d, 0.0003, n); noise(0.16, 'bandpass', 520, 0.8, 0.8 * k, d, 0.001, n); noise(0.35, 'lowpass', 260, 0.7, 0.9 * k, d, 0.002, n); tone(110, 0.2, 'sine', 0.7 * k, d, 36, n); },
+  rshot(dist, sup) { if (!AC || !B.rec) return; const n = far(dist), src = AC.createBufferSource(), g = AC.createGain();   /* tiro do rival: o mesmo gravado, chegando de longe */
+    src.buffer = B.rec; src.playbackRate.value = 0.97 + Math.random() * 0.06; g.gain.value = sup ? 1.1 : 2.2; src.connect(g); g.connect(n); src.start(AC.currentTime + dist / 343); },
   brass() { tone(4300 + Math.random() * 1500, 0.08, 'sine', 0.05, 0, 0, B.dry); tone(6900 + Math.random() * 900, 0.05, 'sine', 0.035, 0.03, 0, B.dry); }
 };
 
@@ -2362,7 +2321,6 @@ function init(data) {
   radios('res', applyPR);
   radios('aa', makeRenderer);
   radios('muzzle', applyMuzzle);
-  radios('shotSnd');
   radios('map', () => setMap(S.map));
   radios('netMode');
   radios('fpsCap');
