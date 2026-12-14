@@ -350,7 +350,7 @@ function initAudio() {
     B.muff = AC.createBiquadFilter(); B.muff.type = 'lowpass'; B.muff.frequency.value = 1000; B.muff.Q.value = 0.6; B.muff.connect(B.shot);
     const post = AC.createGain(); post.gain.value = 1; shaper.connect(post); post.connect(master); B.post = post;
     /* tiro gravado: entra depois da saturação (já vem com peso), e com silenciador passa por um filtro que abafa */
-    B.recMuff = AC.createBiquadFilter(); B.recMuff.type = 'lowpass'; B.recMuff.frequency.value = 1100; B.recMuff.Q.value = 0.6; B.recMuff.connect(post);
+    B.recMuff = AC.createBiquadFilter(); B.recMuff.type = 'lowpass'; B.recMuff.frequency.value = 1400; B.recMuff.Q.value = 0.6; B.recMuff.connect(post);
     try { const bin = atob(SHOT_REC.split(',')[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       AC.decodeAudioData(u8.buffer, b => { B.rec = b; }, () => {}); } catch (e) {}
     const rs = AC.createGain(); rs.gain.value = 1.4; post.connect(rs); rs.connect(conv);
@@ -385,7 +385,7 @@ const SND = {
     if (S.shotSnd === 'gravado' && B.rec) {
       const loud = S.muzzle === 'brake', src = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime;
       src.buffer = B.rec; src.playbackRate.value = 0.97 + Math.random() * 0.06;   /* cada tiro sai um pouquinho diferente */
-      g.gain.value = loud ? 0.9 : 0.75; src.connect(g); g.connect(loud ? B.post : B.recMuff); src.start(t);
+      g.gain.value = loud ? 2.4 : 2.1; src.connect(g);   /* bem mais alto: o limitador segura o pico */ g.connect(loud ? B.post : B.recMuff); src.start(t);
       if (!loud) noise(0.12, 'bandpass', 700, 1, 0.25, 0, 0.003, B.muff);          /* sopro do silenciador */
       noise(0.018, 'bandpass', 3400, 5, 0.22, 0.022, 0.0005, B.dry); noise(0.03, 'bandpass', 1900, 4, 0.3, 0.052, 0.0005, B.dry);   /* ferrolho */
       return;
