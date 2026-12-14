@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratório de sons</title>
+<meta name="claude:search" content="Página para ouvir e comparar variações de sons de um jogo de tiro em primeira pessoa: tiro com e sem silenciador, passos, pulo, aterrissagem e recarga. Cada som tem até quatro versões geradas na hora pelo navegador; a pessoa clica para ouvir, marca a preferida e testa o equilíbrio entre tiro e passos. Visual escuro com destaque laranja, como o menu do jogo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14161a;--pan:#1e2127;--line:#2e333b;--ink:#ece8da;--dim:#a3a39a;--acc:#ff8a4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:28px 18px 60px}
+h1{font:700 44px/1.05 'Barlow Condensed',sans-serif;margin:0 0 6px}
+h2{font:700 26px/1.1 'Barlow Condensed',sans-serif;margin:0}
+p{margin:0}
+.lead{color:var(--dim);max-width:70ch;margin-bottom:22px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:22px}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.box h2{margin-bottom:8px}
+label.rg{display:flex;align-items:center;gap:12px;margin:10px 0;color:var(--dim)}
+label.rg span{flex:none;width:9.5em}
+label.rg b{flex:none;width:3.2em;text-align:right;color:var(--ink);font-weight:600}
+input[type=range]{flex:1;accent-color:var(--acc);height:32px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+button{font:600 16px Barlow,sans-serif;color:var(--ink);background:#2a2e36;border:1px solid #3a404a;border-radius:9px;padding:10px 16px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);color:#1a1208;border-color:var(--acc)}
+.cat{margin-top:26px}
+.cat header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:10px}
+.cat header p{color:var(--dim)}
+.cat header button{margin-left:auto;padding:8px 14px;min-height:40px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.v{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-weight:500}
+.v .n{display:flex;align-items:center;gap:10px;font:700 21px/1 'Barlow Condensed',sans-serif}
+.v .k{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#2e333b;font-size:17px}
+.v .d{color:var(--dim);font-size:15px;line-height:1.35}
+.v.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.v.on .k{background:var(--acc);color:#1a1208}
+.v .t{font-size:13px;color:var(--acc);min-height:1.2em}
+#pick{font-size:15px;color:var(--ink);background:#111317;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--dim);margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Laboratório de sons</h1>
+<p class="lead">Clique numa versão para ouvir. A última que você ouvir em cada grupo fica marcada em laranja. A versão <b>A</b> é sempre a que está no jogo hoje. No fim, copie suas escolhas e mande no chat.</p>
+
+<div class="top">
+  <section class="box">
+    <h2>Teste de equilíbrio</h2>
+    <p class="note" style="margin:0 0 4px">Toca passos andando, uma rajada curta e mais passos, com as versões marcadas. Ajuste até o tiro e os passos ficarem bons juntos.</p>
+    <label class="rg"><span>Volume do tiro</span><input id="vShot" type="range" min="20" max="140" step="5" value="100"><b id="vShotT">100%</b></label>
+    <label class="rg"><span>Volume dos passos</span><input id="vStep" type="range" min="40" max="200" step="10" value="100"><b id="vStepT">100%</b></label>
+    <label class="rg"><span>Volume geral</span><input id="vAll" type="range" min="10" max="100" step="5" value="70"><b id="vAllT">70%</b></label>
+    <div class="row"><button class="main" id="mix">Tocar teste (com silenciador)</button><button id="mix2">Tocar teste (sem silenciador)</button></div>
+  </section>
+  <section class="box">
+    <h2>Suas escolhas</h2>
+    <div id="pick"></div>
+    <div class="row"><button class="main" id="copy">Copiar escolhas</button><button id="reset">Voltar tudo para A</button></div>
+    <p class="note" id="copied"></p>
+  </section>
+</div>
+
+<div id="cats"></div>
+<p class="note" style="margin-top:28px">Os sons são gerados na hora pelo navegador, do mesmo jeito que no jogo. Por isso cada clique sai um pouco diferente, como no jogo.</p>
+</main>
+
+<script>
+{
+/* ---------- motor de som: o mesmo do jogo (ruído filtrado, tons e eco de galpão) ---------- */
+let AC = null, master = null, nbuf = null, conv = null, shotIn = null;
+const B = {};
+function init() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  const comp = AC.createDynamicsCompressor(), lim = AC.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 4;
+  lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.12; comp.connect(lim); lim.connect(AC.destination);
+  master = AC.createGain(); master.gain.value = vol('vAll'); master.connect(comp);
+  const sr = AC.sampleRate; nbuf = AC.createBuffer(1, sr, sr);
+  const d = nbuf.getChannelData(0); for (let i = 0; i < sr; i++) d[i] = Math.random() * 2 - 1;
+  const rl = Math.floor(sr * 1.8), ir = AC.createBuffer(2, rl, sr);
+  for (let ch = 0; ch < 2; ch++) { const c = ir.getChannelData(ch); for (let i = 0; i < rl; i++) { const t = i / sr; c[i] = (Math.random() * 2 - 1) * Math.exp(-t * 3.4) * Math.min(1, t / 0.01) * (1 + (i % 2711 < 40 && t < 0.15 ? 2 : 0)); } }
+  conv = AC.createConvolver(); conv.buffer = ir; const wet = AC.createGain(); wet.gain.value = 0.3; conv.connect(wet); wet.connect(master);
+  const bus = (dry, rev) => { const g = AC.createGain(), a = AC.createGain(), b = AC.createGain(); a.gain.value = dry; b.gain.value = rev; g.connect(a); a.connect(master); g.connect(b); b.connect(conv); return g; };
+  B.near = bus(1, 0.4); B.far = bus(1, 1); B.dry0 = bus(1, 0.12);
+  B.dry = AC.createGain(); B.dry.connect(B.dry0);                       /* passos e movimento passam por aqui (volume dos passos) */
+  const shaper = AC.createWaveShaper(), cv = new Float32Array(2048);
+  for (let i = 0; i < 2048; i++) { const x = i / 2047 * 2 - 1; cv[i] = Math.tanh(x * 2.6) / Math.tanh(2.6); }
+  shaper.curve = cv; shaper.oversample = '2x';
+  B.shot = AC.createGain(); B.shot.connect(shaper);
+  const post = AC.createGain(); shaper.connect(post); shotIn = AC.createGain(); post.connect(shotIn); shotIn.connect(master);
+  const rs = AC.createGain(); rs.gain.value = 1.4; shotIn.connect(rs); rs.connect(conv);
+  for (const [dt, g, fq] of [[0.019, 0.34, 6000], [0.037, 0.27, 4200], [0.061, 0.22, 3000], [0.094, 0.16, 2200], [0.138, 0.11, 1600], [0.2, 0.07, 1200]]) {
+    const dl = AC.createDelay(0.5), lp = AC.createBiquadFilter(), gg = AC.createGain();
+    dl.delayTime.value = dt; lp.type = 'lowpass'; lp.frequency.value = fq; gg.gain.value = g;
+    shotIn.connect(dl); dl.connect(lp); lp.connect(gg); gg.connect(master);
+  }
+  B.mech = AC.createGain(); B.mech.connect(B.dry0);                    /* mecanismo da arma: acompanha o volume do tiro */
+  levels();
+}
+function levels() { if (!AC) return; master.gain.value = vol('vAll'); shotIn.gain.value = vol('vShot'); B.mech.gain.value = vol('vShot'); B.dry.gain.value = vol('vStep'); }
+function noise(dur, type, freq, q, gain, delay = 0, attack = 0.002, dest) {
+  const t = AC.currentTime + delay, src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  src.buffer = nbuf; f.type = type; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(dest || B.near); src.start(t, Math.random() * 0.6); src.stop(t + dur + 0.05);
+}
+function tone(freq, dur, type, gain, delay = 0, to = 0, dest) {
+  const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(dest || B.near); o.start(t); o.stop(t + dur + 0.05);
+}
+const R = (a, b) => a + Math.random() * (b - a);
+const shotGain = (g, w) => B.shot.gain.setValueAtTime(g, AC.currentTime + w);
+/* corpo do tiro de hoje e o mecanismo (ferrolho), usados por várias versões */
+function baseShot(w, p, o) {
+  noise(0.006, 'highpass', 600, 0.5, 1.4, w, 0.0002, o); noise(0.045, 'highpass', 2200 * p, 0.6, 0.9, w, 0.0003, o);
+  noise(0.07, 'bandpass', 1300 * p, 0.7, 0.75, w + 0.001, 0.0006, o); noise(0.16, 'bandpass', 520 * p, 0.8, 0.85, w + 0.001, 0.001, o);
+  noise(0.32, 'lowpass', 260 * p, 0.7, 0.95, w + 0.002, 0.002, o); tone(110 * p, 0.22, 'sine', 1.1, w, 36, o); tone(62 * p, 0.35, 'sine', 0.6, w + 0.004, 30, o);
+}
+function mech(w, k = 1) {
+  noise(0.018, 'bandpass', 3400, 5, 0.22 * k, w + 0.022, 0.0005, B.mech); tone(2950 + R(0, 200), 0.04, 'triangle', 0.035 * k, w + 0.022, 0, B.mech);
+  noise(0.03, 'bandpass', 1900, 4, 0.3 * k, w + 0.052, 0.0005, B.mech); tone(4700 + R(0, 300), 0.05, 'sine', 0.025 * k, w + 0.053, 0, B.mech);
+}
+const rattle = (w, n, g) => { for (let i = 0; i < n; i++) { noise(0.02, 'bandpass', R(2600, 4200), 6, g, w + R(0, 0.12), 0.0005, B.dry); } };
+
+/* ---------- as versões de cada som (w = atraso em segundos) ---------- */
+const CATS = [
+  { id: 'sil', name: 'Tiro com silenciador', desc: 'O tiro padrão do jogo.', burst: true, v: [
+    ['Atual', 'Estalo da bala, estampido médio e pancada grave, com eco do galpão.', w => { const p = R(0.95, 1.05); shotGain(0.5, w); baseShot(w, p, B.shot); mech(w); }],
+    ['Encorpado', 'Menos estalo e mais grave; parece mais pesado e enche o galpão.', w => { const p = R(0.95, 1.05), o = B.shot; shotGain(0.5, w);
+      noise(0.006, 'highpass', 600, 0.5, 1.1, w, 0.0002, o); noise(0.04, 'highpass', 2400 * p, 0.6, 0.5, w, 0.0003, o);
+      noise(0.2, 'bandpass', 420 * p, 0.8, 1.0, w + 0.001, 0.001, o); noise(0.45, 'lowpass', 200 * p, 0.7, 1.1, w + 0.002, 0.003, o);
+      tone(90 * p, 0.3, 'sine', 1.3, w, 30, o); tone(52 * p, 0.45, 'sine', 0.7, w + 0.004, 26, o); noise(0.9, 'lowpass', 700, 0.5, 0.15, w + 0.03, 0.05, B.far); mech(w); }],
+    ['Seco e estalado', 'Estalo forte e curto, pouco grave; som mais "tático" de jogo.', w => { const p = R(0.95, 1.05), o = B.shot; shotGain(0.5, w);
+      noise(0.03, 'highpass', 2500 * p, 0.7, 1.2, w, 0.0002, o); noise(0.05, 'bandpass', 1800 * p, 0.7, 0.9, w, 0.0005, o);
+      noise(0.12, 'lowpass', 300 * p, 0.7, 0.5, w + 0.001, 0.001, o); tone(130 * p, 0.1, 'sine', 0.6, w, 60, o); mech(w, 1.4); }],
+    ['Supressor realista', 'Sopro abafado ("pfft") com o estalo da bala, e o ferrolho bem audível.', w => { const p = R(0.95, 1.05), o = B.shot; shotGain(0.5, w);
+      noise(0.02, 'highpass', 3000 * p, 0.7, 0.7, w, 0.0002, o); noise(0.12, 'bandpass', 700 * p, 1, 1.0, w + 0.001, 0.003, o);
+      noise(0.2, 'lowpass', 250 * p, 0.7, 0.8, w + 0.002, 0.004, o); tone(95 * p, 0.14, 'sine', 0.6, w, 45, o);
+      noise(0.02, 'bandpass', 3400, 5, 0.4, w + 0.02, 0.0005, B.mech); tone(2950 + R(0, 200), 0.07, 'triangle', 0.06, w + 0.02, 0, B.mech);
+      noise(0.035, 'bandpass', 1900, 4, 0.5, w + 0.05, 0.0005, B.mech); tone(4700 + R(0, 300), 0.06, 'sine', 0.04, w + 0.052, 0, B.mech); }]
+  ] },
+  { id: 'sem', name: 'Tiro sem silenciador', desc: 'Com o quebra-chamas (opção da arma).', burst: true, v: [
+    ['Atual', 'Estampido rasgado, estalo agudo e ronco longo no galpão.', w => { const p = R(0.95, 1.05), o = B.shot; shotGain(0.95, w);
+      noise(0.03, 'highpass', 4200 * p, 0.7, 0.9, w, 0.0002, o); noise(0.11, 'bandpass', 2600 * p, 0.6, 0.55, w + 0.001, 0.0005, o);
+      noise(0.75, 'lowpass', 170 * p, 0.7, 0.8, w + 0.004, 0.004, o); tone(48 * p, 0.6, 'sine', 0.7, w + 0.006, 24, o); noise(1.3, 'lowpass', 900, 0.5, 0.22, w + 0.03, 0.05, B.far);
+      baseShot(w, p, o); mech(w); }],
+    ['Estrondo', 'Muito mais grave e longo, como um trovão curto.', w => { const p = R(0.95, 1.05), o = B.shot; shotGain(0.95, w);
+      noise(0.03, 'highpass', 3500 * p, 0.7, 1.0, w, 0.0002, o); noise(1.0, 'lowpass', 120 * p, 0.7, 1.0, w + 0.004, 0.004, o);
+      tone(40 * p, 0.9, 'sine', 1.0, w + 0.004, 20, o); noise(2, 'lowpass', 700, 0.5, 0.35, w + 0.03, 0.05, B.far); baseShot(w, p, o); mech(w); }],
+    ['Rasgado', 'Mais médio e agudo, bem cortante; menos grave.', w => { const p = R(0.95, 1.05), o = B.shot; shotGain(0.95, w);
+      noise(0.04, 'highpass', 5000 * p, 0.7, 1.0, w, 0.0002, o); noise(0.15, 'bandpass', 2000 * p, 0.5, 1.0, w, 0.0005, o);
+      noise(0.1, 'bandpass', 900 * p, 0.6, 0.7, w + 0.001, 0.001, o); noise(0.3, 'lowpass', 240 * p, 0.7, 0.6, w + 0.002, 0.002, o);
+      tone(100 * p, 0.18, 'sine', 0.7, w, 40, o); noise(1, 'lowpass', 1500, 0.5, 0.18, w + 0.02, 0.04, B.far); mech(w); }],
+    ['Estalo com eco', 'Estalo seco na hora e o eco voltando das paredes em batidas.', w => { const p = R(0.95, 1.05), o = B.shot; shotGain(0.95, w);
+      noise(0.03, 'highpass', 3800 * p, 0.7, 1.1, w, 0.0002, o); noise(0.08, 'bandpass', 1500 * p, 0.7, 0.9, w, 0.0005, o);
+      noise(0.25, 'lowpass', 220 * p, 0.7, 0.8, w + 0.002, 0.002, o); tone(80 * p, 0.25, 'sine', 0.8, w, 32, o);
+      for (const [d, g] of [[0.13, 0.35], [0.27, 0.22], [0.43, 0.13]]) noise(0.18, 'lowpass', 1100, 0.6, g, w + d, 0.006, B.far);
+      noise(1.8, 'lowpass', 1200, 0.5, 0.3, w + 0.05, 0.08, B.far); mech(w); }]
+  ] },
+  { id: 'passo', name: 'Passos', desc: 'Andando no concreto. O botão do lado toca uma caminhada.', walk: true, v: [
+    ['Atual', 'Baque do calcanhar, peso do corpo e o arrastar da sola.', (w, v = 0.65) => { const r = Math.random();
+      noise(0.08, 'lowpass', 190 + r * 60, 0.9, 0.85 * v, w, 0.0015, B.dry); tone(78 + r * 18, 0.07, 'sine', 0.25 * v, w, 52, B.dry);
+      noise(0.07, 'bandpass', 950 + r * 450, 0.7, 0.11 * v, w + 0.018, 0.006, B.dry); noise(0.03, 'highpass', 3800, 0.7, 0.03 * v, w + 0.03, 0.003, B.dry); }],
+    ['Bota pesada', 'Mais grave e firme, como coturno.', (w, v = 0.65) => { const r = Math.random();
+      noise(0.1, 'lowpass', 140 + r * 40, 0.9, 1.1 * v, w, 0.002, B.dry); tone(60 + r * 12, 0.09, 'sine', 0.38 * v, w, 40, B.dry);
+      noise(0.06, 'bandpass', 700 + r * 200, 0.7, 0.09 * v, w + 0.02, 0.006, B.dry); }],
+    ['Nítido', 'Estalo do salto e areia sob a sola; dá para ouvir bem de onde vem.', (w, v = 0.65) => { const r = Math.random();
+      noise(0.03, 'bandpass', 1800 + r * 400, 1.2, 0.35 * v, w, 0.0008, B.dry); noise(0.07, 'lowpass', 220 + r * 50, 0.9, 0.65 * v, w, 0.0015, B.dry);
+      noise(0.05, 'highpass', 4500, 0.7, 0.07 * v, w + 0.015, 0.002, B.dry); noise(0.04, 'highpass', 6000, 0.7, 0.05 * v, w + 0.04, 0.002, B.dry); }],
+    ['Sola de borracha', 'Mais macio e abafado, quase sem agudo.', (w, v = 0.65) => { const r = Math.random();
+      noise(0.1, 'lowpass', 260 + r * 60, 0.8, 0.7 * v, w, 0.004, B.dry); noise(0.09, 'bandpass', 500 + r * 150, 0.6, 0.12 * v, w + 0.012, 0.01, B.dry); }]
+  ] },
+  { id: 'pulo', name: 'Pulo', desc: 'O som na hora de sair do chão.', v: [
+    ['Atual', 'Só um farfalhar de roupa.', w => { noise(0.22, 'bandpass', 800, 0.6, 0.07, w, 0.04, B.dry); }],
+    ['Roupa e equipamento', 'Farfalhar mais forte com o equipamento chacoalhando.', w => { noise(0.25, 'bandpass', 900, 0.6, 0.12, w, 0.03, B.dry); rattle(w, 5, 0.06); noise(0.06, 'lowpass', 200, 0.8, 0.4, w, 0.002, B.dry); }],
+    ['Impulso da bota', 'O empurrão da bota no chão e um pouco de roupa.', w => { noise(0.06, 'lowpass', 180, 0.9, 0.55, w, 0.002, B.dry); noise(0.08, 'bandpass', 1200, 0.8, 0.13, w + 0.01, 0.004, B.dry); noise(0.2, 'bandpass', 800, 0.6, 0.06, w + 0.02, 0.04, B.dry); }],
+    ['Quase mudo', 'Bem discreto.', w => { noise(0.18, 'bandpass', 700, 0.6, 0.035, w, 0.04, B.dry); }]
+  ] },
+  { id: 'queda', name: 'Aterrissagem', desc: 'Caindo de um pulo ou de uma caixa.', v: [
+    ['Atual', 'Baque grave curto.', w => { noise(0.16, 'lowpass', 320, 0.8, 0.75, w, 0.002, B.dry); tone(70, 0.09, 'sine', 0.2, w, 45, B.dry); }],
+    ['Pesado com equipamento', 'Baque bem grave e o equipamento batendo junto.', w => { noise(0.25, 'lowpass', 150, 0.8, 1.0, w, 0.002, B.dry); tone(55, 0.14, 'sine', 0.4, w, 35, B.dry); rattle(w + 0.01, 6, 0.07); }],
+    ['Dois pés', 'Um pé e logo depois o outro, com a sola raspando.', w => { noise(0.12, 'lowpass', 260, 0.8, 0.5, w, 0.002, B.dry); noise(0.12, 'lowpass', 240, 0.8, 0.42, w + 0.06, 0.002, B.dry); noise(0.08, 'bandpass', 1100, 0.7, 0.1, w + 0.07, 0.006, B.dry); }],
+    ['Macio', 'Abafado e baixo.', w => { noise(0.12, 'lowpass', 280, 0.8, 0.45, w, 0.004, B.dry); }]
+  ] },
+  { id: 'rec', name: 'Recarga', desc: 'Tirar o carregador, pôr o novo e puxar o ferrolho.', v: [
+    ['Atual', 'Cliques secos.', w => { noise(0.05, 'bandpass', 1800, 4, 0.45, w, 0.002, B.mech); tone(620, 0.04, 'square', 0.04, w, 0, B.mech);
+      noise(0.06, 'bandpass', 1350, 3, 0.6, w + 1, 0.002, B.mech); noise(0.03, 'highpass', 3500, 1, 0.32, w + 1.05, 0.002, B.mech);
+      noise(0.05, 'bandpass', 2500, 3, 0.5, w + 1.65, 0.002, B.mech); noise(0.06, 'bandpass', 1500, 3, 0.5, w + 1.77, 0.002, B.mech); }],
+    ['Metálico', 'Encaixes de metal com um pouco de ressonância.', w => { noise(0.05, 'bandpass', 2400, 6, 0.5, w, 0.001, B.mech); tone(900, 0.05, 'square', 0.04, w, 0, B.mech); noise(0.15, 'bandpass', 3000, 2, 0.06, w + 0.05, 0.03, B.mech);
+      noise(0.04, 'bandpass', 1600, 5, 0.7, w + 1, 0.001, B.mech); noise(0.03, 'highpass', 3800, 1, 0.4, w + 1.04, 0.001, B.mech); tone(2100, 0.08, 'triangle', 0.04, w + 1, 0, B.mech);
+      noise(0.05, 'bandpass', 1800, 3, 0.8, w + 1.65, 0.001, B.mech); tone(1200, 0.1, 'triangle', 0.06, w + 1.65, 0, B.mech); noise(0.05, 'bandpass', 2600, 3, 0.7, w + 1.77, 0.001, B.mech); tone(3100, 0.08, 'sine', 0.04, w + 1.77, 0, B.mech); }],
+    ['Polímero', 'Mais abafado, carregador de plástico.', w => { noise(0.06, 'bandpass', 900, 2, 0.5, w, 0.002, B.mech);
+      noise(0.07, 'lowpass', 700, 1, 0.6, w + 1, 0.002, B.mech); noise(0.04, 'bandpass', 1300, 3, 0.4, w + 1.03, 0.002, B.mech);
+      noise(0.05, 'bandpass', 1400, 3, 0.5, w + 1.65, 0.002, B.mech); noise(0.06, 'bandpass', 1100, 3, 0.5, w + 1.77, 0.002, B.mech); }]
+  ] }
+];
+
+/* ---------- escolhas (guardadas neste navegador) ---------- */
+const L = 'ABCD', sel = {}, KEY = 'tarkas-sons';
+let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+for (const c of CATS) sel[c.id] = Math.min(saved[c.id] || 0, c.v.length - 1);
+for (const id of ['vShot', 'vStep', 'vAll']) if (saved[id]) document.getElementById(id).value = saved[id];
+function vol(id) { return document.getElementById(id).value / 100; }
+function store() { try { localStorage.setItem(KEY, JSON.stringify({ ...sel, vShot: vShotEl.value, vStep: vStepEl.value, vAll: vAllEl.value })); } catch (e) {} }
+
+const cats = document.getElementById('cats');
+cats.innerHTML = CATS.map(c => `<section class="cat"><header><h2>${c.name}</h2><p>${c.desc}</p>${c.burst ? `<button data-b="${c.id}">Rajada com a marcada</button>` : c.walk ? `<button data-w="${c.id}">Caminhada com a marcada</button>` : ''}</header>
+  <div class="grid">${c.v.map((v, i) => `<button class="v" data-c="${c.id}" data-i="${i}"><span class="n"><span class="k">${L[i]}</span>${v[0]}</span><span class="d">${v[1]}</span><span class="t"></span></button>`).join('')}</div></section>`).join('');
+const play = (id, i, w = 0, ...a) => CATS.find(c => c.id === id).v[i][2](w, ...a);
+function paint() {
+  for (const b of cats.querySelectorAll('.v')) { const on = sel[b.dataset.c] === +b.dataset.i; b.classList.toggle('on', on); b.querySelector('.t').textContent = on ? 'marcada' : ''; }
+  document.getElementById('pick').textContent = CATS.map(c => `${c.name}: ${L[sel[c.id]]} (${c.v[sel[c.id]][0]})`).join('\n') + `\nVolume do tiro: ${vShotEl.value}% · passos: ${vStepEl.value}%`;
+  store();
+}
+cats.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; init();
+  if (b.dataset.c) { sel[b.dataset.c] = +b.dataset.i; play(b.dataset.c, +b.dataset.i); paint(); }
+  else if (b.dataset.b) { for (let k = 0; k < 5; k++) play(b.dataset.b, sel[b.dataset.b], k * 0.09); }
+  else if (b.dataset.w) { for (let k = 0; k < 8; k++) play('passo', sel.passo, k * 0.5); }
+});
+const vShotEl = document.getElementById('vShot'), vStepEl = document.getElementById('vStep'), vAllEl = document.getElementById('vAll');
+for (const el of [vShotEl, vStepEl, vAllEl]) el.addEventListener('input', () => { document.getElementById(el.id + 'T').textContent = el.value + '%'; levels(); paint(); });
+for (const el of [vShotEl, vStepEl, vAllEl]) document.getElementById(el.id + 'T').textContent = el.value + '%';
+function mix(cat) { init(); let w = 0;
+  for (let k = 0; k < 5; k++, w += 0.5) play('passo', sel.passo, w);
+  for (let k = 0; k < 4; k++) play(cat, sel[cat], w + k * 0.09); w += 1.0;
+  for (let k = 0; k < 5; k++, w += 0.5) play('passo', sel.passo, w);
+  play('pulo', sel.pulo, w); play('queda', sel.queda, w + 0.55); }
+document.getElementById('mix').onclick = () => mix('sil');
+document.getElementById('mix2').onclick = () => mix('sem');
+document.getElementById('copy').onclick = async () => { const t = 'Escolhas de som:\n' + document.getElementById('pick').textContent, m = document.getElementById('copied');
+  try { await navigator.clipboard.writeText(t); m.textContent = 'Copiado. Cole no chat.'; } catch (e) { m.textContent = 'Não deu para copiar aqui. Selecione o texto acima e copie.'; } };
+document.getElementById('reset').onclick = () => { for (const c of CATS) sel[c.id] = 0; vShotEl.value = 100; vStepEl.value = 100; for (const el of [vShotEl, vStepEl]) document.getElementById(el.id + 'T').textContent = '100%'; levels(); paint(); };
+paint();
+}
+</script>
+</body>
+</html>
